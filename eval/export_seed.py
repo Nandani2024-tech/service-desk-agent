@@ -56,7 +56,7 @@ def display_trace(thread: dict, ticket: dict, names: dict, usage: dict, run: str
         "run": run, "note": "display trace rebuilt offline: evidence from the rules + the ticket",
         "customer_name": names.get(ticket.get("customer_id"), ""),
         "evidence": evidence_from(sig, None, ticket["escalation"]["reason"], ticket["injection_detected"],
-                                  ticket["sales_lead"]["evidence"]),
+                                  ticket["sales_lead"]["evidence"], ticket["intent"]),
         "latency_ms": latency_ms, "llm_calls": u["llm_calls"],
         "prompt_tokens": u["prompt_tokens"], "completion_tokens": u["completion_tokens"],
         "llm_model": line.get("llm_model", ""), "llm_fallback": line.get("llm_fallback", ""),

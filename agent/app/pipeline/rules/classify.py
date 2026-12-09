@@ -107,6 +107,24 @@ def classify_lead(texts: list[str]) -> Lead:
     return Lead()
 
 
+_INTENT_CUES = {
+    "cancel": (L.CANCEL,), "reschedule": (L.RESCHEDULE_DIRECT, L.CHANGE_VERB), "complaint": (L.COMPLAINT,),
+    "insurance_renewal": (L.INSURANCE,), "payment_query": (L.PAYMENT_STRONG, L.PAYMENT), "status_query": (L.STATUS,),
+    "pickup_drop": (L.PICKUP,), "service_booking": (L.BOOKING, L.SERVICE_WORD),
+}
+
+
+def intent_cue(intent: str, texts: list[str]) -> Optional[str]:
+    """Display only: the customer's sentence that points to the intent (latest message first). Never decides."""
+    for rx in _INTENT_CUES.get(intent, ()):
+        for t in reversed(texts):
+            for sentence in reversed(_SENTENCE_SPLIT.split(t)):
+                s = sentence.strip()
+                if s and rx.search(s):
+                    return s if len(s) <= 140 else s[:140].rsplit(" ", 1)[0]
+    return None
+
+
 def first_match(rx: re.Pattern, text: str) -> Optional[str]:
     m = rx.search(text)
     return m.group(0) if m else None

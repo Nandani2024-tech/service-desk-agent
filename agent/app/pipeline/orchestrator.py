@@ -193,11 +193,16 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
 
 def build_evidence(sig, ex, fields) -> dict:
     """Exact quotes from the thread behind the ticket. Display only: never changes the ticket."""
-    return evidence_from(sig, ex, fields.escalation_reason, fields.injection_detected, fields.lead.evidence)
+    return evidence_from(sig, ex, fields.escalation_reason, fields.injection_detected, fields.lead.evidence,
+                         fields.intent)
 
 
-def evidence_from(sig, ex, escalation_reason: str, injection: bool, lead_evidence: list) -> dict:
+def evidence_from(sig, ex, escalation_reason: str, injection: bool, lead_evidence: list, intent: str = "") -> dict:
+    from app.pipeline.rules.classify import intent_cue
     ev: dict[str, Any] = {}
+    cue = intent_cue(intent, [t for _, t in sig.trusted]) if intent else None
+    if cue:
+        ev["intent"] = {"intent": intent, "quote": cue}
     if escalation_reason != "none":
         q = ex.escalation.quote if ex and ex.escalation.reason == escalation_reason else None
         ev["escalation"] = {"reason": escalation_reason, "quote": q or sig.escalation.quotes.get(escalation_reason)}

@@ -71,4 +71,6 @@ async def process(thread: Thread, request: Request):
     out = ticket.model_dump(mode="json")  # exactly the schema's keys, nothing extra
     get_store(settings.data_dir).save(out, trace, thread=thread.model_dump(mode="json"))
     log_thread(settings.log_dir, out, trace)
-    return out
+    # The body is exactly the ticket; how it was made goes in a header (the cockpit tells the visitor when the
+    # daily AI cap was used up and the basic rules answered).
+    return JSONResponse(out, headers={"X-Munshi-Mode": trace.llm_mode})

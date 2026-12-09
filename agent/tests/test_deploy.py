@@ -26,3 +26,10 @@ def test_seed_reloads_without_duplicates_and_keeps_live(tmp_path):
     assert st.count("seed") == 1 and st.count("live") == 1
     row = st.latest()[0]
     assert row["source"] == "seed" and row["thread"]["thread_id"] == "D001" and row["trace"]["run"] == "phaseB-dev"
+
+
+def test_intent_cue_is_customer_words():
+    from app.pipeline.rules.classify import intent_cue
+    assert intent_cue("cancel", ["Hi", "Thanks for the reminder. Please cancel my booking"]) == "Please cancel my booking"
+    assert intent_cue("status_query", ["hello"]) is None
+    assert intent_cue("other", ["anything"]) is None

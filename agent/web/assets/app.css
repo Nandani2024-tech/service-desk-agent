@@ -3,6 +3,7 @@
   --bg: #f4f5f7; --panel: #ffffff; --ink: #14181f; --muted: #4a5361; --line: #d5d9e0;
   --red: #b3261e; --red-bg: #fde8e6; --amber: #8a5300; --amber-bg: #fff1d6;
   --blue: #1f4fa8; --blue-bg: #e4ecfb; --green: #1e6b34; --green-bg: #e1f3e6;
+  --buyer: #6a2c9e; --buyer-bg: #f1e6fa;
   --focus: #1f4fa8; --mark: #ffe58a; --brand: #13294b; --accent: #f29d12;
   font-size: 17px;
 }
@@ -114,3 +115,40 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .try select, .try button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 2px solid var(--line); }
 .try button { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 700; }
 .try pre { background: #f7f8fa; padding: 10px; border-radius: 8px; white-space: pre-wrap; font-size: .85rem; max-height: 260px; overflow: auto; }
+
+/* possible car buyers */
+.c-buyer .ico, .ico.c-buyer { background: var(--buyer); color: #fff; }
+.ghead.c-buyer { color: var(--buyer); }
+.status.c-buyer { background: var(--buyer-bg); color: var(--buyer); }
+.primary.c-buyer { background: var(--buyer); }
+.badge.buyer { color: var(--buyer); }
+.interest { display: flex; gap: 12px; align-items: center; background: var(--buyer-bg); border: 2px solid var(--buyer); border-radius: 12px; padding: 10px 14px; margin: 8px 0 10px; }
+.interest small { display: block; color: var(--muted); font-size: .85rem; }
+.interest b { color: var(--buyer); font-size: 1.1rem; }
+
+/* filters, secondary button */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+.chip { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .9rem; font-weight: 600; color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip-buyer { border-color: var(--buyer); color: var(--buyer); }
+.chip-buyer[aria-pressed="true"] { background: var(--buyer); border-color: var(--buyer); color: #fff; }
+.secondary { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 2px solid var(--brand); background: #fff; color: var(--brand); font-weight: 700; font-size: 1rem; }
+.secondary:hover { background: #eef3fc; }
+
+/* try a live message */
+.trybar { padding: 12px 16px 0; }
+.trybtn { width: 100%; padding: 12px; border-radius: 12px; border: 0; background: var(--accent); color: var(--brand); font-weight: 800; font-size: 1.05rem; }
+.trybtn:hover { filter: brightness(1.05); }
+.modal { position: fixed; inset: 0; background: rgba(10, 16, 28, .55); display: grid; place-items: center; z-index: 10; padding: 16px; }
+.mbox { background: #fff; border-radius: 16px; padding: 22px 24px; width: min(640px, 100%); max-height: 92vh; overflow-y: auto; }
+.mbox h2 { margin: 0 0 4px; }
+.cdate { color: var(--muted); margin: 0 0 14px; font-size: .95rem; }
+.mbox label, .clabel { display: block; font-weight: 700; margin: 12px 0 6px; }
+.mbox select, .mbox textarea { width: 100%; font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; }
+.mbox textarea { margin-bottom: 8px; resize: vertical; }
+.mbox .filters { padding: 0; }
+.linkbtn { background: none; border: 0; color: var(--blue); font-weight: 700; padding: 4px 0; }
+.cstatus { min-height: 1.4em; color: var(--amber); font-weight: 600; }
+.mact { display: flex; gap: 10px; }
+.mact .secondary { margin: 0; width: 40%; }
+.mact .primary { width: 60%; }
