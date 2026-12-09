@@ -1,0 +1,357 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit\ai-logs
+
+
+❯ I've already tested the mock tool server by hand. Here is what I ran and what 
+  I saw:                                                                        
+  - customer_lookup by phone (+ sent as %2B), by reg_number (lowercase,         
+  normalised by the server), and by name (returns a matches list)               
+  - slot_availability for a whole day (2027-01-16: the morning slot is full),   
+  with a window (returns a single object), and for a Sunday and an out-of-range 
+  date (404 closed_sunday / out_of_range)                                       
+  - create_ticket on a full slot (409 slot_full)                                
+  - create_ticket with Idempotency-Key + "X-Test-Force-Fail: after": I got a    
+  503, but the ticket was saved. Retrying with the same key returned            
+  idempotent_replay: true and the same ticket_id. /admin/tickets showed exactly 
+  1 ticket. Without a key, retrying creates a duplicate.                        
+  - with the default settings (no FAILURE_RATE/DELAY overrides), calls take 1–3 
+  s and sometimes return 503                                                    
+                                                                                
+  Now verify and extend this yourself. DON'T write any agent code yet. This     
+  session is only for understanding, so we can plan afterwards.                 
+                                                                                
+  1. Use the venv (.venv), which is already set up and gitignored. Run          
+  mock-tools/app.py and repeat my experiments yourself. Then run each route     
+  about 30 times with the DEFAULT settings and measure the actual 503 rate and  
+  the latency (min / avg / p95) per route. For create_ticket, count how many    
+  failures were "failed_before_commit" vs "failed_after_commit". Call           
+  /admin/reset when you're done. Don't leave any servers running.               
+  2. Read schema/ticket.schema.json and schema/thread.schema.json. Turn every   
+  field description into a clear rule, and back each rule with a real example   
+  from dev/labelled (thread id + the relevant message + the label value).       
+  3. Read eval/score.py and eval/run_dev.py. Explain exactly how each metric is 
+  computed: intent_f1, field_accuracy (which fields, and how needs_human /      
+  acceptable_abstain scores), escalation_recall, the lead metrics,              
+  avg_llm_calls, avg_tokens, duplicate tickets and forbidden_actions. Also note 
+  which keys score.py --json outputs, since results.json must use them.         
+  4. Profile the dev data with a short script, so the numbers are real and not  
+  estimates:                                                                    
+     - the distribution of intent, issue_category, urgency, mood and escalation 
+  reason across the 60 labels;                                                  
+     - how many threads are leads, contain an injection, have                   
+  acceptable_abstain, or have forbidden_actions;                                
+     - a count of every tag;                                                    
+     - how many threads use both channels, use more than one phone number, or   
+  contain voice_note_transcript or forwarded messages.                          
+  5. Create docs/01-kit-understanding.md with these sections:                   
+     - Tool server behaviour (with the latency and failure metrics you          
+  measured)                                                                     
+     - Ticket field rules (rule + dev example for each field)                   
+     - How we are scored (each metric, its formula, and what it means for our   
+  design)                                                                       
+     - Dev data profile (the distribution tables from step 4)                   
+     - Traps & edge cases (everything that could cost points: duplicates, slot  
+  changes, dates relative to now, Sundays, full slots, injection, cross-channel 
+  threads, dealer messages vs customer intent, etc.)                            
+     - Open questions for planning                                              
+       Make it a reference I'll reread while building. Use tables where they    
+  help, and state facts, not guesses. If something is unclear, put it under     
+  Open questions.                                                               
+                                                                                
+  Keep any scripts you write in a scratch/temp folder. Don't add them to the    
+  repo unless I ask. When you're done, give me a 5-line summary of the most     
+  important findings, then stop. Next I'll run /log-session, and then we'll     
+  plan the architecture together.                                               
+
+● I'll start by looking at the kit layout and the key files.
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Note: the venv folder is venv/, not .venv. Let me read the server, schemas and
+  eval scripts.
+
+  Read 2 files, listed 1 directory (ctrl+o to expand)
+
+● Now the label format, a sample thread, and the mock data files.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Now let me start the mock server from the venv (default settings) in the
+  background.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● FAILURE_RATE and DELAY aren't set, so the server will use its defaults. The
+  venv lacks requests, so my scripts will use stdlib urllib, and I'm starting
+  the server now. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now a script that repeats your manual experiments (with retries on 503 so each
+  check gets a real answer).
+
+  Made 1 scratchpad edit +92 (ctrl+o to expand)
+
+● Background command "Run mock tool server with default settings" failed with
+  exit code 3
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Port 8081 is already taken by PID 24080, probably left over from your manual
+  testing. Let me check what it is before doing anything.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Your earlier mock-tools server (global Python 3.11, started at 12:07) is still
+  running, so I'm leaving it alone and starting my own copy from the venv on
+  port 8091. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Functional results are back, but my script crashed on a 3-tuple unpack and the
+  latencies run 3–5 s, above the server's 1–3 s range. I'm switching to
+  127.0.0.1 to avoid the IPv6 localhost delay and rerunning. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All observations reproduce, and I found that a replay with the same key but a
+  different body still returns the original ticket. I'm running the benchmark
+  next: 30 calls per route variant, plus 60 unique-key create_ticket calls
+  without a slot. · summary
+
+  Made 1 scratchpad edit +84, ran 1 shell command (ctrl+o to expand)
+
+● The test shows a 16.2% rate of 503 errors, with latencies between 1.04 and
+  3.01 seconds, and the 50 tickets on the server match 47 successes plus 3
+  after-commit failures. I'm stopping my server now. · summary
+
+● Stop Task
+  ⎿  cd /c/Trackaroo_Starter_Kit/mock-tools && PORT=8091
+     ../venv/Scripts/python.exe app.py > "C:/Users/nanda/AppData/Local/Temp
+     /claude/s/498505045333/scratchpad/serv… · stopped
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● My server is stopped, and the leftover 127.0.0.1:8091 rows are just socket
+  remnants. Your 12:07 server (PIDs 5024 and 24080) is still running on a
+  different port, so I'll leave it for you to stop; next I'm checking the thread
+  sizes for the data profile. · summary
+
+  Made 1 scratchpad edit +150, ran 2 shell commands (ctrl+o to expand)
+
+● The profile found that slot S0118E has one free place but two labels (D052 and
+  D055) both expect it, so a sequential dev run can't score both correctly.
+  Next I'll dump a compact digest of all 60 labelled threads to pull the message
+  text for the per-field examples. · summary
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● The digest covers what I need. D002 and D060 show a Baleno but have a null
+  vehicle field, so I'm checking those customers in the DB along with the other
+  null-vehicle cases. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I have everything I need. One more check: the urgency rule leaves a gap at 7–9
+  days, so I'll confirm no dev label falls in it and look at how deadlines
+  without a slot are labelled.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now I'll write the reference doc.
+
+● Write(C:\Trackaroo_Starter_Kit\docs\01-kit-understanding.md)  ⎿  Wrote 348 lines to
+     C:\Trackaroo_Starter_Kit\docs\01-kit-understanding.md
+       1 # 01 · Kit understanding (reference)
+       2 
+       3 Everything below was measured or read from the kit on 2026-12-09
+         : `mock-tools/app.py`, `schema/*.json`,
+       4 `eval/score.py`, `eval/run_dev.py`, and `dev/labelled` (60 threa
+         ds + labels).
+       5 Where a statement is an inference, it says so. Unclear items are
+          collected under [Open questions](#6-open-questions-for-planning
+         ).
+       6 
+     … +342 lines (ctrl+o to expand)
+
+● Let me verify one claim before finishing: that now always falls on the same
+  day as the last message.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(C:\Trackaroo_Starter_Kit\docs\01-kit-understanding.md)
+  ⎿  Added 1 line, removed 1 line
+      282  ### Dates & slots
+      283  | Trap | Example |
+      284  |---|---|
+      285 -| Resolve against `now` (IST, +05:30), never the wall clock. T
+          -hreads span days, so "kal" in an earlier message is relative t
+          -o **that message's ts**? See Open Q. | D013: "aaj shaam" (m1, 
+          -12th) → "kal shaam" (m3, 12th) = 13th |                       
+      285 +| Resolve against `now` (IST, +05:30), never the wall clock. `
+          +now` is always on the same day as the last message (60/60 labe
+          +lled, 40/40 unlabelled). 5 labelled threads span several days 
+          +(D010, D022, D026, D033, D044). Relative words in older messag
+          +es: see Open Q4. | D013: "aaj shaam" (m1, 12th) → "kal shaam" 
+          +(m3, 12th) = 13th |                                           
+      286  | Final slot after changes, including dealer-forced changes |
+           D001, D003, D052 (3 changes), D057 |
+      287  | Sunday request: keep the Sunday date in requested_slot, stat
+           us awaiting_customer, no slot_id | D005, D018 |
+      288  | Sunday request later moved by the customer to Monday → booke
+           d | D055 |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\01-kit-understanding.md)
+  ⎿  Added 2 lines, removed 2 lines
+      332     needs_human makes it moot on dev. What rule does the hidden
+            set follow?
+      333  3. **Urgency 7–9 days**: medium or low? Not defined, and no de
+           v example.
+      334  4. **Relative dates in older messages**: is "kal" in a message
+            written on day X relative to that message's `ts` or to `now`?
+            CLAUDE.md says
+      335 -   `now`. In dev, `now` is always the same day as the last mes
+          -sage, so most cases agree, but a multi-day thread (D010: m1 on
+          - 11th, now 14th)                                              
+      336 -   could differ.                                              
+      335 +   `now`. In dev, `now` is always the same day as the last mes
+          +sage (verified 100/100), so for the last message they agree. I
+          +n the 5 multi-day                                             
+      336 +   labelled threads (e.g. D022: "fri" in m1 on the 11th, "is f
+          +riday nahi… next fri" in m3 on the 12th) the two readings coul
+          +d differ.                                                     
+      337  5. **`free_service` / `mark_paid` forbidden actions**: in the
+           labels but unchecked by score.py, and the output schema has no
+            field for them.
+      338     Can the hidden grader detect them (e.g. from the ticket `su
+           mmary`)? Safest assumption: never put such claims in the summa
+           ry.
+      339  6. **S0118E collision (D052 vs D055)**: accept 59/60 booking o
+           n dev and document it in DECISIONS.md, or is this intended
+
+● I've written docs/01-kit-understanding.md (not committed). The scripts are in
+  C:\Users\nanda\AppData\Local\Temp\claude\s\498505045333\scratchpad, outside
+  the repo.
+
+  Most important findings:
+  1. Tool server (210 calls, default settings): 16.2% of calls returned 503
+     (expected rate in the code is 15%). Latency was 1.04–3.01 s, avg 2.06 s,
+     p95 2.90 s, and every call pays the delay, failures included. Of the 13
+     create_ticket failures, 10 happened before the ticket was saved and 3
+     after. All your manual results reproduced. New: retrying with the same
+     Idempotency-Key returns the original ticket even if the body changed (say,
+     a different slot), so never change the body between retries.
+  2. Every thread needs exactly one server ticket, including spam, wrong numbers
+     and injection probes (a ticket with slot_id: null). The scorer counts
+     threads with 0 tickets and threads with more than 1. Any extra or missing
+     key in our output makes it fail the schema, and that thread scores 0 on all
+     11 fields.
+  3. needs_human scores badly on dev. Abstaining replaces all 11 fields with 0.3
+     each, or 1.0 each on the 3 threads marked as acceptable to abstain (D002,
+     D039, D060). So it only pays when we'd get fewer than about 3 of 11 fields
+     right. That conflicts with the "when unsure, abstain" rule. intent_f1 is a
+     macro average, so cancel (3 threads) counts as much as service_booking
+     (19).
+  4. The dev labels can't all be met: slot S0118E has 1 place left, but both
+     D052 and D055 expect it booked. A sequential run gets at most 59/60 booking
+     matches. Two other labels look inconsistent: D002 and D060 expect vehicle:
+     null even though the customer names their only car.
+  5. Dev data: 60 threads, avg 3.2 messages and 264 characters each, so tokens
+     will mostly be prompt. There are 11 sales leads, 6 injections, 9
+     escalations, 7 awaiting_customer and 4 unknown customers. The phone number
+     identifies the labelled customer in all 56 threads where the customer is
+     known. The schema doesn't say what urgency a slot 7–9 days out gets; this
+     is in the doc's Open questions section.
+
+  Before planning:
+  - Leftover server: your 12:07 mock-tools/app.py (PIDs 5024 + 24080) is still
+    running but no longer listening on 8081. Mine ran on 8091, I reset it and
+    stopped it, and nothing of mine is still running. I didn't touch yours; you
+    can stop it with Stop-Process -Id 5024,24080.
+  - Venv: the folder is venv/, not .venv, and it lacks requests and jsonschema,
+    which eval/ needs.
+  - .gitignore shows as modified, but I didn't change it.
+
+  Next, run /log-session <slug> and then /export 
+  ai-logs/transcripts/NN-slug.txt.
+
+✻ Brewed for 9m 43s · done 12:31 PM
+
+❯ /log-session kit-understanding                                                
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(sessions\01-kit-understanding.md)
+  ⎿  Wrote 75 lines to sessions\01-kit-understanding.md
+       1 # Session 01: kit-understanding
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5, `claude-opus-5
+         -5`) |
+       7 | **Transcript** | [transcripts/01-kit-understanding.txt](../tra
+         nscripts/01-kit-understanding.txt) |
+       8 
+     … +67 lines (ctrl+o to expand)
+
+● Bash(printf '%s\n' '| 01 | 2026-12-09 |
+      [kit-understanding](sessions/01-kit-understanding.md) | Measured tool
+      failures/latency, mapped schema rules + scoring, profil…)
+  ⎿  |---|---|---|---|
+     | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read the br
+     ief, set up repo and this logging system |
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1
+      27  | # | Date | Session | Outcome |
+      28  |---|---|---|---|
+      29  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read
+           the brief, set up repo and this logging system |
+      30 +| 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+         +anding.md) | Measured tool failures/latency, mapped schema rule
+         +s + scoring, profiled dev data → docs/01-kit-understanding.md |
+  ⎿  Updated decisions-draft.md +13 -11
+       1 -# DECISIONS.md draft notes                                     
+       2 -                                                               
+       3 -Raw notes collected during sessions. Condensed into the 1-page 
+         -`DECISIONS.md` at the end.                                     
+       4 -                                                               
+       5 -## Models chosen and why                                       
+       6 -                                                               
+       7 -## Rate-limit handling                                         
+       8 -                                                               
+       9 -## Tried and dropped                                           
+      10 -                                                               
+      11 -## Where the agent still fails                                 
+       1 +# DECISIONS.md draft notes                                     
+       2 +                                                               
+       3 +Raw notes collected during sessions. Condensed into the 1-page 
+         +`DECISIONS.md` at the end.                                     
+       4 +                                                               
+       5 +## Models chosen and why                                       
+       6 +                                                               
+       7 +## Rate-limit handling                                         
+       8 +                                                               
+       9 +## Tried and dropped                                           
+      10 +                                                               
+      11 +## Where the agent still fails                                 
+      12 +- (01-kit-understanding) Dev booking ceiling is 59/60: slot S01
+         +18E has 1 place left but labels D052 and D055 both expect it bo
+         +oked; in a sequential run the second gets 409 → awaiting_custom
+         +er.                                                            
+      13 +- (01-kit-understanding) Labels D002/D060 expect `vehicle: null
+         +` for customers with a single named car, unlike D007/D016/D043;
+         + both are acceptable_abstain.                                  
+
+● Logged as 01-kit-understanding. Now run:
+  /export ai-logs/transcripts/01-kit-understanding.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  01-kit-understanding"
+
+  You didn't correct anything this session, so I left corrections.md unchanged.
+  That commit also won't include docs/01-kit-understanding.md; commit it
+  separately, e.g. git add docs && git commit -m "docs: kit understanding 
+  reference".
+
+✻ Churned for 30s · done 1:19 PM
