@@ -10,7 +10,11 @@ Merge policy per field:
   against `now` (rules dates win; the LLM's date is used only if the rules can't parse it, e.g. "ikkees").
   A phrase outside the customer's own trusted text (forwarded, injected, dealer) is never booked.
 - urgency: code, from slot date / deadline date / time pressure (schema bands).
-- escalated thread -> intent complaint (unless it is a cancel), as in the rules path.
+- escalated thread -> intent complaint (unless it is a cancel), as in the rules path. Exception: a
+  safety risk where the customer clearly asks for a specific slot keeps the booking intent (the car
+  must come in to be inspected); the escalation stays.
+- injection detected: urgency and deadline come only from the customer's genuine text (the LLM's
+  time pressure is ignored and a deadline phrase must be in trusted text), never from the trick text.
 - schema rules: reschedule/cancel/payment/insurance/status/other -> issue none; booking with no issue
   -> periodic_service; angry or legal escalation -> mood angry; safety -> at least frustrated.
 """
@@ -47,7 +51,7 @@ def _band(days: int) -> str:
 
 
 def _resolve_phrase(phrase: str, llm_date: Optional[str], today: date) -> Optional[date]:
-    found = [m for m in D.find_dates(phrase, today) if not D.refused(phrase, m.pos)]
+    found = D.keep_requested(phrase, D.find_dates(phrase, today))
     if found:
         return found[-1].value
     if llm_date:
@@ -73,7 +77,7 @@ def decide_slot(ex: Extraction, sig: Signals, today: date) -> SlotDecision:
     if ex.injection.detected and ex.injection.quote and _norm(fs.phrase) in _norm(ex.injection.quote):
         return SlotDecision(note="slot phrase is inside injected text")
     d = _resolve_phrase(fs.phrase, fs.date, today)
-    windows = [m for m in D.find_windows(fs.phrase) if not D.refused(fs.phrase, m.pos)]
+    windows = D.keep_requested(fs.phrase, D.find_windows(fs.phrase))
     window = windows[-1].value if windows else fs.window
     if d is None:
         return SlotDecision(note="slot date unresolved")
@@ -149,7 +153,9 @@ def merge(prep: Prepared, sig: Signals, ident: Identity, vehicle: VehicleChoice,
         esc = escalation_reason(set(sig.escalation.reasons) | ({ex.escalation.reason} - {"none"}))
 
     intent = tb_intent or ex.intent
-    if esc != "none" and intent != "cancel":
+    if esc == "safety_risk" and intent in C.BOOKING_INTENTS and decide_slot(ex, sig, prep.today).clear:
+        pass  # safety + a clear slot request: book the inspection visit, keep the escalation
+    elif esc != "none" and intent != "cancel":
         intent = "complaint"  # an escalation goes to a manager as a complaint (same rule as phase A)
     if sig.injection_only:
         intent = "other"  # nothing genuine was asked: the only "request" is the injected one
@@ -169,9 +175,15 @@ def merge(prep: Prepared, sig: Signals, ident: Identity, vehicle: VehicleChoice,
         mood = "frustrated"
 
     slot = decide_slot(ex, sig, prep.today) if intent in C.BOOKING_INTENTS else SlotDecision()
+    injected = sig.injection_detected or ex.injection.detected
     deadline = _deadline_date(ex, prep.today)
+    pressure = ex.time_pressure
+    if injected:
+        pressure = "none"  # the LLM may have read time pressure from the trick text
+        if deadline is not None and _norm(ex.deadline.phrase) not in _norm(full):
+            deadline = None
     urgency = compute_urgency(intent, esc != "none", slot.slot_date if intent in C.BOOKING_INTENTS else None,
-                              deadline, ex.time_pressure, full, vehicle.insurance_expiry, prep.today)
+                              deadline, pressure, full, vehicle.insurance_expiry, prep.today)
 
     lead = C.Lead(ex.sales_lead.interest, list(ex.sales_lead.evidence)) if ex.sales_lead.interest != "none" else C.Lead()
 

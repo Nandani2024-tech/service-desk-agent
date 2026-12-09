@@ -2,10 +2,14 @@
 
 Round 1 (parallel): customer_lookup for every phone in the thread (dealer messages included) and for
 every registration number found in the text. Round 2 (phase B): a reg number spoken in a voice note,
-extracted by the LLM. Never identify by name alone (16 full names are shared by two customers).
+extracted by the LLM. Round 3, last resort: nobody found by phone or reg, and the customer states their
+OWN name -> customer_lookup(name=...). Accepted only if exactly one customer is left, narrowed by the car
+model they mention; a bare first name with no model is never enough (16 full names are shared by two
+customers, and first names by many more).
 """
 from __future__ import annotations
 
+import re
 import asyncio
 from dataclasses import dataclass, field
 from typing import Optional
@@ -82,8 +86,66 @@ def choose_vehicle(customer: Optional[dict], customer_text: str, regs_in_text: l
     # Unknown customer (or no cars on file): take what the customer wrote.
     model = vrules.pick_named_model(customer_text)
     if model is None and llm_model:
-        model = vrules.pick_named_model(llm_model)
+        model = vrules.pick_named_model(llm_model) or _model_as_written(llm_model, customer_text)
     return VehicleChoice(model=model, reg_number=regs_in_text[0] if regs_in_text else None)
+
+
+def _model_as_written(llm_model: str, customer_text: str) -> Optional[str]:
+    """A model outside our model list (the plate is not in the DB either): keep it only if the customer
+    really wrote it, i.e. its model word appears in their own text."""
+    words = [w for w in llm_model.split() if len(w) >= 3]
+    if words and words[-1].lower() in customer_text.lower():
+        return " ".join(w if w.isupper() else w[:1].upper() + w[1:] for w in llm_model.split())
+    return None
+
+
+# The customer's own name, stated in their own message. Capitalised words only (names), 1-3 of them.
+_NAME = r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})"
+_STATED_NAME = [
+    re.compile(r"\b(?:[Mm]y name is|[Mm]y name'?s|[Nn]ame'?s|[Nn]ame is)\s+" + _NAME),
+    re.compile(r"\b(?:[Mm]era|[Mm]eraa)\s+naam\s+" + _NAME),
+    re.compile(r"(?:^|[.!?,]\s*|\b(?:[Hh]i|[Hh]ello|[Hh]ey|[Nn]amaste)\W+)" + _NAME + r"\s+here\b"),
+    re.compile(r"(?:^|[.!?]\s*|\b(?:[Hh]i|[Hh]ello|[Hh]ey|[Nn]amaste)\W+)[Tt]his is\s+" + _NAME + r"\b"),
+]
+_NOT_A_NAME = {"Sir", "Madam", "Here", "The", "Your", "Customer", "Service", "Team", "Bhai", "Ji", "Not", "Very"}
+
+
+def stated_name(customer_text: str) -> Optional[str]:
+    """The name the customer gives for themselves ("my name is ...", "... here"), else None."""
+    for rx in _STATED_NAME:
+        m = rx.search(customer_text)
+        if m:
+            words = [w for w in m.group(1).split() if w not in _NOT_A_NAME]
+            if words:
+                return " ".join(words)
+    return None
+
+
+def pick_by_name(matches: list[dict], name: str, customer_text: str, llm_model: Optional[str]) -> Optional[dict]:
+    """Exactly one customer, narrowed by the car model the customer mentions; otherwise None."""
+    if not matches or not name:
+        return None
+    all_models = sorted({v.get("model") for c in matches for v in c.get("vehicles") or [] if v.get("model")})
+    model = vrules.pick_named_model(customer_text, all_models)
+    if model is None and llm_model:
+        model = vrules.pick_named_model(llm_model, all_models) or next(
+            (m for m in all_models if m.lower() == llm_model.strip().lower()), None)
+    if model:
+        left = [c for c in matches if any(v.get("model") == model for v in c.get("vehicles") or [])]
+        return left[0] if len(left) == 1 else None
+    full = [c for c in matches if c.get("name", "").lower() == name.lower()]
+    return full[0] if len(name.split()) >= 2 and len(full) == 1 and len(matches) == 1 else None
+
+
+async def lookup_by_name(tools: ToolsClient, deadline: Deadline, log: CallLog, ident: Identity, name: str,
+                         customer_text: str, llm_model: Optional[str]) -> None:
+    res = await tools.customer_lookup(deadline, log, name=name)
+    matches = res.data.get("matches", []) if res.ok and isinstance(res.data, dict) else []
+    chosen = pick_by_name(matches, name, customer_text, llm_model)
+    ident.lookups.append({"by": "name", "value": name, "status": res.status, "matches": len(matches),
+                          "accepted": chosen.get("customer_id") if chosen else None})
+    if chosen:
+        ident.customer, ident.found_ids = chosen, [chosen["customer_id"]]
 
 
 def _from_db(v: dict) -> VehicleChoice:

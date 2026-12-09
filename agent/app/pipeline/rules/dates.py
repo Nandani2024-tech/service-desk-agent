@@ -15,6 +15,11 @@ Rules (checked against dev labels, see docs/01 §2.3):
 - A mention the customer turns down in the same clause ("dopahar mein ghar pe koi nahi hoga",
   "afternoon nahi ho payega", "Saturday won't work") is NOT a request: it is dropped, so a slot the
   dealer offered and the customer refused can never become the booked slot (found on dev/fresh D082).
+- A refusal right BEFORE the mention also drops it: "I meant Thursday, not Tuesday", "instead of
+  Tuesday"; so does a bare "nahi" right after it ("Tuesday nahi, Thursday").
+- Pickup + drop in one request ("pick it up in the morning, drop it back in the evening"): the slot is
+  the pickup time, so a mention tied to the drop/return is dropped when another mention of the same kind
+  is left.
 """
 from __future__ import annotations
 
@@ -83,11 +88,47 @@ _CLAUSE_END = re.compile(r"[.,;!?\u0964\n]|(?<![\wऀ-ॿ])(?:but|lekin|magar|ho
 _REFUSAL_REACH = 45  # chars after the mention
 
 
+# Negation immediately before the mention ("not Tuesday", "not on the 19th", "instead of Tuesday").
+# Hindi "nahi" BEFORE a mention stays a reply to the dealer ("nahi, subah hi chahiye") and keeps it.
+_REFUSED_BEFORE = re.compile(r"(?:\bnot|\binstead\s+of|\brather\s+than)\s+(?:on\s+|the\s+|this\s+|coming\s+)*$",
+                             re.IGNORECASE)
+# A bare "nahi" right after the mention ("Tuesday nahi, Thursday chalega").
+_NAHI_RIGHT_AFTER = re.compile(r"^[\wऀ-ॿ]*\s*(?:ko\s+|को\s+)?(?:nahi|nahin|नहीं)(?![\wऀ-ॿ])", re.IGNORECASE)
+
+
 def refused(text: str, pos: int) -> bool:
-    """True if the customer turns down the date/window mentioned at `pos` in the same clause."""
+    """True if the customer turns down the date/window mentioned at `pos` (same clause, either side)."""
+    if _REFUSED_BEFORE.search(text[max(0, pos - 25):pos]):
+        return True
+    if _NAHI_RIGHT_AFTER.match(text[pos:pos + 30]):
+        return True
     tail = text[pos:pos + _REFUSAL_REACH]
     end = _CLAUSE_END.search(tail, 1)
     return bool(_REFUSAL.search(tail[:end.start()] if end else tail))
+
+
+# Drop/return of the car after the job: in a pickup + drop request this time is not the slot.
+_DROP_AFTER = compile_any(r"^(?:(?!\b(?:and|aur|then|phir|but)\b)[^.,;!?\u0964\n]){0,20}?(?:wapas|waapas|vapas|वापस|chhod\w*|chod\w*|छोड़\w*|drop\w*|"
+                          r"deliver\w*|return\w*|bring\s+(?:it\s+)?back)")
+_DROP_BEFORE = compile_any(r"(?:drop\w*|deliver\w*|return\w*|bring\s+(?:it\s+)?back|wapas|vapas|वापस)"
+                           r"(?:\s+(?:it|the\s+car|back))*\s+(?:by|in\s+the|at|on|around)?\s*$")
+_PICKUP_CUE = compile_any(r"pick\s*-?\s*up", r"pick\s+(?:it|the\s+car)\s+up", r"\bcollect", r"utha\s*l\w*",
+                          r"le\s+ja\w*", r"उठा", r"ले\s+जा")
+
+
+def _is_drop_time(text: str, pos: int) -> bool:
+    return bool(_DROP_AFTER.search(text[pos:pos + 45]) or _DROP_BEFORE.search(text[max(0, pos - 30):pos]))
+
+
+def keep_requested(text: str, mentions: list["Mention"]) -> list["Mention"]:
+    """Mentions the customer actually requests: refused ones dropped; in a pickup + drop request the
+    drop/return time is dropped when another mention of the same kind remains."""
+    kept = [m for m in mentions if not refused(text, m.pos)]
+    if len(kept) > 1 and _PICKUP_CUE.search(text):
+        pickup_side = [m for m in kept if not _is_drop_time(text, m.pos)]
+        if pickup_side:
+            kept = pickup_side
+    return kept
 
 
 @dataclass
@@ -167,8 +208,8 @@ def resolve_slot(messages: Iterable[tuple[str, str]], today: date) -> SlotState:
     """messages: (message_id, text) of trusted customer messages, oldest first."""
     st = SlotState()
     for mid, text in messages:
-        dates = [m for m in find_dates(text, today) if not refused(text, m.pos)]
-        windows = [m for m in find_windows(text) if not refused(text, m.pos)]
+        dates = keep_requested(text, find_dates(text, today))
+        windows = keep_requested(text, find_windows(text))
         vague = bool(_VAGUE.search(text)) or (bool(_NEXT_WEEK_ALONE.search(text)) and not dates)
         if vague and not windows:
             # "next week kabhi bhi shift kar do": the customer wants a change but gave no usable slot.

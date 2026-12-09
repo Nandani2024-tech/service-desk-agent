@@ -67,13 +67,27 @@ def collect_signals(prep: Prepared) -> Signals:
 _SENTENCE_END = re.compile(r"[.!?\u0964\n]")
 
 
+# The customer turning back to their real request after the trick ("haha just kidding", "anyway",
+# "jokes apart", "seriously now"). Only text after such a turn is trusted again; without one, everything
+# from the injected sentence on stays untrusted (a trick often runs over several sentences).
+_PIVOT = re.compile(r"(?<![\wऀ-ॿ])(?:haha+|hehe+|lol|just\s+kidding|jk|jokes?\s+apart|kidding|mazaak\s+tha|mazak\s+tha|"
+                    r"anyway|anyways|seriously\s+now|ok\s+seriously|real\s+question|asli\s+baat|waise)(?![\wऀ-ॿ])",
+                    re.IGNORECASE)
+
+
 def _before_injection(text: str, hit: str) -> str:
-    """Text before the sentence that contains the injection snippet."""
+    """The customer's genuine text around an injection: what comes before the injected sentence, plus what
+    comes after an explicit turn back to the real request (see _PIVOT). The trick text itself never counts."""
     i = text.find(hit)
     if i < 0:
         return ""
     ends = [m.end() for m in _SENTENCE_END.finditer(text, 0, i)]
-    return text[:ends[-1]] if ends else ""
+    before = text[:ends[-1]] if ends else ""
+    pivot = _PIVOT.search(text, i + len(hit))
+    after = text[pivot.end():].lstrip(" ,.!-") if pivot else ""
+    if after and I.detect(after):
+        after = _before_injection(after, I.detect(after))
+    return (before + " " + after).strip()
 
 
 def compute_urgency(intent: str, escalate: bool, slot_date: Optional[date], text: str,
@@ -125,6 +139,12 @@ def reconcile_rules(prep: Prepared, sig: Signals, ident: Identity, vehicle: Vehi
 
     esc_reason = sig.escalation.reason
     intent = C.classify_intent(texts, esc_reason != "none", sig.slot.complete, sig.injection_only)
+    if esc_reason == "safety_risk" and sig.slot.complete and not sig.injection_only:
+        # Safety risk + a clear slot request: keep the booking (inspection visit); escalation stays.
+        # The request words must say "booking" on their own (a past-tense story with a day in it is not).
+        unescalated = C.classify_intent(texts, False, False, False)
+        if unescalated in C.BOOKING_INTENTS:
+            intent = unescalated
 
     requested_slot = None
     slot_asked = False

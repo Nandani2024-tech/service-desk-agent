@@ -1,4 +1,4 @@
-"""Leak test: the LLM prompts must not contain wording taken from any dev, fresh, heldout or unlabelled thread.
+"""Leak test: the LLM prompts must not contain wording taken from any dev, fresh, heldout, unlabelled or challenge thread.
 
 Stage 2's first prompt quoted phrases from dev/fresh threads, which inflated the fresh score. This test keeps
 the prompts generic: no 3-word sequence of a prompt may occur in thread text, and no registration plate in
@@ -15,7 +15,7 @@ from tests.conftest import REPO
 
 N = 3
 SETS = {"dev": "dev/labelled/threads", "fresh": "dev/fresh/threads", "heldout": "dev/heldout/threads",
-        "unlabelled": "dev/unlabelled/threads"}
+        "unlabelled": "dev/unlabelled/threads", "challenge": "dev/challenge/threads"}
 REG = re.compile(r"\b[A-Z]{2}\d{2}[A-Z]{1,3}\d{4}\b")
 
 

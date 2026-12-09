@@ -103,8 +103,9 @@ class ToolsClient:
 
     # ---- the three tools ------------------------------------------------------------------------
     async def customer_lookup(self, deadline: Deadline, log: Optional[CallLog] = None, *,
-                              phone: Optional[str] = None, reg_number: Optional[str] = None) -> ToolResult:
-        params = {"phone": phone} if phone else {"reg_number": reg_number}
+                              phone: Optional[str] = None, reg_number: Optional[str] = None,
+                              name: Optional[str] = None) -> ToolResult:
+        params = {"phone": phone} if phone else {"reg_number": reg_number} if reg_number else {"name": name}
         return await self._request("GET", "/customer_lookup", deadline, log, params=params)
 
     async def slot_availability(self, deadline: Deadline, log: Optional[CallLog] = None, *,

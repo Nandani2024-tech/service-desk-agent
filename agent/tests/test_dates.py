@@ -104,3 +104,31 @@ def test_only_refused_window_leaves_slot_unchanged():
     # Customer asked Saturday morning; refusing the dealer's afternoon must not create a new window.
     st = _slot(["Sat morning pickup ho jayega?", "afternoon mein koi nahi hoga, sochta hu"], THU_14)
     assert (st.date, st.window) == (date(2027, 1, 16), "morning")
+
+
+# ---- Fix 1: refusal BEFORE the mention ("Y, not X" / "instead of X" / bare "X nahi") ----
+@pytest.mark.parametrize("msgs,exp_date,exp_window", [
+    (["Monday evening slot please", "Sorry, make it Wednesday, not Monday. Same time."], date(2027, 1, 20), "evening"),
+    (["Can you do Friday instead of Saturday, morning?"], date(2027, 1, 15), "morning"),
+    (["Saturday nahi, Friday subah rakh do"], date(2027, 1, 15), "morning"),
+    (["Not on the 19th, the 21st afternoon works"], date(2027, 1, 21), "afternoon"),
+    # a plain request is untouched, and Hindi "nahi" before a mention still keeps it
+    (["Friday dopahar?", "nahi, subah hi chahiye"], date(2027, 1, 15), "morning"),
+    (["Is Monday afternoon free? Not too early please"], date(2027, 1, 18), "afternoon"),
+])
+def test_refusal_before_mention(msgs, exp_date, exp_window):
+    st = _slot(msgs)
+    assert (st.date, st.window) == (exp_date, exp_window)
+
+
+# ---- Fix 9: pickup + drop in one request -> the pickup time is the slot ----
+@pytest.mark.parametrize("msgs,exp_window", [
+    (["Please pick up the car Friday morning and drop it back in the evening"], "morning"),
+    (["Friday subah ghar se utha lena, shaam ko wapas chhod dena"], "morning"),
+    (["Pickup Friday afternoon, deliver it back by evening"], "afternoon"),
+    # no pickup cue: plain last-mention rule (self drop-off of the car is not a drop time)
+    (["I'll drop the car Friday morning, evening is better actually"], "evening"),
+])
+def test_pickup_time_is_the_slot(msgs, exp_window):
+    st = _slot(msgs)
+    assert (st.date, st.window) == (date(2027, 1, 15), exp_window)

@@ -22,6 +22,9 @@ from app.tools.client import CallLog, Deadline, ToolsClient
 
 IDENTIFY_BUDGET_S = 45.0  # lookups must leave time for slot check + create_ticket
 ACT_RESERVE_S = 30.0  # LLM calls stop early enough to leave this much for slot check + create_ticket
+# Doubts that do not touch the slot: the exact free slot the customer asked for is still booked
+# (vehicle stays null, needs_human stays true so a person confirms which car).
+BOOKABLE_DOUBTS = {"two_vehicles_none_named"}
 MAX_LLM_CALLS = 3  # per thread: extract (+ repair) (+ tie-break)
 
 
@@ -128,6 +131,15 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
                 ident.customer, ident.found_ids = r2.customer, r2.found_ids
 
     customer_text = "\n".join(t for _, t in sig.trusted)
+    # Round 3, last resort: no phone or reg match, and the customer states their own name.
+    if ident.customer is None and deadline.remaining() > ACT_RESERVE_S:
+        llm_name = ex.customer_name if ex and ex.customer_name and \
+            X._norm(ex.customer_name) in X._norm(customer_text) else None
+        name = llm_name or identify.stated_name(customer_text)
+        if name:
+            await identify.lookup_by_name(tools, deadline.sub(min(20.0, deadline.remaining() - ACT_RESERVE_S)),
+                                          log, ident, name, customer_text,
+                                          ex.vehicle_named.model if ex else None)
     vehicle = identify.choose_vehicle(ident.customer, customer_text, regs,
                                       llm_model=ex.vehicle_named.model if ex else None)
     trace.step("identify", t0, lookups=ident.lookups, customer_id=ident.customer_id,
@@ -164,7 +176,7 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
     booked = await act_mod.act(
         tools, deadline, log, thread_id=thread.thread_id, customer_id=fields.customer_id, intent=fields.intent,
         model=vehicle.model, requested_slot=fields.requested_slot, slot_asked=fields.slot_asked,
-        may_book=may_book and not reasons, escalate=escalate)
+        may_book=may_book and not [r for r in reasons if r not in BOOKABLE_DOUBTS], escalate=escalate)
     trace.step("act", t0, result=booked.steps)
 
     if booked.ticket_id is None:
