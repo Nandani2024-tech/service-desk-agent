@@ -1,0 +1,23 @@
+# Live site (Hugging Face Spaces, Docker): mock-tools on internal :8081 + Munshi on $PORT (7860).
+# Graders use docker-compose.yml instead; this image is only for the public demo.
+# The UI build (phase C) is added as a node stage later; until then / and /app are placeholders.
+FROM python:3.12-slim
+WORKDIR /srv
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PORT=7860 MOCK_TOOLS_URL=http://127.0.0.1:8081 \
+    LLM_PROVIDER=gemini LLM_MODEL=gemini-3.5-flash-lite \
+    LLM_FALLBACK_MODELS=gemini-3.1-flash-lite,gemma-4-31b-it \
+    LLM_DAILY_CAP=50 PROCESS_RATE_PER_MIN=5 \
+    DATA_DIR=/srv/data LOG_DIR=/srv/logs SEED_DIR=/srv/seed
+COPY mock-tools/requirements.txt /tmp/mt-req.txt
+COPY agent/requirements.txt /tmp/agent-req.txt
+RUN pip install --no-cache-dir -r /tmp/mt-req.txt -r /tmp/agent-req.txt
+COPY mock-tools/app.py mock-tools/app.py
+COPY mock-tools/data mock-tools/data
+COPY agent/app app
+COPY agent/seed seed
+COPY deploy/start.sh start.sh
+# Spaces run the container as uid 1000: data/log dirs must be writable by any user.
+RUN mkdir -p /srv/data /srv/logs && chmod 777 /srv/data /srv/logs && chmod +x start.sh
+EXPOSE 7860
+CMD ["./start.sh"]

@@ -1,0 +1,15 @@
+# Context for Dockerfile.deploy (repo root). Compose builds use ./agent and ./mock-tools.
+.git
+venv
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.env
+data
+logs
+eval/outputs
+ai-logs
+dev
+node_modules
+agent/tests

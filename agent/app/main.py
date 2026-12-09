@@ -13,9 +13,10 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import health, process
+from app.api import cockpit, health, process
 from app.config import get_settings
 from app.llm.client import LLMClient
+from app.store.traces import get_store
 from app.tools.client import ToolsClient
 
 WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[1] / "web_dist"))
@@ -24,6 +25,9 @@ WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[1] /
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     st = get_settings()
+    n = get_store(st.data_dir).load_seed(st.seed_dir)
+    if n:
+        print(f"Loaded {n} seed tickets from {st.seed_dir}", flush=True)
     app.state.tools = ToolsClient(st.mock_tools_url)
     app.state.llm = None
     app.state.llm_day = {"date": None, "count": 0}  # live-site daily cap counter (LLM_DAILY_CAP)
@@ -43,6 +47,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Munshi", lifespan=lifespan)
 app.include_router(process.router)
 app.include_router(health.router)
+app.include_router(cockpit.router)
 
 _PLACEHOLDER = ("<!doctype html><title>Munshi</title><h1>Munshi</h1>"
                 "<p>Service desk agent. POST a thread to <code>/process</code>. "

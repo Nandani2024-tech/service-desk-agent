@@ -27,5 +27,6 @@ services:
       THREAD_DEADLINE_S: ${THREAD_DEADLINE_S:-100}
     volumes:
       - ./logs:/srv/logs   # per-thread usage lines (no message text), read by eval/harness.py
+      - ./data:/srv/data   # trace store, survives container restarts
     depends_on:
       - mock-tools

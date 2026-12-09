@@ -38,6 +38,8 @@ class Settings:
     llm_rpm: float = 10.0  # limiter for models not in llm.client.MODEL_LIMITS
     llm_daily_cap: int = 0  # LLM-backed /process calls per day; 0 = no cap (graders). Live site: 50
     thread_deadline_s: float = 100.0
+    process_rate_per_min: int = 0  # per-IP /process limit; 0 = off (graders). Live site: 5
+    seed_dir: str = "seed"
     data_dir: str = "data"
     log_dir: str = "logs"
 
@@ -69,6 +71,8 @@ def get_settings() -> Settings:
         llm_rpm=_float("LLM_RPM", 10.0),
         llm_daily_cap=int(_float("LLM_DAILY_CAP", 0)),
         thread_deadline_s=min(_float("THREAD_DEADLINE_S", 100.0), 110.0),  # hard limit is 120 s
+        process_rate_per_min=int(_float("PROCESS_RATE_PER_MIN", 0)),
+        seed_dir=_str("SEED_DIR", "seed"),
         data_dir=_str("DATA_DIR", "data"),
         log_dir=_str("LOG_DIR", "logs"),
     )
