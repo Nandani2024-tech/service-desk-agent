@@ -224,3 +224,15 @@ def test_unknown_plate_keeps_model_written_by_customer():
 def test_llm_model_not_in_customer_text_is_not_used():
     v = ID.choose_vehicle(None, "first service please", [], llm_model="Toyota Hyryder")
     assert v.model is None
+
+
+def test_safety_story_with_a_day_in_it_is_not_booked():
+    # The day is narration ("this morning while driving"), not a request: even if the LLM calls the slot
+    # clear, nothing may be booked.
+    t = thread(("customer", "This morning while driving the wheel started wobbling and a nut is missing. "
+                            "The car is parked on the roadside, please send someone."))
+    llm = {**BASE, "issue_category": "tyres", "mood": "frustrated",
+           "final_slot": {"message_id": "m1", "phrase": "This morning", "date": "2027-01-14", "window": "morning"},
+           "escalation": {"reason": "safety_risk", "quote": "a nut is missing"}}
+    ticket, *_ = run_with([TWO_CARS], t, [ok(llm), ok({"intent": "complaint", "escalation_reason": "safety_risk"})])
+    assert ticket.intent == "complaint" and ticket.booking.slot_id is None and ticket.escalation.escalate

@@ -20,6 +20,7 @@ Merge policy per field:
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -85,6 +86,27 @@ def decide_slot(ex: Extraction, sig: Signals, today: date) -> SlotDecision:
         return SlotDecision(slot_date=d, date_without_window=True, note="date without window")
     return SlotDecision(requested_slot={"date": d.isoformat(), "window": window}, slot_date=d,
                         clear=ex.slot_status == "clear")
+
+
+# Request wording in the sentence that holds the slot: a question, or asking words. A story that only
+# mentions a day ("this morning while driving ...") is not a slot request.
+_REQUEST = re.compile(r"\?|\b(?:can|could|may)\s+(?:i|we|you)\b|\bplease\b|\bpls\b|\bkar\s+(?:do|dijiye|dena)\b|"
+                      r"\bchahiye\b|\bsak(?:te|ti|ta|u|oon|enge)\b|\bbook\b|\bslot\b|\bla\s+sak|\baa\s+sak|"
+                      r"सकत|सकूँ|सकू|चाहिए|कर\s+दो|कर\s+दीजिए|बुक", re.IGNORECASE)
+_SENTENCE = re.compile(r"[^.!?\u0964\n]*[.!?\u0964\n]?")
+
+
+def asks_for_slot(ex: Extraction, sig: Signals) -> bool:
+    """True if the sentence holding the LLM's final slot phrase is phrased as a request."""
+    fs = ex.final_slot
+    text = dict(sig.trusted).get(fs.message_id, "") if fs else ""
+    i = _norm(text).find(_norm(fs.phrase)) if fs else -1
+    if i < 0:
+        return False
+    for m in _SENTENCE.finditer(text):
+        if _norm(fs.phrase) in _norm(m.group(0)):
+            return bool(_REQUEST.search(m.group(0)))
+    return bool(_REQUEST.search(text))
 
 
 def _deadline_date(ex: Extraction, today: date) -> Optional[date]:
@@ -153,7 +175,8 @@ def merge(prep: Prepared, sig: Signals, ident: Identity, vehicle: VehicleChoice,
         esc = escalation_reason(set(sig.escalation.reasons) | ({ex.escalation.reason} - {"none"}))
 
     intent = tb_intent or ex.intent
-    if esc == "safety_risk" and intent in C.BOOKING_INTENTS and decide_slot(ex, sig, prep.today).clear:
+    if esc == "safety_risk" and intent in C.BOOKING_INTENTS and decide_slot(ex, sig, prep.today).clear \
+            and asks_for_slot(ex, sig):
         pass  # safety + a clear slot request: book the inspection visit, keep the escalation
     elif esc != "none" and intent != "cancel":
         intent = "complaint"  # an escalation goes to a manager as a complaint (same rule as phase A)
