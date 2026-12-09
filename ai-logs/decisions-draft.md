@@ -50,3 +50,4 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 ## Workflow pattern
 - (06-phase-b-stage2) Chosen: one extraction call (structured output) + rules as a voting/safety net + conditional tie-break call (only on intent/escalation disagreement) + code evaluator with one repair call. Measured: 1.23–1.25 calls and ~2K tokens per thread.
 - (06-phase-b-stage2) Rejected: routing by intent (a first classification call doubles calls, and a misroute loses fields), sectioning (one call per field group multiplies tokens and loses cross-field context), orchestrator-workers (overkill for one short thread, many calls), LLM-as-judge (an extra call that the code checks already cover more cheaply and deterministically).
+- (07-stage3) Phase B decisions consolidated in docs/02-architecture-plan.md §8 (supersedes §6.1: Flash replaced by the Flash Lite → Flash Lite → Gemma chain).

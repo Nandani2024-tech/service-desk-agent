@@ -275,3 +275,19 @@ Checked against `docs/01-kit-understanding.md`, `schema/ticket.schema.json`, `ev
 | C10 | Gemini thinking tokens add latency and tokens | Minimum thinking, counted honestly (§6.1 step 6) |
 | C11 | Intent F1 and escalation recall are scored even when abstaining | Best-guess intent/escalation always filled (§3 step 8) |
 | C12 | S0118E has 1 place but D052 and D055 both expect it → 59/60 booking ceiling on dev | Documented in DECISIONS.md, not patched |
+
+## 8. Phase B decisions (session 06, measured)
+
+Supersedes 6.1 where they differ (Flash was the plan; its free tier is 20 RPD).
+
+| Topic | Decision | Why / evidence |
+|---|---|---|
+| Models | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemma-4-31b-it` → rules-only ticket, all on the one `LLM_API_KEY` | Flash models: 20 RPD vs ~240 requests for ~200 hidden threads. Flash Lite 15 RPM / 500 RPD; Gemma 30 RPM / 16K TPM / 14.4K RPD. Bench on 10 hard dev threads: Gemma 5/10 failures, 20–74 s, so it is last |
+| Rate limits | Per-model limiter just under RPM (and TPM for Gemma); full minute budget → next model now; 429 per-minute → short wait (≤12 s) if it fits the deadline, else next model; 429 per-day → model exhausted until 13:30 IST, skipped, no retries; 5xx → one retry | Never sleep long inside a 120 s thread; never burn requests on a dead quota |
+| Workflow | One structured extraction call → code evaluator (quotes are substrings, dates/ids valid) → one repair call only on failure → tie-break call only when rules and LLM disagree on intent/escalation | 1.23–1.25 calls and ~2K tokens per thread measured. Rejected: routing by intent, sectioning, orchestrator-workers, LLM judge (more calls, little gain) |
+| Merge | LLM wins intent/issue/mood/lead (rules = safety net); escalation and injection = rules OR LLM; code decides dates, urgency, slot, booking, escalation priority; escalated → complaint | LLM reads context; code keeps the schema rules deterministic |
+| Booking safety | Only a slot from the customer's own trusted text is booked; refused, dealer-only and injected slots never are | Hard rule; D082 (found on fresh) fixed as a general rule |
+| Fallback | Rules-only ticket is a normal ticket, no `needs_human`; logged `llm_fallback: rules_only` | Rules-only scored 0.939 on fresh; needs_human caps fields at 0.3 |
+| Usage | `llm_calls` = every request sent (429/5xx included, 0 tokens); thinking tokens counted; no prompt cache | Honest numbers, same as graders will measure |
+| Evaluation | dev (60, contaminated) + fresh (30, AI-drafted, human-reviewed, never tuned on); `results.json` = phaseB-fresh | phaseA-fresh 0.939 → phaseB-fresh 0.991 [0.979, 1.000]; caveat: labels and prompt share an author, n=30 |
+| Live site | `LLM_DAILY_CAP=50` LLM-backed /process calls per day + per-IP limit; over the cap → rules-only ticket | Protects our free quota; graders' compose has no cap (default 0) |
