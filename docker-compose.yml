@@ -28,5 +28,6 @@ services:
     volumes:
       - ./logs:/srv/logs   # per-thread usage lines (no message text), read by eval/harness.py
       - ./data:/srv/data   # trace store, survives container restarts
+      - ./results.json:/srv/results.json:ro   # landing page numbers (/api/results)
     depends_on:
       - mock-tools

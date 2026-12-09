@@ -89,12 +89,12 @@
   <div class="wrap">
     <h2 data-t="h2c">Tested on real-style conversations</h2>
     <div class="nums">
-      <div class="num"><b>97%</b><span data-t="n1">of ticket details correct</span></div>
-      <div class="num"><b>100%</b><span data-t="n2">of angry or risky customers flagged</span></div>
-      <div class="num"><b>0</b><span data-t="n3">bookings the customer did not ask for</span></div>
-      <div class="num"><b>~1.5</b><span data-t="n4">AI calls per message</span></div>
+      <div class="num"><b data-r="field_accuracy">–</b><span data-t="n1">of ticket details correct</span></div>
+      <div class="num"><b data-r="intent_f1">–</b><span data-t="n3">score for understanding what the customer wants</span></div>
+      <div class="num"><b data-r="escalation_recall">–</b><span data-t="n2">of angry or risky customers flagged</span></div>
+      <div class="num"><b data-r="avg_llm_calls">–</b><span data-t="n4">AI calls per message</span></div>
     </div>
-    <p class="small" data-t="small">Measured on 40 test conversations set aside for testing (not the 60 practice ones it was built on). Full numbers are in the System health tab and the project report.</p>
+    <p class="small" data-t="small">Measured on test conversations set aside for testing, not the 60 practice ones Munshi was built on. These are the project's published results.</p>
   </div>
 </section>
 
@@ -113,8 +113,8 @@
     s2: 'यह सावधानी से काम करता है', s2p: 'सिर्फ़ वही स्लॉट बुक करता है जो ग्राहक ने माँगा, और तभी जब खाली हो। अंदाज़ा नहीं लगाता।',
     s3: 'यह कारण दिखाता है', s3p: 'ग्राहक के अपने शब्द हाइलाइट होते हैं, ताकि आप एक क्लिक में मानें या बदलें।',
     h2c: 'असली जैसी बातचीत पर जाँचा गया', n1: 'टिकट की जानकारी सही', n2: 'नाराज़ या जोखिम वाले ग्राहक पकड़े गए',
-    n3: 'बिना माँगे की गई बुकिंग', n4: 'प्रति संदेश AI कॉल',
-    small: '40 अलग रखी गई टेस्ट बातचीत पर मापा गया (मुंशी बनाने वाली 60 अभ्यास बातचीत नहीं)। पूरे आँकड़े सिस्टम की स्थिति टैब और प्रोजेक्ट रिपोर्ट में हैं।',
+    n3: 'ग्राहक क्या चाहता है, यह समझने का स्कोर', n4: 'प्रति संदेश AI कॉल',
+    small: 'अलग रखी गई टेस्ट बातचीत पर मापा गया, मुंशी बनाने वाली 60 अभ्यास बातचीत पर नहीं। ये प्रोजेक्ट के प्रकाशित नतीजे हैं।',
   };
   const EN = {}; document.querySelectorAll('[data-t]').forEach(el => EN[el.dataset.t] = el.innerHTML);
   const apply = l => {
@@ -126,6 +126,12 @@
   let l = localStorage.getItem('munshi.lang') === 'hi' ? 'hi' : 'en';
   if (l === 'hi') apply('hi');
   document.getElementById('lang').addEventListener('click', () => { l = l === 'hi' ? 'en' : 'hi'; apply(l); });
+  // Numbers come from results.json (served at /api/results), so this page and the report always match.
+  const fmt = { field_accuracy: v => Math.round(v * 100) + '%', intent_f1: v => Math.round(v * 100) + '%',
+    escalation_recall: v => Math.round(v * 100) + '%', avg_llm_calls: v => '~' + v.toFixed(1) };
+  fetch('/api/results').then(r => r.json()).then(j => document.querySelectorAll('[data-r]').forEach(el => {
+    const v = j[el.dataset.r]; if (typeof v === 'number') el.textContent = fmt[el.dataset.r](v);
+  })).catch(() => {});
 })();
 </script>
 </body>

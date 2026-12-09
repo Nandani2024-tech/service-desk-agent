@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -34,6 +35,19 @@ def usage_lines() -> dict:
     return out
 
 
+def stored_traces(db: str) -> dict:
+    """Real traces the agent saved during a run (data/traces.db), keyed by the exact ticket it returned."""
+    out: dict = {}
+    if not db or not Path(db).exists():
+        return out
+    with sqlite3.connect(db) as c:
+        for ticket, trace in c.execute("SELECT ticket, trace FROM runs WHERE source = 'live' ORDER BY created_at"):
+            tr = json.loads(trace)
+            if "evidence" in tr:  # traces from before the evidence field are rebuilt offline instead
+                out[json.dumps(json.loads(ticket), sort_keys=True)] = tr
+    return out
+
+
 def display_trace(thread: dict, ticket: dict, names: dict, usage: dict, run: str, latency_ms) -> dict:
     sig = collect_signals(preprocess(Thread.model_validate(thread)))
     u = ticket["usage"]
@@ -53,12 +67,16 @@ def display_trace(thread: dict, ticket: dict, names: dict, usage: dict, run: str
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", nargs="+", required=True, help="name:threads_dir")
+    ap.add_argument("--traces-db", default="", help="data/traces.db of the run: use its real traces "
+                    "(AI evidence included) when the stored ticket equals the output exactly")
     ap.add_argument("--out", default=str(REPO / "agent/seed/dev-run-2026-12-09.jsonl"))
     a = ap.parse_args()
     lines = []
     names = {c["customer_id"]: c["name"] for c in
              json.loads((REPO / "mock-tools/data/customers.json").read_text(encoding="utf-8"))}
     usage = usage_lines()
+    real = stored_traces(a.traces_db)
+    n_real = 0
     for spec in a.runs:
         name, tdir = spec.split(":", 1)
         for f in sorted((REPO / "eval/outputs" / name).glob("D*.json")):
@@ -66,12 +84,16 @@ def main() -> None:
             if rec.get("http_status") != 200 or not isinstance(rec.get("output"), dict):
                 continue
             thread = json.loads((REPO / tdir / f"{f.stem}.json").read_text(encoding="utf-8"))
+            tr = real.get(json.dumps(rec["output"], sort_keys=True))
+            if tr:
+                n_real += 1
+                tr = {**tr, "run": name}
+            else:
+                tr = display_trace(thread, rec["output"], names, usage, name, rec.get("latency_ms"))
             lines.append(json.dumps({"run": name, "created_at": f.stat().st_mtime, "latency_ms": rec.get("latency_ms"),
-                                     "thread": thread, "ticket": rec["output"],
-                                     "trace": display_trace(thread, rec["output"], names, usage, name,
-                                                            rec.get("latency_ms"))}, ensure_ascii=False))
+                                     "thread": thread, "ticket": rec["output"], "trace": tr}, ensure_ascii=False))
     Path(a.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{len(lines)} records -> {a.out}")
+    print(f"{len(lines)} records -> {a.out} ({n_real} with the real stored trace, the rest rebuilt offline)")
 
 
 if __name__ == "__main__":

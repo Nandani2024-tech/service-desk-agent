@@ -17,6 +17,7 @@ COPY mock-tools/data mock-tools/data
 COPY agent/app app
 COPY agent/seed seed
 COPY agent/web web
+COPY results.json results.json
 COPY deploy/start.sh start.sh
 # Spaces run the container as uid 1000: data/log dirs must be writable by any user.
 RUN mkdir -p /srv/data /srv/logs && chmod 777 /srv/data /srv/logs && chmod +x start.sh

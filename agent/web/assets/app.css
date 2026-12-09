@@ -28,7 +28,8 @@ a { color: var(--blue); }
 .who { font-size: .9rem; color: #c9d3e6; }
 
 /* layout */
-.screen { display: grid; grid-template-columns: 360px 1fr 400px; height: calc(100vh - 56px); }
+.banner { background: #fff1d6; color: #5c3800; text-align: center; font-size: .9rem; font-weight: 600; padding: 5px 12px; border-bottom: 1px solid #ecd6a8; }
+.screen { display: grid; grid-template-columns: 360px 1fr 400px; height: calc(100vh - 88px); }
 .screen > section { overflow-y: auto; }
 .queue { background: var(--panel); border-right: 1px solid var(--line); }
 .chat { padding: 18px 22px; }

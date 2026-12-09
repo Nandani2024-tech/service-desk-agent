@@ -48,9 +48,8 @@ app.include_router(process.router)
 app.include_router(health.router)
 app.include_router(cockpit.router)
 
-_PLACEHOLDER = ("<!doctype html><title>Munshi</title><h1>Munshi</h1>"
-                "<p>Service desk agent. POST a thread to <code>/process</code>. "
-                "The UI is served on the live deployment.</p>")
+_PLACEHOLDER = ("<!doctype html><meta charset='utf-8'><title>Munshi</title>"
+                "<p style='font:18px system-ui,sans-serif;padding:40px'>Loading the Munshi desk…</p>")
 
 if (WEB_DIST / "index.html").exists():
     if (WEB_DIST / "assets").is_dir():

@@ -12,6 +12,15 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 
+def _default_results() -> str:
+    """results.json next to app/ in the images (/srv), or at the repo root when run from a checkout."""
+    here = Path(__file__).resolve().parents
+    for p in (here[1] / "results.json", here[2] / "results.json"):
+        if p.exists():
+            return str(p)
+    return str(here[1] / "results.json")
+
+
 def _str(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
@@ -44,6 +53,7 @@ class Settings:
     seed_dir: str = "seed"
     data_dir: str = "data"
     web_dir: str = "web"
+    results_path: str = "results.json"
     log_dir: str = "logs"
 
     @property
@@ -78,5 +88,6 @@ def get_settings() -> Settings:
         seed_dir=_str("SEED_DIR", "seed"),
         data_dir=_str("DATA_DIR", "data"),
         web_dir=_str("WEB_DIR", str(Path(__file__).resolve().parents[1] / "web")),
+        results_path=_str("RESULTS_PATH", _default_results()),
         log_dir=_str("LOG_DIR", "logs"),
     )

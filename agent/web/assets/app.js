@@ -8,7 +8,7 @@
   const T = {
     en: {
       tabQueue: "Customer messages", tabHealth: "System health", dealer: "Sharma Motors Service, Bengaluru",
-      queueTitle: "What needs you", loading: "Loading…", undo: "Undo",
+      queueTitle: "What needs you", loading: "Loading the Munshi desk…", banner: "Sample data from test runs, Sharma Motors (demo)", undo: "Undo",
       gRed: "Call now", gAmber: "Needs your decision", gBlue: "To do", gGreen: "Done by Munshi",
       handled: n => `Handled by you (${n})`, pick: "Pick a message on the left.",
       i: { service_booking: "Wants service", reschedule: "Wants to move booking", cancel: "Wants to cancel",
@@ -50,7 +50,7 @@
     },
     hi: {
       tabQueue: "ग्राहक संदेश", tabHealth: "सिस्टम की स्थिति", dealer: "शर्मा मोटर्स सर्विस, बेंगलुरु",
-      queueTitle: "आपके लिए काम", loading: "लोड हो रहा है…", undo: "वापस लें",
+      queueTitle: "आपके लिए काम", loading: "मुंशी डेस्क लोड हो रहा है…", banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वापस लें",
       gRed: "अभी कॉल करें", gAmber: "आपका फ़ैसला चाहिए", gBlue: "करना है", gGreen: "मुंशी ने संभाल लिया",
       handled: n => `आपने संभाला (${n})`, pick: "बाईं ओर से कोई संदेश चुनें।",
       i: { service_booking: "सर्विस चाहिए", reschedule: "बुकिंग बदलनी है", cancel: "बुकिंग रद्द करनी है",
@@ -153,7 +153,9 @@
     const day = d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
     return `${day}, ${t().win[s.window] || s.window}`;
   }
-  const fmtWhen = ts => new Date(ts * 1000).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  // The conversation's own time (the thread's "now"), in India time; the run time only if a thread has none.
+  const whenOf = r => (r.thread && r.thread.now) ? new Date(r.thread.now).getTime() : r.created_at * 1000;
+  const fmtWhen = ms => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const ICON = { red: "!", amber: "?", blue: "→", green: "✓" };
 
   // ------------------------------------------------------------------ render
@@ -162,7 +164,7 @@
     document.querySelectorAll("[data-i18n]").forEach(el => { const v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
     $("#lang-en").setAttribute("aria-pressed", lang === "en"); $("#lang-hi").setAttribute("aria-pressed", lang === "hi");
     const views = rows.map(view);
-    const open = views.filter(v => !v.done).sort((a, b) => a.rank - b.rank || b.r.created_at - a.r.created_at);
+    const open = views.filter(v => !v.done).sort((a, b) => a.rank - b.rank || whenOf(b.r) - whenOf(a.r));
     const handled = views.filter(v => v.done).sort((a, b) => b.done.at - a.done.at);
     order = open.concat(handled);
     $("#qcount").textContent = `${open.filter(v => v.color !== "green").length} / ${views.length}`;
@@ -184,7 +186,7 @@
     return `<li class="item c-${v.color}" data-key="${esc(key)}" aria-selected="${key === selected}" tabindex="0">
       <span class="ico" aria-hidden="true">${v.done ? "✓" : ICON[v.color]}</span>
       <div><div class="name">${esc(v.name)}</div><div class="line">${esc(v.line)}</div>
-      <div class="when">${esc(fmtWhen(v.r.created_at))} · ${esc(v.r.source === "live" ? t().badge.live : t().badge.seed)}</div></div></li>`;
+      <div class="when">${esc(fmtWhen(whenOf(v.r)))} · ${esc(v.r.source === "live" ? t().badge.live : t().badge.seed)}</div></div></li>`;
   }
 
   function highlight(text, quotes) {
@@ -206,11 +208,11 @@
     $("#chat").innerHTML = `<h1>${esc(v.name)}</h1><p class="sub">${esc(v.line)}</p><div class="msgs">${msgs.map(m => {
       const who = m.sender === "dealer" ? "Sharma Motors" : esc(v.name);
       const kind = m.type === "voice_note_transcript" ? " · 🎤" : m.type === "forwarded" ? " · ↪" : "";
-      return `<div class="msg ${m.sender === "dealer" ? "deal" : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class="meta">${who}${kind} · ${esc(m.channel)} · ${esc(new Date(m.ts).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>${highlight(m.text, v.quotes)}</div>`;
+      return `<div class="msg ${m.sender === "dealer" ? "deal" : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class="meta">${who}${kind} · ${esc(m.channel)} · ${esc(new Date(m.ts).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>${highlight(m.text, v.quotes)}</div>`;
     }).join("")}</div>`;
     const k = v.k, F = t().facts;
     const facts = [[F.customer, v.name], [F.phone, v.phone], [F.car, k.vehicle.model], [F.reg, k.vehicle.reg_number],
-      [F.slot, v.slot], [F.ticket, k.booking.ticket_id], [F.got, fmtWhen(v.r.created_at)]].filter(x => x[1]);
+      [F.slot, v.slot], [F.ticket, k.booking.ticket_id], [F.got, fmtWhen(whenOf(v.r))]].filter(x => x[1]);
     const btn = v.done
       ? `<div class="done-note">✓ ${esc(t().doneNote)}</div><p style="text-align:center"><button class="tab" id="reopen" style="color:var(--blue);border-color:var(--line)">${esc(t().reopen)}</button></p>`
       : `<button class="primary c-${v.color}" id="primary">${esc(t().act[v.action])}</button>`;
