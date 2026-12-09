@@ -11,18 +11,28 @@ from app.pipeline.reconcile import Fields, Signals
 from app.pipeline.rules.classify import BOOKING_INTENTS
 
 
-def needs_human(fields: Fields, sig: Signals, ident: Identity, llm_failed: bool = False) -> list[str]:
-    """Return the reasons to abstain (empty list = confident)."""
+def needs_human(fields: Fields, sig: Signals, ident: Identity,
+                llm_date_without_window: bool | None = None) -> list[str]:
+    """Return the reasons to abstain (empty list = confident).
+
+    llm_date_without_window: set on the LLM path (the LLM's final slot has a day but no window);
+    None on the rules-only path, where the rules' slot state decides. Rules and LLM disagreeing is
+    NOT a reason: the tie-break call settles it. Neither is an LLM failure: the rules-only ticket
+    scored 0.939 field accuracy on the held-out set, and needs_human would cap every field at 0.3.
+    """
     reasons: list[str] = []
     if fields.vehicle.ambiguous and fields.intent not in {"other"}:
         reasons.append("two_vehicles_none_named")
-    if fields.intent in BOOKING_INTENTS and fields.requested_slot is None:
+    if fields.intent in BOOKING_INTENTS and fields.requested_slot is None and llm_date_without_window is not None:
+        if llm_date_without_window:
+            reasons.append("date_without_window")
+        elif sig.slot.vague:
+            reasons.append("vague_time")
+    elif fields.intent in BOOKING_INTENTS and fields.requested_slot is None:
         if sig.slot.vague:
             reasons.append("vague_time")
         elif sig.slot.date is not None and sig.slot.window is None:
             reasons.append("date_without_window")
     if ident.conflict:
         reasons.append("identity_conflict")
-    if llm_failed and fields.intent == "other":
-        reasons.append("llm_failed_no_rules_intent")
     return reasons

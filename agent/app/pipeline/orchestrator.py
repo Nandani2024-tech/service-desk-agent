@@ -3,6 +3,7 @@ whatever goes wrong, the thread still gets a schema-valid ticket and (at most) o
 """
 from __future__ import annotations
 
+import asyncio
 import time
 import traceback
 from dataclasses import asdict, dataclass, field
@@ -12,11 +13,16 @@ from app.config import Settings
 from app.models.thread import Thread
 from app.models.ticket import (Booking, Escalation, RequestedSlot, SalesLead, Ticket, Usage, Vehicle)
 from app.pipeline import act as act_mod
-from app.pipeline import confidence, identify, reconcile
+from app.llm import extract as X
+from app.llm.client import LLMClient, LLMUsage
+from app.pipeline import confidence, identify, merge, reconcile
 from app.pipeline.preprocess import preprocess
+from app.pipeline.rules import vehicle as vrules
 from app.tools.client import CallLog, Deadline, ToolsClient
 
 IDENTIFY_BUDGET_S = 45.0  # lookups must leave time for slot check + create_ticket
+ACT_RESERVE_S = 30.0  # LLM calls stop early enough to leave this much for slot check + create_ticket
+MAX_LLM_CALLS = 3  # per thread: extract (+ repair) (+ tie-break)
 
 
 @dataclass
@@ -31,18 +37,39 @@ class Trace:
     llm_calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    llm_mode: str = "rules"  # rules (no LLM configured) | llm | llm_failed
+    llm_rejected: int = 0
+    llm_429: int = 0
+    llm_fallback: str = "none"  # none | <fallback model id> (a fallback model answered) | rules_only
+    llm_model: str = ""  # model that served the extraction ("" = none)
+    llm_models_used: list = field(default_factory=list)
+    llm_repaired: bool = False
+    llm_tiebreak: bool = False
+
+    def add_usage(self, u: LLMUsage) -> None:
+        self.llm_calls += u.calls
+        self.prompt_tokens += u.prompt_tokens
+        self.completion_tokens += u.completion_tokens
+        self.llm_rejected += u.rejected
+        self.llm_429 += u.n429
+        self.llm_models_used += u.served_by
+        if u.served_by and not self.llm_model:
+            self.llm_model = u.served_by[0]
+        if u.fallback_used and self.llm_fallback == "none" and u.served_by:
+            self.llm_fallback = u.served_by[0]
 
     def step(self, name: str, t0: float, **info) -> None:
         self.steps.append({"step": name, "ms": int((time.monotonic() - t0) * 1000), **info})
 
 
-async def run(thread: Thread, tools: ToolsClient, settings: Settings) -> tuple[Ticket, Trace]:
+async def run(thread: Thread, tools: ToolsClient, settings: Settings,
+              llm: LLMClient | None = None) -> tuple[Ticket, Trace]:
     t_start = time.monotonic()
     deadline = Deadline(settings.thread_deadline_s)
     trace = Trace(thread.thread_id)
     log = CallLog()
     try:
-        ticket = await _run(thread, tools, deadline, trace, log)
+        ticket = await _run(thread, tools, deadline, trace, log, llm)
     except Exception as exc:  # last line of defence: still one ticket, still schema-valid
         trace.error = f"{type(exc).__name__}: {exc}"
         trace.steps.append({"step": "error", "detail": traceback.format_exc(limit=5)})
@@ -52,7 +79,8 @@ async def run(thread: Thread, tools: ToolsClient, settings: Settings) -> tuple[T
     return ticket, trace
 
 
-async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Trace, log: CallLog) -> Ticket:
+async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Trace, log: CallLog,
+               llm: LLMClient | None) -> Ticket:
     t0 = time.monotonic()
     prep = preprocess(thread)
     sig = reconcile.collect_signals(prep)
@@ -61,15 +89,70 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
                      "vague": sig.slot.vague, "source": sig.slot.source_msg},
                escalation=sorted(sig.escalation.reasons))
 
+    # Round-1 lookups and the LLM extraction run in parallel.
+    llm_deadline = deadline.sub(max(0.0, deadline.remaining() - ACT_RESERVE_S))
     t0 = time.monotonic()
+    llm_task = asyncio.create_task(X.extract(llm, prep, llm_deadline)) if llm else None
     ident = await identify.identify(prep, tools, deadline.sub(IDENTIFY_BUDGET_S), log, sig.regs)
+    outcome = None
+    if llm_task:
+        try:
+            outcome = await llm_task
+        except Exception as exc:  # an LLM bug must never cost the ticket: fall back to rules
+            outcome = X.ExtractOutcome(extraction=None, error=f"{type(exc).__name__}: {exc}")
+    ex = outcome.extraction if outcome else None
+    if outcome:
+        trace.add_usage(outcome.usage)
+        trace.llm_repaired = outcome.repaired
+        trace.llm_mode = "llm" if ex else "llm_failed"
+        if ex is None:
+            trace.llm_fallback = "rules_only"  # normal ticket from the rules, NOT needs_human
+        trace.step("llm_extract", t0, ok=ex is not None, fallback=trace.llm_fallback, repaired=outcome.repaired, problems=outcome.problems,
+                   error=outcome.error, events=outcome.usage.events)
+
+    # Round 2: a reg the LLM heard in a voice note, only if nobody was found yet.
+    regs = list(sig.regs)
+    llm_reg = None
+    if ex and ex.vehicle_named.reg_number:
+        found = vrules.find_regs(ex.vehicle_named.reg_number)
+        llm_reg = found[0] if found else None
+    if llm_reg and llm_reg not in regs:
+        regs.append(llm_reg)
+        if ident.customer is None and deadline.remaining() > ACT_RESERVE_S:
+            r2 = await identify.lookup_all(tools, deadline.sub(min(20.0, deadline.remaining() - ACT_RESERVE_S)),
+                                           log, [], [llm_reg])
+            ident.lookups += r2.lookups
+            if r2.customer:
+                ident.customer, ident.found_ids = r2.customer, r2.found_ids
+
     customer_text = "\n".join(t for _, t in sig.trusted)
-    vehicle = identify.choose_vehicle(ident.customer, customer_text, sig.regs)
+    vehicle = identify.choose_vehicle(ident.customer, customer_text, regs,
+                                      llm_model=ex.vehicle_named.model if ex else None)
     trace.step("identify", t0, lookups=ident.lookups, customer_id=ident.customer_id,
                conflict=ident.conflict, vehicle=asdict(vehicle))
 
     fields = reconcile.reconcile_rules(prep, sig, ident, vehicle)
-    reasons = confidence.needs_human(fields, sig, ident)
+    may_book = not sig.injection_only
+    if ex:
+        tb_intent = tb_esc = None
+        intent_diff, esc_diff = merge.disagreements(fields, ex, sig)
+        if (intent_diff or esc_diff) and trace.llm_calls < MAX_LLM_CALLS:
+            t0 = time.monotonic()
+            tb = await X.tiebreak(llm, prep, deadline.sub(max(0.0, deadline.remaining() - ACT_RESERVE_S)),
+                                  (fields.intent, ex.intent), (sig.escalation.reason, ex.escalation.reason))
+            trace.add_usage(tb.usage)
+            trace.llm_tiebreak = True
+            tb_intent = tb.intent if intent_diff else None
+            tb_esc = tb.escalation_reason if esc_diff else None
+            trace.step("tiebreak", t0, rules=(fields.intent, sig.escalation.reason),
+                       llm=(ex.intent, ex.escalation.reason), chosen=(tb.intent, tb.escalation_reason))
+        m = merge.merge(prep, sig, ident, vehicle, fields, ex, tb_intent, tb_esc)
+        fields = m.fields
+        may_book = m.may_book
+        reasons = confidence.needs_human(fields, sig, ident, llm_date_without_window=m.slot.date_without_window)
+        trace.step("merge", time.monotonic(), slot_note=m.slot.note, may_book=may_book)
+    else:
+        reasons = confidence.needs_human(fields, sig, ident)
     trace.needs_human_reasons = reasons
     escalate = fields.escalation_reason != "none"
 
@@ -77,7 +160,7 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
     booked = await act_mod.act(
         tools, deadline, log, thread_id=thread.thread_id, customer_id=fields.customer_id, intent=fields.intent,
         model=vehicle.model, requested_slot=fields.requested_slot, slot_asked=fields.slot_asked,
-        may_book=not reasons and not sig.injection_only, escalate=escalate)
+        may_book=may_book and not reasons, escalate=escalate)
     trace.step("act", t0, result=booked.steps)
 
     if booked.ticket_id is None:

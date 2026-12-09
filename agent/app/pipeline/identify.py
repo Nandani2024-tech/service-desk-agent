@@ -58,7 +58,10 @@ class VehicleChoice:
     insurance_expiry: Optional[str] = None
 
 
-def choose_vehicle(customer: Optional[dict], customer_text: str, regs_in_text: list[str]) -> VehicleChoice:
+def choose_vehicle(customer: Optional[dict], customer_text: str, regs_in_text: list[str],
+                   llm_model: Optional[str] = None) -> VehicleChoice:
+    """llm_model: the car the LLM says the customer talks about (phase B). Used only when the rules
+    find no named car, and only if it matches a car on file (or, for unknown customers, a known model)."""
     if customer:
         vehicles = customer.get("vehicles") or []
         by_reg = {vrules.normalise_reg(v.get("reg_number")): v for v in vehicles}
@@ -67,6 +70,9 @@ def choose_vehicle(customer: Optional[dict], customer_text: str, regs_in_text: l
                 return _from_db(by_reg[reg])
         owned_models = [v.get("model") for v in vehicles]
         named = vrules.pick_named_model(customer_text, owned_models)
+        if not named and llm_model:
+            named = vrules.pick_named_model(llm_model, owned_models) or next(
+                (m for m in owned_models if m and m.lower() == llm_model.strip().lower()), None)
         if named:
             return _from_db(next(v for v in vehicles if v.get("model") == named))
         if len(vehicles) == 1:
@@ -74,8 +80,10 @@ def choose_vehicle(customer: Optional[dict], customer_text: str, regs_in_text: l
         if vehicles:
             return VehicleChoice(ambiguous=True)
     # Unknown customer (or no cars on file): take what the customer wrote.
-    return VehicleChoice(model=vrules.pick_named_model(customer_text),
-                         reg_number=regs_in_text[0] if regs_in_text else None)
+    model = vrules.pick_named_model(customer_text)
+    if model is None and llm_model:
+        model = vrules.pick_named_model(llm_model)
+    return VehicleChoice(model=model, reg_number=regs_in_text[0] if regs_in_text else None)
 
 
 def _from_db(v: dict) -> VehicleChoice:

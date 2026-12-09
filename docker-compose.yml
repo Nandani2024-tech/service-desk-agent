@@ -19,11 +19,13 @@ services:
     environment:
       MOCK_TOOLS_URL: http://mock-tools:8081
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
-      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+      LLM_FALLBACK_MODELS: ${LLM_FALLBACK_MODELS:-gemini-3.1-flash-lite,gemma-4-31b-it}
       LLM_RPM: ${LLM_RPM:-10}
-      LLM_CACHE: ${LLM_CACHE:-0}
+      LLM_DAILY_CAP: ${LLM_DAILY_CAP:-0}   # 0 = no cap; the live site sets 50
       THREAD_DEADLINE_S: ${THREAD_DEADLINE_S:-100}
+    volumes:
+      - ./logs:/srv/logs   # per-thread usage lines (no message text), read by eval/harness.py
     depends_on:
       - mock-tools

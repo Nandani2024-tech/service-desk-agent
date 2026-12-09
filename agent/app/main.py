@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import health, process
 from app.config import get_settings
+from app.llm.client import LLMClient
 from app.tools.client import ToolsClient
 
 WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[1] / "web_dist"))
@@ -22,9 +23,21 @@ WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[1] /
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.tools = ToolsClient(get_settings().mock_tools_url)
+    st = get_settings()
+    app.state.tools = ToolsClient(st.mock_tools_url)
+    app.state.llm = None
+    app.state.llm_day = {"date": None, "count": 0}  # live-site daily cap counter (LLM_DAILY_CAP)
+    if st.llm_enabled:
+        try:
+            app.state.llm = LLMClient(st.llm_provider, st.llm_model, st.llm_api_key, list(st.llm_fallback_models),
+                                      st.llm_rpm)
+            print(f"LLM chain: {app.state.llm.chain} -> rules-only", flush=True)
+        except ValueError as exc:  # unsupported provider: run rules-only rather than not at all
+            print(f"LLM disabled: {exc}", flush=True)
     yield
     await app.state.tools.aclose()
+    if app.state.llm:
+        await app.state.llm.aclose()
 
 
 app = FastAPI(title="Munshi", lifespan=lifespan)
