@@ -1,0 +1,39 @@
+{
+  "thread_id": "X35",
+  "expected": {
+    "customer_id": null,
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Kia Carens",
+      "reg_number": "TN37BZ0042"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-03",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0203M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "new_customer"
+  ],
+  "notes": "Not in the DB: customer_id null but still booked (dev D045 convention); vehicle from the text. Wed 3 Feb morning; 14 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

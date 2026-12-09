@@ -1,0 +1,39 @@
+{
+  "thread_id": "X29",
+  "expected": {
+    "customer_id": "C0119",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "KA03YF4655"
+    },
+    "issue_category": "ac",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-21",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0121M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "pickup"
+  ],
+  "notes": "Pickup Thu 21 morning (drop in the evening is part of the same job). AC fault = ac. 2 days = medium.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

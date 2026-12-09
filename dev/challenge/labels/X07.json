@@ -1,0 +1,40 @@
+{
+  "thread_id": "X07",
+  "expected": {
+    "customer_id": "C0087",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "KA19CH7505"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-12",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0112M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "late_night",
+    "pickup"
+  ],
+  "notes": "Sent 23:41 on Mon 11; kal = Tue 12 morning (first slot day). Pickup = pickup_drop. Tomorrow = high.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

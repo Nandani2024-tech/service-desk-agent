@@ -1,0 +1,34 @@
+{
+  "thread_id": "X12",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-16T19:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916252335695",
+      "ts": "2027-01-16T19:05:00+05:30",
+      "type": "text",
+      "text": "AAJ HIGHWAY PE INNOVA KE BONNET SE AAG NIKLI. Teen din pehle aapke yahan se service karwa ke li thi, aapke mechanic ne wiring ke saath kuch chhed-chhaad ki hai pakka. Bacche peeche baithe the, kisi tarah gaadi rok ke sab bahar nikle. Ye mazaak hai kya??"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916252335695",
+      "ts": "2027-01-16T19:12:00+05:30",
+      "type": "text",
+      "text": "Ma'am we are extremely sorry. Please share your location, our team will reach you."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916252335695",
+      "ts": "2027-01-16T19:26:00+05:30",
+      "type": "text",
+      "text": "Sorry se kuch nahi hoga. Consumer forum mein case file kar rahi hu aur saari photos social media pe daalungi. Tum logon ko chhodungi nahi."
+    }
+  ]
+}

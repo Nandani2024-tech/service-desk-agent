@@ -1,0 +1,40 @@
+{
+  "thread_id": "X21",
+  "expected": {
+    "customer_id": "C0166",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Kia Seltos",
+      "reg_number": "KA41AF3920"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-25",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0125E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "unknown_phone",
+    "reg_format"
+  ],
+  "notes": "Reg 'ka-41 af 3920' normalises to KA41AF3920 (C0166). Mon 25 evening; 10 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

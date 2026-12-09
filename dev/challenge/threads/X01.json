@@ -1,0 +1,25 @@
+{
+  "thread_id": "X01",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T19:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919000071001",
+      "ts": "2027-01-13T19:12:00+05:30",
+      "type": "voice_note_transcript",
+      "text": "haan hello namaste ji main Mohit bol raha hu wo actually mera purana phone pani mein gir gaya toh ye naya number hai abhi aapke system mein nahi hoga shayad toh meri gaadi hai Nexon uska number hai ke ay zero five es vee seven eight one zero haan wahi toh baat ye hai ki service ka time ho gaya hai odometer pe bhi bata raha hai aur oil change bhi pending hai pichle saal se toh main soch raha tha parso shaam ko le aaun office ke baad seedha aa jaunga lagbhag chhe baje tak toh agar ho sake toh book kar dijiye na aur haan koi problem nahi hai gaadi mein bas normal service hi chahiye theek hai thank you"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919000071001",
+      "ts": "2027-01-13T19:20:00+05:30",
+      "type": "text",
+      "text": "Ji sir, checking and confirming shortly."
+    }
+  ]
+}

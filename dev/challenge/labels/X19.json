@@ -1,0 +1,38 @@
+{
+  "thread_id": "X19",
+  "expected": {
+    "customer_id": "C0093",
+    "intent": "cancel",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "KA19PA6737"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "second_phone",
+    "cross_channel",
+    "dealer_replies"
+  ],
+  "notes": "Both numbers belong to C0093. Cancel as of the last message; no new slot. Cancel = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

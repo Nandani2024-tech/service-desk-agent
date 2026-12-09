@@ -1,0 +1,36 @@
+{
+  "thread_id": "X26",
+  "expected": {
+    "customer_id": "C0187",
+    "intent": "other",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA19WY3378"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "decoy"
+  ],
+  "notes": "The FRIEND wants a car, not the customer: per the schema ('the customer themselves shows interest') this is not a lead. No service request = other.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

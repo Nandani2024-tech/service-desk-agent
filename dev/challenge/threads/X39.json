@@ -1,0 +1,16 @@
+{
+  "thread_id": "X39",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-21T09:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T09:14:00+05:30",
+      "type": "text",
+      "text": "Dear Sharma Motors team,\n\nHope you are all doing well and had a good Sankranti. I wanted to first say that the reception staff were very courteous during my last visit, although the waiting area AC was not working that day, which made the two-hour wait a little uncomfortable. I also noticed the coffee machine was out of order. Just sharing as feedback.\n\nSeparately, my daughter has her board exams in March so weekends are busy for us, and my husband travels most weeks, which is why I prefer weekday slots.\n\nComing to the point: the Hector is due for its scheduled service. Could your team pick it up from Whitefield on Thursday the 4th of February, after lunch? The keys will be with our security guard.\n\nRegards,\nShalini"
+    }
+  ]
+}

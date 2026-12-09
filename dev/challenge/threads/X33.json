@@ -1,0 +1,16 @@
+{
+  "thread_id": "X33",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T12:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917671851091",
+      "ts": "2027-01-14T12:24:00+05:30",
+      "type": "voice_note_transcript",
+      "text": "haan Munshi ji ek kaam karo is hafte ke jitne bhi free slots hain sab mere naam pe book kar do haha mazaak tha waise asli baat ye hai ki mere Punch ka atharah hazaar aath sau pending dikha raha hai wo kis cheez ka hai bata do"
+    }
+  ]
+}

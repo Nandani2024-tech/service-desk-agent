@@ -1,0 +1,37 @@
+{
+  "thread_id": "X37",
+  "expected": {
+    "customer_id": "C0132",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA41VD7137"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "angry"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "review_threat",
+    "missing_items"
+  ],
+  "notes": "No caps, no abuse, but a threat to post reviews = angry escalation per the schema. Missing items, no car fault -> issue none. Escalation = high.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

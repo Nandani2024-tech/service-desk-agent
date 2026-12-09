@@ -1,0 +1,39 @@
+{
+  "thread_id": "X06",
+  "expected": {
+    "customer_id": "C0094",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA02VF4496"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-02",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0202E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "month_boundary"
+  ],
+  "notes": "'agle mahine 2 tareekh' from 20 Jan = Tue 2 Feb evening. 13 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

@@ -1,0 +1,37 @@
+{
+  "thread_id": "X31",
+  "expected": {
+    "customer_id": "C0124",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": null,
+      "reg_number": null
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "ambiguous",
+    "vague_time"
+  ],
+  "notes": "No concrete day or window -> requested_slot null, awaiting_customer; abstaining is acceptable. Vehicle null follows the dev convention for acceptable-abstain threads (D002/D060).",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

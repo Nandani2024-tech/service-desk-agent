@@ -1,0 +1,40 @@
+{
+  "thread_id": "X39",
+  "expected": {
+    "customer_id": "C0146",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA51SN4002"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-04",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0204A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_message",
+    "pickup"
+  ],
+  "notes": "The feedback about the waiting area is not a complaint about the car; the real ask is a pickup on Thu 4 Feb after lunch = afternoon. 14 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

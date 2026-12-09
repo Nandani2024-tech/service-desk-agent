@@ -1,0 +1,42 @@
+{
+  "thread_id": "X01",
+  "expected": {
+    "customer_id": "C0121",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "KA05SV7810"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-15",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0115E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "voice_note",
+    "unknown_phone",
+    "spoken_reg",
+    "long_message"
+  ],
+  "notes": "New phone, so identity only via the spoken reg 'ke ay zero five es vee seven eight one zero' = KA05SV7810 (C0121). parso from Wed 13 = Fri 15; 'office ke baad ... chhe baje' = evening. 2 days = medium. 'thank you' at the end of a voice note is not 'clearly happy' -> neutral.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

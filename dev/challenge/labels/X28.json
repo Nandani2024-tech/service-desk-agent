@@ -1,0 +1,39 @@
+{
+  "thread_id": "X28",
+  "expected": {
+    "customer_id": "C0120",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "KA19PV8391"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-20",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0120A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "not_pickup"
+  ],
+  "notes": "'Pickup ki zarurat nahi' = bringing it himself = service_booking. 'lunch ke baad' = afternoon. Wed 20 from Mon 18 = 2 days = medium.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

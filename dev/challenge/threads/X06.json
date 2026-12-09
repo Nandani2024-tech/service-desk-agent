@@ -1,0 +1,16 @@
+{
+  "thread_id": "X06",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T09:15:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916661199090",
+      "ts": "2027-01-20T09:10:00+05:30",
+      "type": "text",
+      "text": "Creta ki 30k service agle mahine 2 tareekh ko shaam mein ho sakti hai? Feb ki starting mein free hu"
+    }
+  ]
+}

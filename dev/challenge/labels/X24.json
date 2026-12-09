@@ -1,0 +1,36 @@
+{
+  "thread_id": "X24",
+  "expected": {
+    "customer_id": "C0134",
+    "intent": "payment_query",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "MH12UB1480"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "extended_warranty"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "hidden_lead"
+  ],
+  "notes": "Pays the 16,100 pending (matches DB); also wants an extended warranty = lead. No deadline = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

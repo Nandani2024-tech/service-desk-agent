@@ -1,0 +1,42 @@
+{
+  "thread_id": "X32",
+  "expected": {
+    "customer_id": "C0117",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA04HC3310"
+    },
+    "issue_category": "ac",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": {
+      "date": "2027-01-14",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0114E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "new_car"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "voice_note",
+    "long_message",
+    "hidden_lead",
+    "multi_topic"
+  ],
+  "notes": "Ends with a concrete booking (kal shaam = Thu 14 evening) to fix the AC = service_booking + ac. 'thoda disappointing hai' = frustrated (dev D009). XUV700 rate for his own family = new_car lead. Tomorrow = high.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

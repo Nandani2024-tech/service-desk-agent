@@ -1,0 +1,36 @@
+{
+  "thread_id": "X23",
+  "expected": {
+    "customer_id": "C0111",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Hyundai Verna",
+      "reg_number": "MH12SN3026"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "db_lookup"
+  ],
+  "notes": "The customer gives no date, but the DB expiry is 2027-01-14 = tomorrow -> high (dev D054 convention).",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

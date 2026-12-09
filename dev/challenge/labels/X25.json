@@ -1,0 +1,39 @@
+{
+  "thread_id": "X25",
+  "expected": {
+    "customer_id": "C0163",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "KA19UN9977"
+    },
+    "issue_category": "brakes",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-01",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0201M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "decoy"
+  ],
+  "notes": "The brake-pad price is for the repair itself = decoy, not an accessories lead. Mon 1 Feb morning; 14 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

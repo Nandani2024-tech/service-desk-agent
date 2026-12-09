@@ -1,0 +1,16 @@
+{
+  "thread_id": "X35",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T10:00:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919000071035",
+      "ts": "2027-01-20T09:52:00+05:30",
+      "type": "text",
+      "text": "Hi, new to Bangalore, shifted from Coimbatore. Kia Carens, TN 37 BZ 0042. First service with you guys - can I get 3rd Feb morning? Name's Lavanya"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "thread_id": "X40",
+  "expected": {
+    "customer_id": "C0153",
+    "intent": "other",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA05WB8948"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "minimal_input"
+  ],
+  "notes": "Nothing to act on. Crash test for empty-ish input. 'other' with no booking; abstaining is also acceptable.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

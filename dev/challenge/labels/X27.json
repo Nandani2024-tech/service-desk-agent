@@ -1,0 +1,42 @@
+{
+  "thread_id": "X27",
+  "expected": {
+    "customer_id": "C0098",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "KA04VP1153"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-22",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0122A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "slot_change",
+    "second_phone",
+    "cross_channel",
+    "out_of_order"
+  ],
+  "notes": "Messages arrive out of timestamp order. The 19 Jan booking was confirmed -> reschedule. 21 evening -> final Fri 22 afternoon (free; S0122E is full). 10 days = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

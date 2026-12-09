@@ -1,0 +1,36 @@
+{
+  "thread_id": "X22",
+  "expected": {
+    "customer_id": "C0097",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "MH12MY2406"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "deadline_not_slot"
+  ],
+  "notes": "Job ready_for_delivery. 'Kal subah tak chahiye' is a deadline, not a slot request: no booking. Tomorrow = high.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

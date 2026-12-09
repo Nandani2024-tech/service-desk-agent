@@ -1,0 +1,42 @@
+{
+  "thread_id": "X02",
+  "expected": {
+    "customer_id": "C0085",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Swift",
+      "reg_number": "KA41ZW8022"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-16",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0116A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "slot_change",
+    "full_slot",
+    "cross_channel",
+    "dealer_replies"
+  ],
+  "notes": "Tue -> Thu -> Sat morning (S0116M is full) -> Sat 16 afternoon (free). Never confirmed earlier, so service_booking, not reschedule. 4 days = medium.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

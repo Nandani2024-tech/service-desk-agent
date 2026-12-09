@@ -1,0 +1,16 @@
+{
+  "thread_id": "X22",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T19:45:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917575665194",
+      "ts": "2027-01-14T19:38:00+05:30",
+      "type": "text",
+      "text": "Glanza ready hai kya? Kal subah tak chahiye, shaadi mein jaana hai Mysore. Kitne baje tak le ja sakta hu?"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "thread_id": "X03",
+  "expected": {
+    "customer_id": "C0086",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "MH12CW2631"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-14",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0114A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_offer_accepted",
+    "dealer_replies"
+  ],
+  "notes": "The slot first appears in the dealer's message, but the customer explicitly accepts and repeats it, so it IS the customer's request. Tests over-cautious 'dealer-only slot' logic. 2 days = medium.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

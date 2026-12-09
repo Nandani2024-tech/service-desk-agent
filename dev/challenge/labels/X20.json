@@ -1,0 +1,37 @@
+{
+  "thread_id": "X20",
+  "expected": {
+    "customer_id": "C0096",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA02AW5079"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "unknown_phone",
+    "duplicate_name"
+  ],
+  "notes": "Two customers are called Gurpreet Khan (C0096 Hector, C0114 Brezza). 'Hector wala' identifies C0096. Hard: a name lookup returns 2 matches. Expiry in April = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

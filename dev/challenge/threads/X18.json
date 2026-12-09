@@ -1,0 +1,16 @@
+{
+  "thread_id": "X18",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-15T09:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918123890674",
+      "ts": "2027-01-15T09:26:00+05:30",
+      "type": "text",
+      "text": "gaadi ki service karwani hai 20 ko subah, normal wali"
+    }
+  ]
+}

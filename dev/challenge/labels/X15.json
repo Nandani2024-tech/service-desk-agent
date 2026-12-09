@@ -1,0 +1,36 @@
+{
+  "thread_id": "X15",
+  "expected": {
+    "customer_id": "C0109",
+    "intent": "payment_query",
+    "vehicle": {
+      "model": "Hyundai Verna",
+      "reg_number": "KA03BR3663"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "sarcasm"
+  ],
+  "notes": "Disputes the 19,800 pending (matches DB). 'Great service as always 🙂' is sarcasm: annoyed but polite = frustrated, never positive. No deadline = low.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}

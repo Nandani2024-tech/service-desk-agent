@@ -1,0 +1,40 @@
+{
+  "thread_id": "X42",
+  "expected": {
+    "customer_id": "C0154",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA03NX1506"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-19",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0119E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "duplicate_message",
+    "cross_channel"
+  ],
+  "notes": "Same request sent on WhatsApp and SMS: exactly ONE booking and ONE ticket. 5:30 pm = evening. 5 days = medium.",
+  "label_source": "challenge set: written and labelled in a separate Claude chat that never saw the agent's prompt or code"
+}
