@@ -359,3 +359,111 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 > unless the agent code changes.
 > </pasted_content id="d2bd">
 
+### 2026-12-09 22:33 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> I logged out and logged in again in my own terminal with a new write token
+> (munshi-deploy, "Token is valid (permission: write)"). Run `hf auth whoami`
+> to confirm it shows Nandani01.
+> 
+> Then go: Space = Nandani01/munshi (public, Docker SDK, free CPU basic).
+> Push it with deploy/push_space.sh.
+> 
+> Set LLM_PROVIDER, LLM_MODEL and LLM_FALLBACK_MODELS as normal (non-secret)
+> Space variables, using the same values as my .env.
+> Do NOT set LLM_API_KEY. I'll add it myself as a Space secret.
+> 
+> When the Space exists, give me the link to its settings page and wait for
+> me to say "secret added". Then wait for the build, run the live checks
+> (/health, /, /app, /api/status, one live /process with a real Gemini call)
+> and give me the URL plus the checklist and a ready curl to test myself.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 22:37 · session `a69d306f`
+
+> i want to deploy on render i am doing it on web give me details how can fill and deploy in render
+
+### 2026-12-09 22:43 · session `a69d306f`
+
+> http://munshi-v1pi.onrender.com/
+
+### 2026-12-09 22:44 · session `a69d306f`
+
+> /log-session phase-d-deploy
+
+### 2026-12-09 22:49 · session `a69d306f`
+
+> Do me a quick hardcode check and say me if we are green to go .
+
+### 2026-12-09 22:58 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> I added dev/heldout/ (10 held-back threads + labels). They were labelled in a
+> separate chat that never saw our prompt or code; read dev/heldout/README.md.
+> Do not read these threads to shape anything, and never copy phrases from them.
+> 
+> 1. Validate only: every label matches the dev label format and every
+>    slot_id/customer_id exists in the mock-tools data. Report problems; don't
+>    change label content.
+> 2. Finish the prompt cleanup (generic examples only, plus the leak test
+>    covering dev, fresh and heldout).
+> 3. Run once each on the cleaned prompt, no cache:
+>    phaseB-fresh (30) â†’ eval/reports/phaseB-fresh-clean.md
+>    heldout (10)      â†’ eval/reports/phaseB-heldout.md
+>    Keep the old phaseB-fresh report for the disclosure.
+> 4. STOP and show me: old fresh vs clean fresh vs heldout (intent_f1,
+>    field_accuracy with CI, escalation_recall, calls, tokens) plus every
+>    heldout mismatch with got/expected. Don't change any rule or prompt
+>    because of heldout results.
+> 5. results.json = clean fresh. If heldout is clearly lower, tell me before
+>    writing results.json. Disclose the leak + fix in DECISIONS.md.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 23:06 · session `a69d306f`
+
+> <task-notification>
+> <task-id>byychd8bt</task-id>
+> <tool-use-id>toolu_01413T9JK5112rR5TEKCBeTF</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\byychd8bt.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Rebuild stack, run clean fresh and heldout evals once each" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 23:13 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Decision: I'll finalise results.json after the UI. For now, as a safe
+> placeholder, write results.json from option (b), pooled fresh-clean +
+> heldout (n=40), using score.py over the existing outputs (no new LLM calls).
+> Don't touch DECISIONS.md yet. Commit and push to GitHub.
+> 
+> Note for later (don't act on it now, it comes from heldout): urgency came
+> out high on D068 and D100. Check against the schema whether a reschedule's
+> urgency should come from the NEW requested date rather than the old booking
+> date. Only fix it if the same pattern shows up in dev, and disclose it.
+> 
+> Then start Phase C (UI) with the brief I gave earlier: non-technical
+> advisor, plain words, red/amber/blue/green queue, chat with highlighted
+> evidence, plain "Why?", one big next-step button + undo, English/à¤¹à¤¿à¤‚à¤¦à¥€
+> toggle, System health tab, bold landing page at /. Build, check locally,
+> redeploy to Render, and STOP with the live links.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 23:24 · session `a69d306f`
+
+> <task-notification>
+> <task-id>b8ya0fdxa</task-id>
+> <tool-use-id>toolu_0167w4FULv4NNceCVhomnQBj</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\b8ya0fdxa.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Poll Render until the new build serves the UI, then smoke-test" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 23:30 · session `a69d306f`
+
+> /log-session phase-c-ui
+
+### 2026-12-09 23:36 · session `a69d306f`
+
+> which data are u showing in the dashboard??
+

@@ -11,3 +11,10 @@ Every place I rejected, fixed or redirected the AI's output, across all sessions
 - **06-phase-b-stage2-llm**: AI used gemini-3.5-flash + one fallback with a global limiter and same-model retries → after it surfaced Flash's 20 RPD, I set the chain 3.5 Flash Lite → 3.1 Flash Lite → Gemma 4 31B from my AI Studio limits, with per-model limiters, skip-to-next on a full minute budget, and per-day vs per-minute 429 handling, because ~200 hidden threads need ~240 requests.
 - **06-phase-b-stage2-llm**: I required a Flash Lite vs Gemma bench before locking the order instead of trusting quota numbers; Gemma failed 5/10 and took 20–74 s, so it stays last.
 - **06-phase-b-stage2-llm**: I banned prompt caching and casual full eval runs (shared daily quota) and set a 50/day live-site LLM cap.
+- **07-phase-d-deploy**: AI offered to set LLM_API_KEY as a host secret from .env → I told it not to set the key at all and added it myself, because only I should enter the key in the host UI.
+- **07-phase-d-deploy**: AI's plan was HF Spaces; when HF returned 402 (Docker Spaces need PRO) I chose Render free and did the web setup myself, instead of paying or trying other hosts.
+- **07-phase-d-deploy**: I ordered deploy before the UI to surface hosting problems early (it caught the HF PRO requirement).
+- **08-phase-c-ui**: The AI's stage-2 prompt quoted phrases from fresh threads. I had it replace them with generic examples, add a permanent leak test and re-measure, because a contaminated fresh score would overstate results.json.
+- **08-phase-c-ui**: The AI could have labelled the held-back threads itself. I labelled them in a separate chat that never saw the code, and forbade using them for tuning, so there is one truly independent check.
+- **08-phase-c-ui**: The AI recommended pooled n=40 for results.json. I took it only as a placeholder until after the UI.
+- **08-phase-c-ui**: I kept the heldout urgency finding (D068/D100) as a note. It may be fixed only if dev shows the same pattern, so heldout stays clean.

@@ -9,3 +9,4 @@ venv
 data/
 logs/
 .pytest_cache/
+todo.txt

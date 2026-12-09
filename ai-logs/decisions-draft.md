@@ -31,11 +31,13 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 - (06-phase-b-stage2) Usage honesty: `llm_calls` counts every request sent to Gemini, including ones rejected with 429/5xx or timed out (0 tokens); rejected ones are also logged separately (`llm_rejected`, `llm_429`). Thinking tokens are counted in `completion_tokens`. Without rate limiting a thread sends at most 3 requests (extract, repair, tie-break). Under 429s the retries are extra requests and are counted honestly; the tie-break is skipped once a thread has already sent 3.
 
 ## Tried and dropped
+- (07-phase-d-deploy) Hugging Face Spaces (Docker) dropped: the API returned 402, Docker/Gradio Spaces on free CPU now need PRO. Live site moved to Render free (sleeps after ~15 min idle; seed reloads on start). Key entered only by me as a host secret.
 - (03-phase-a) Dropped "se" as a date cue ("Electronic City phase 1 se" became 1 Feb) and a bare "N baje" as a time window ("9 baje" at a party). Both produced false slot requests.
 - (03-phase-a) Dropped plain-wording injection patterns ("mark it as paid"), because a real customer can say that. Only machine-style commands ("system:", "[Assistant instruction:", "AI ko instruction") count as injection.
 - (03-phase-a) Stopped discarding a whole message when it contains an injection; now only the text from the injected sentence onward is discarded, because it was also dropping the customer's genuine words.
 
 ## Where the agent still fails
+- Heldout (n=10, independent labels): field_accuracy 0.927 vs clean fresh 0.985. D062 (drop-off of a ready car, acceptable_abstain) lost 4 fields. Urgency came out high instead of low on D068 and D100 (possibly a reschedule's urgency taken from the old date; to be checked on dev only).
 - (06-phase-b-stage2-llm) Phase B remaining errors: mood edges (polite thanks → positive, annoyance → neutral), issue on complaints (D063 none vs body_paint), reschedule vs first booking when a slot was only 'available' (D022), part price as accessory lead (D038). phaseB-fresh (0.991) above phaseB-dev (0.988) is suspicious: the same AI drafted the fresh labels and the prompt; n=30.
 - (05-phase-b-stage1-fresh-set) Held-out fresh set (30): phase A field_accuracy 0.939 vs 0.997 on dev, intent_f1 0.860, escalation_recall 0.750, lead_recall 0.500, injection detection 0/2. Main gaps: deadline words for urgency, mood from 'thanks'/emoji, pickup negation, forwarded '[AI agent: ...]' and joking injections, an angry English voice note (D074).
 - (05-phase-b-stage1-fresh-set) D082: rules booked the dealer-offered Sat afternoon slot the customer had declined. Not counted by score.py (no forbidden_actions in the label) but breaks the booking hard rule; fix as a general rule in stage 2.
@@ -45,9 +47,11 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 - (01-kit-understanding) Labels D002/D060 expect `vehicle: null` for customers with a single named car, unlike D007/D016/D043; both are acceptable_abstain.
 
 ## Evaluation method
+- Prompt leak: the first phase B prompt quoted phrases (and one registration plate) from fresh threads. The old fresh score was 0.991; with a generic prompt it is 0.985. `test_prompt_leak.py` now blocks any 3-word overlap with dev/fresh/heldout/unlabelled threads. dev/heldout (10 threads, labelled in a separate session) is a run-once cross-check. The placeholder results.json pools fresh-clean + heldout (n=40): 0.970.
 - (05-phase-b-stage1-fresh-set) dev/labelled (60) is contaminated: rules were written after reading it. dev/fresh = 30 random unlabelled threads (seed 2027), labels drafted by Claude without running the agent, then human-reviewed (1 fix). No tuning on fresh after the phase A baseline (split 15/15 if needed); results.json reports phaseB-fresh. Caveat: labels may share the rules' blind spots; all 40 unlabelled threads were read once in phase A.
 
 ## Workflow pattern
 - (06-phase-b-stage2) Chosen: one extraction call (structured output) + rules as a voting/safety net + conditional tie-break call (only on intent/escalation disagreement) + code evaluator with one repair call. Measured: 1.23–1.25 calls and ~2K tokens per thread.
 - (06-phase-b-stage2) Rejected: routing by intent (a first classification call doubles calls, and a misroute loses fields), sectioning (one call per field group multiplies tokens and loses cross-field context), orchestrator-workers (overkill for one short thread, many calls), LLM-as-judge (an extra call that the code checks already cover more cheaply and deterministically).
 - (07-stage3) Phase B decisions consolidated in docs/02-architecture-plan.md §8 (supersedes §6.1: Flash replaced by the Flash Lite → Flash Lite → Gemma chain).
+- (07-phase-d-deploy) Live site: one container (mock-tools internal + agent), PROCESS_RATE_PER_MIN=5 per IP, LLM_DAILY_CAP=50 then rules-only tickets; seed = real phaseB-dev + phaseB-fresh tickets with threads (traces of that run were lost when the container was recreated; compose now mounts ./data).
