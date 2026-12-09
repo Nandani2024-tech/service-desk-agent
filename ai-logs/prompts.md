@@ -52,3 +52,29 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > it should be here only C:\Trackaroo_Starter_Kit\ai-logs\transcripts\ i am shifting it acknowledge it
 
+### 2026-12-09 13:34 · session `e5e0e72b`
+
+> <pasted_content id="5d4f">
+> I've added docs/02-architecture-plan.md. It's the architecture plan for this project, now called "Munshi", and every decision in it is locked (section 6). Read it together with CLAUDE.md and docs/01-kit-understanding.md.
+> 
+> Then, WITHOUT writing any code:
+> 1. Tell me in 5â€“8 lines what you understood: the routes and who uses each one, the per-thread pipeline, what /process may and may not return, where the UI lives and how it's served, and how the live deployment differs from docker-compose.
+> 2. Check the plan against what you found in 01-kit-understanding.md (schema rules, score.py metrics, tool behaviour, dev data profile). List anything in the plan that CONFLICTS with those findings, or that the plan doesn't cover but scoring depends on. Cite the file and the field/line for each.
+> 3. List your doubts or risks with the locked decisions (UI stack, real-runs-only data, Gemini free tier + rate limits, single-container deploy, the 1-LLM-call budget). For each one: the concern, why it matters for the score, and the change you'd suggest. If you agree with a decision, say so in one line. Don't invent problems.
+> 4. Ask me any questions you need answered before starting phase A.
+> 
+> Stop after that. I'll answer, we'll update the plan if needed, and then start phase A (skeleton + rules + tools client + act, no LLM).
+> </pasted_content id="5d4f">
+
+### 2026-12-09 13:43 · session `e5e0e72b`
+
+> what are your solutions on the issues , risks with locked descisions and questions make sure to stick to the instructions and must haves mentioned in the starter repo dont ignore those  ?? also what is  S+MMDD+M/A/E
+
+### 2026-12-09 13:46 · session `e5e0e72b`
+
+> okk update the architecture-plan.md and tell me if we are ready to start phase A
+
+### 2026-12-09 13:51 · session `e5e0e72b`
+
+> /log-session 02-plan-review
+

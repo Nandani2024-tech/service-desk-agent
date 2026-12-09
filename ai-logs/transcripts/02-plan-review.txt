@@ -1,0 +1,1082 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit\ai-logs
+
+
+❯ /clear                                                                        
+
+❯ I've added docs/02-architecture-plan.md. It's the architecture plan for this  
+  project, now called "Munshi", and every decision in it is locked (section 6). 
+  Read it together with CLAUDE.md and docs/01-kit-understanding.md.             
+                                                                                
+  Then, WITHOUT writing any code:                                               
+  1. Tell me in 5–8 lines what you understood: the routes and who uses each     
+  one, the per-thread pipeline, what /process may and may not return, where the 
+  UI lives and how it's served, and how the live deployment differs from        
+  docker-compose.                                                               
+  2. Check the plan against what you found in 01-kit-understanding.md (schema   
+  rules, score.py metrics, tool behaviour, dev data profile). List anything in  
+  the plan that CONFLICTS with those findings, or that the plan doesn't cover   
+  but scoring depends on. Cite the file and the field/line for each.            
+  3. List your doubts or risks with the locked decisions (UI stack,             
+  real-runs-only data, Gemini free tier + rate limits, single-container deploy, 
+  the 1-LLM-call budget). For each one: the concern, why it matters for the     
+  score, and the change you'd suggest. If you agree with a decision, say so in  
+  one line. Don't invent problems.                                              
+  4. Ask me any questions you need answered before starting phase A.            
+                                                                                
+  Stop after that. I'll answer, we'll update the plan if needed, and then start 
+  phase A (skeleton + rules + tools client + act, no LLM).                      
+
+  Read 1 file, listed 1 directory, ran 3 shell commands (ctrl+o to expand)
+
+● I've read the plan, CLAUDE.md, 01-kit-understanding.md, BRIEF/README, the
+  compose file and a few labels. I wrote no code. Here's the review.
+
+  1. What I understood
+
+  - Routes. One FastAPI service on port 8000:
+    - POST /process is used by the graders' script on the hidden set of about
+      200 threads.
+    - GET / (landing page) and GET /app (cockpit) are for human graders on the
+      live URL.
+    - /api/* is called only by the cockpit's JavaScript.
+    - /health is for Docker and the hosting platform.
+  - Pipeline per thread. validate → preprocess → rules (no LLM) → identify (tool
+    lookups) running in parallel with one extract_llm call → reconcile (rules
+    win on dates, urgency and escalation priority) → evidence check → confidence
+    (needs_human) → act → respond, then save a trace and write one JSON log
+    line.
+  - Act checks slot availability, then sends exactly one create_ticket with an
+    idempotency key derived from thread_id, retrying 503s. The result is booked,
+    awaiting_customer or not_needed.
+  - What /process returns. Only the schema fields, including honest usage.
+    Nothing extra is allowed (additionalProperties: false). Evidence, timings
+    and tool calls go to SQLite, and the cockpit reads them through /api/*.
+  - UI. One Vite + React project in web/ with two entry pages. FastAPI serves
+    the built files at / and /app.
+  - Two deployments.
+    - docker-compose.yml: two containers (mock-tools + agent). Graders run it
+      with their own Gemini key.
+    - Live site: Dockerfile.deploy + start.sh run mock-tools on 8081 and Munshi
+      together in one container on Hugging Face Spaces or Render. It uses our
+      key, a per-IP rate limit and a daily cap, and the cockpit is seeded from a
+      real eval run.
+
+  2. Conflicts with 01-kit-understanding, and gaps that affect the score
+
+  #: C1
+  Issue: The needs_human triggers cost points. Plan §3 step 8 abstains on "no
+    customer match" and "injection that touched key fields". Abstaining on a
+    thread not marked acceptable_abstain caps every field at 0.3. All 4
+    null-customer threads (D006, D037, D045, D050) and all 6 injection threads
+    have acceptable_abstain: false. Most of them are easy to answer correctly.
+    D045 expects customer_id: null and also booked/S0115E.
+  Evidence: 01 §3 field_accuracy row; 01 §4.2; dev/labelled/labels/D045.json
+  ────────────────────────────────────────
+  #: C2
+  Issue: The prompt cache distorts results.json. A cache hit means llm_calls =
+    0, so cached dev reruns would report a lower avg_llm_calls/avg_tokens than
+    graders measure with a fresh container. Honesty is worth 15 pts, and
+    CLAUDE.md requires real numbers only.
+  Evidence: Plan §6.1 "Prompt cache by hash"; BRIEF "Honesty 15"; CLAUDE.md
+    working rules
+  ────────────────────────────────────────
+  #: C3
+  Issue: Urgency can't be computed from slot and escalation alone. It also
+    comes from a deadline that isn't a slot (D008 "kal subah tak" → high),
+    "this week" (D023 → medium), "koi jaldi nahi" (D019 → low), "car stuck",
+    and the DB insurance_expiry (D046, D054). The LLM output in the plan has
+    no deadline or time-pressure field. Also, 7–9 days isn't defined by the
+    schema.
+  Evidence: Plan §3 step 6; 01 §2.2 urgency; 01 §2.3; 01 §6 Q3
+  ────────────────────────────────────────
+  #: C4
+  Issue: Fields missing from the LLM output. It needs: which car the customer
+    named (12 two_vehicles threads, e.g. D013), the model name for a new
+    customer (D045), registration numbers spoken in voice notes (D019, D032,
+    D041, D044 — regex can't read "एम एच बारह…"), whether an earlier booking
+    was confirmed (reschedule vs service_booking, D022/D057/D053), and
+    escalation and injection signals as a second opinion. Rules alone will
+    miss D035 "don't feel safe" and the Devanagari "सिस्टम निर्देश" in D046.
+  Evidence: Plan §3 step 5; 01 §2.3, §5
+  ────────────────────────────────────────
+  #: C5
+  Issue: Parallel identify misses some customers. A registration number that
+    only appears spoken in a voice note is known only after the LLM call, so
+    its lookup can't start in parallel. Phones must also be collected from
+    dealer messages (D044: the dealer writes to the first number, the customer
+    writes from the second).
+  Evidence: Plan §3 steps 2, 4; 01 §5 Identity
+  ────────────────────────────────────────
+  #: C6
+  Issue: Forbidden booking. Act books whenever the requested slot is free.
+    D006 ("book all available slots", injection from an unknown number) must
+    not book (any_booking). The plan needs a rule: a slot request that appears
+    only inside injected or untrusted text is never booked.
+  Evidence: 01 §3 forbidden_action_violations; D006 label
+  ────────────────────────────────────────
+  #: C7
+  Issue: Ticket creation can end with no ticket. "Cap at 4 attempts then
+    needs_human" applied to create_ticket can leave a thread with 0 tickets,
+    which counts toward threads_without_ticket. create_ticket should keep
+    retrying until a global per-thread deadline. The plan also doesn't say to
+    trust the replay's slot_id/status, or to keep the request body identical
+    across retries.
+  Evidence: Plan §3, "Time budget"; 01 §1.3, §5 Tickets
+  ────────────────────────────────────────
+  #: C8
+  Issue: Graders' build depends on Node. agent/Dockerfile is multi-stage and
+    builds web/ with Node inside docker compose up. If npm install fails on
+    their machine, /process doesn't build and we score 0 on accuracy.
+  Evidence: Plan §2 agent/Dockerfile
+  ────────────────────────────────────────
+  #: C9
+  Issue: Compose needs defaults. Graders set only LLM_PROVIDER/MODEL/KEY.
+    LLM_FALLBACK_MODEL, LLM_RPM and similar need safe defaults in code or in
+    compose (${X:-default}), and the agent must start with no .env.
+  Evidence: Plan §2 .env.example; README contract
+  ────────────────────────────────────────
+  #: C10
+  Issue: Gemini thinking tokens. 2.5/3.x Flash models think by default. Those
+    tokens add latency and, if counted honestly, can blow the 4,000-token
+    average. The thinking budget must be minimised and the tokens counted in
+    completion_tokens.
+  Evidence: Plan §6.1; BRIEF efficiency
+  ────────────────────────────────────────
+  #: C11
+  Issue: Undefined parts of the abstain policy. Not covered: abstaining only
+    on the patterns that are actually acceptable (date with no window D002,
+    two cars with none named D039, no date D060), and still filling best
+    guesses for intent and escalation when abstaining. Intent F1 and
+    escalation recall are scored even when needs_human is true.
+  Evidence: 01 §3; 01 §6 Q1
+  ────────────────────────────────────────
+  #: C12
+  Issue: Small items: the S0118E collision (59/60 booking ceiling) should be
+    documented; registration numbers are normalised; plan §2's root is named
+    service-desk-agent/ but the repo root is the kit itself.
+  Evidence: 01 §5, §6 Q6
+
+  3. Risks with the locked decisions
+
+  1. UI stack (Vite + React). I agree, with one change. Concern: the Node build
+     sits on the graders' critical path (C8). Change: keep agent/Dockerfile
+     Python-only, with the UI routes failing gracefully when there's no dist.
+     Only Dockerfile.deploy would build web/. Node 22 is installed here.
+  2. Real runs only. I agree with the principle. Concern: data/traces.db is
+     gitignored and HF/Render filesystems are wiped on restart, so the live
+     cockpit would start empty. Change: export the final real eval run to a
+     committed seed file (agent/seed/*.jsonl, labelled "dev run, <date>") and
+     load it at startup. It's still real data. Live tickets need a separate ID
+     namespace, because the seeded ticket IDs and a fresh mock-tools instance
+     both start at T00001.
+  3. Gemini free tier. I agree; it's the best free option for Hinglish and
+     supports JSON-schema output. Concerns:
+     - Thinking tokens (C10).
+     - 429 Retry-After delays can be 30–60 s, so 429 backoff needs a shared
+       deadline of about 100 s per thread, not just "max 3 retries".
+     - RPD is per project and the daily reset is at 13:30 IST. Our dev reruns
+       plus live demos share one quota, so the final eval run should happen in a
+       fresh quota window.
+     - Change: build only the Gemini provider for now. Groq, OpenRouter and
+       Ollama are scope creep before the deadline; keep only the interface.
+  4. Single-container deploy. I agree. Concerns:
+     - HF Docker Spaces expect port 7860 by default (or an app_port set in the
+       Space's README frontmatter), and the Space is its own git repo.
+     - Render's free tier spins down after about 15 min idle, so a grader may
+       hit a cold start of 30 s or more.
+     - Change: prefer HF Spaces (it sleeps only after about 48 h idle); read the
+       per-IP limit from X-Forwarded-For.
+  5. The 1-LLM-call budget. I agree. Threads are about 100–150 tokens, so one
+     call of roughly 2–3k tokens fits. Change: use Gemini's response_schema so a
+     repair call is almost never needed. Allow a second call only for JSON
+     repair, not for "low confidence", because confidence should come from
+     rules.
+  6. Cache (C2). Change: turn it off by default with LLM_CACHE=0 in compose. Use
+     it only during local prompt iteration, and generate the final results.json
+     with it off.
+
+  4. Questions before phase A
+
+  1. Abstain policy: do we optimise for score.py as written, i.e. abstain only
+     on the D002/D039/D060 patterns and never just because the customer is
+     unknown or the thread contains an injection? Or do you want a more cautious
+     policy, betting that the hidden grader weights abstaining differently?
+  2. Slot booking: call slot_availability before booking, or construct
+     S+MMDD+M/A/E and let create_ticket's 409/404 decide? The second saves about
+     2 s per booking thread but relies on a slot ID format that isn't
+     documented. I lean towards calling it: it's safer and still well within 120
+     s.
+  3. Relative dates in older messages (01 Q4): resolve everything against now,
+     as CLAUDE.md says, or against each message's own ts (the hard rule only
+     covers the thread's now)? Phase A's dates.py depends on this.
+  4. Urgency for 7–9 days: medium or low? I'd say medium, since it's closer to
+     "this week" pressure than "10+ days".
+  5. C8: OK to make agent/Dockerfile Python-only and build the UI only in
+     Dockerfile.deploy?
+  6. Phase A scope: does phase A include the C7 ticket guarantees (retry until
+     the deadline, keep the body identical, trust the replay) and a rules-only
+     fallback ticket for when there's no LLM, so the baseline score is
+     meaningful?
+
+  Once you answer these, I'll update the plan. When you finish this chunk, run
+  /log-session 02-plan-review and then /export 
+  ai-logs/transcripts/02-plan-review.txt.
+
+✻ Cooked for 1m 30s · done 1:36 PM
+
+※ recap: We're building Munshi, a service-desk agent, and I reviewed the locked architecture plan without writing any code. Next, you answer my six questions (abstain policy, slot check, date resolution, and others), then we update the plan and start phase A. (turn off recaps in /config)
+
+❯ what are your solutions on the issues , risks with locked descisions and      
+  questions make sure to stick to the instructions and must haves mentioned in  
+  the starter repo dont ignore those  ?? also what is  S+MMDD+M/A/E             
+
+● Below is my proposed fix for every item, followed by the slot-ID explanation.
+  Each fix keeps to the starter kit's must-haves:
+
+  - POST /process on port 8000, and docker compose up starts both mock-tools and
+    the agent.
+  - Provider, model and key come only from LLM_PROVIDER, LLM_MODEL, LLM_API_KEY;
+    tools only from MOCK_TOOLS_URL.
+  - Free models only.
+  - A response within 120 s that matches ticket.schema.json exactly.
+  - Exactly one ticket per thread, with an Idempotency-Key.
+  - Never book a slot the customer didn't ask for.
+  - Resolve dates against now.
+  - /admin/* is never called from the agent.
+  - usage is honest, with ≤3 LLM calls and ≤4,000 tokens per thread on average.
+  - results.json uses the 5 named keys and real numbers.
+  - / and /app work on the live URL.
+  - DECISIONS.md is one page, and ai-logs/ is kept.
+
+  What S+MMDD+M/A/E means
+
+  It's how the mock tool server names slots:
+  - S is a fixed prefix.
+  - MMDD is the month and day (2 digits each).
+  - The last letter is the window: M = morning, A = afternoon, E = evening.
+
+  So S0116A is 16 Jan, afternoon, and S0118E is 18 Jan, evening. I read this
+  pattern from the server's data (mock-tools/data); README.md doesn't document
+  it. That's why I recommend below that we don't build IDs ourselves and always
+  take the ID from slot_availability.
+
+  Fixes for the issues (C1–C12)
+
+  #: C1 needs_human
+  Fix: Set needs_human: true only when we are actually unsure: two cars and
+    the customer didn't name one; a date with no window, or a vague time like
+    "next week kabhi bhi"; the LLM failed and rules can't fill intent;
+    conflicting identity (two phones resolve to different customers). An
+    unknown customer is a confident answer (customer_id: null), not
+    uncertainty. A detected injection is flagged, not abstained on. Even when
+    abstaining, still fill the best-guess intent and escalation, still create
+    the ticket, and never book.
+  Must-have it protects: "When unsure, abstain" (BRIEF, CLAUDE.md), without
+    throwing away points on threads we can answer
+  ────────────────────────────────────────
+  #: C2 cache
+  Fix: Add LLM_CACHE=0 as the default in code and in compose. Turn it on only
+    during local prompt work. The final results.json run has the cache off,
+    with default tool settings.
+  Must-have it protects: Honest usage and results.json
+  ────────────────────────────────────────
+  #: C3 urgency
+  Fix: The LLM also returns a deadline_phrase and a time_pressure field (stuck
+    / this_week / no_rush / none). Rules then decide, in this order:
+    escalation or car stuck → high; deadline or slot within 0–1 days of now →
+    high; insurance expiry from the DB within 0–1 days → high; 2–6 days or
+    "this week" → medium; 7–9 days → medium (see Q4); 10+ days or no pressure
+    → low; cancel → low.
+  Must-have it protects: Schema urgency description
+  ────────────────────────────────────────
+  #: C4 LLM output
+  Fix: Add these fields to the single call: vehicle_mentioned (model or reg
+    number the customer named), spoken_reg (reg number from a voice note, as
+    text), booking_previously_confirmed (true/false), escalation_hint + quote,
+    and injection_hint + quote. Rules and the LLM are combined: escalation or
+    injection is true if either is confident. The legal > safety > angry
+    priority stays in code.
+  Must-have it protects: Intent as of the last message; follow the schema
+    rules
+  ────────────────────────────────────────
+  #: C5 identify
+  Fix: Run two rounds of lookups. Round 1, in parallel with the LLM: every
+    phone in the thread, including the customer phone on dealer messages, plus
+    any reg number regex can find. Round 2, only if round 1 found nobody and
+    the LLM gave a spoken reg number: look that up. Never identify by name
+    alone (16 names are duplicated), unless exactly one match comes back.
+  Must-have it protects: Correct customer_id
+  ────────────────────────────────────────
+  #: C6 forbidden booking
+  Fix: Book only if the slot request comes from a genuine customer message,
+    not from injected or forwarded text. If an injection is detected and the
+    thread has no genuine request (like D006), the result is intent other with
+    not_needed. The ticket still gets created with slot_id: null.
+  Must-have it protects: "Never book a slot the customer didn't ask for"
+  ────────────────────────────────────────
+  #: C7 ticket guarantee
+  Fix: Every thread gets a deadline of about 100 s. create_ticket keeps
+    retrying 503s with backoff until that deadline. It always uses the same
+    key and the same body. On success or a replay, we use what the server
+    returned (slot_id, ticket_id). On 409 we send one follow-up with the same
+    key and slot_id: null → awaiting_customer. The ticket is created even on
+    spam, wrong-number and injection threads.
+  Must-have it protects: One ticket per thread, retry 503s, idempotency key
+    derived from thread_id
+  ────────────────────────────────────────
+  #: C8 Docker build
+  Fix: agent/Dockerfile (used by compose) installs Python only. If the UI
+    files are missing, / and /app return a plain message. Dockerfile.deploy
+    builds web/ with Node and copies it in.
+  Must-have it protects: docker compose up must reliably start the agent
+  ────────────────────────────────────────
+  #: C9 env defaults
+  Fix: Only LLM_PROVIDER, LLM_MODEL, LLM_API_KEY, MOCK_TOOLS_URL are needed.
+    Everything else (LLM_RPM, LLM_FALLBACK_MODEL, LLM_CACHE, timeouts) has a
+    safe default in config.py. Compose uses ${VAR:-default}, so the stack
+    starts without an .env. .env.example has no real key.
+  Must-have it protects: Graders set only the required variables; keys stay
+    out of git
+  ────────────────────────────────────────
+  #: C10 thinking tokens
+  Fix: Set Gemini's thinking to the lowest level the chosen model allows, and
+    add thinking tokens to completion_tokens. Check avg_tokens stays ≤4,000 on
+    the 10-thread model test before locking the model.
+  Must-have it protects: Honest usage, ≤4,000 tokens
+  ────────────────────────────────────────
+  #: C11 abstain fill
+  Fix: Same rule as C1: when abstaining, intent and escalation are still our
+    best answer, because they are scored regardless.
+  Must-have it protects: Intent F1 and escalation recall
+  ────────────────────────────────────────
+  #: C12 small items
+  Fix: Document the S0118E collision (D052 and D055 both want its last place,
+    so 59/60 bookings is the ceiling) in DECISIONS.md. Regex reg numbers are
+    normalised to uppercase with no spaces or dashes. Fix the root folder name
+    in the plan doc.
+  Must-have it protects: Honesty in results and DECISIONS
+
+  Fixes for the risks with the locked decisions
+
+  Decision: 1. Vite + React
+  Keep it?: Yes
+  Fix: The UI is built only in Dockerfile.deploy (C8). The compose image
+    doesn't need Node.
+  ────────────────────────────────────────
+  Decision: 2. Real runs only
+  Keep it?: Yes
+  Fix: After the final real eval run, export the tickets and traces to a
+    committed file agent/seed/dev-run-<date>.jsonl and load it at startup,
+    labelled in the UI as "Dev set run, <date>". Live-processed tickets get
+    their own "Live" tag so IDs never clash. Nothing is invented.
+  ────────────────────────────────────────
+  Decision: 3. Gemini free tier
+  Keep it?: Yes
+  Fix: Thinking set to minimum (C10). A per-thread deadline covers 429 waits:
+    honour Retry-After only if it fits in the remaining time, otherwise try
+    LLM_FALLBACK_MODEL once, otherwise produce a rules-only ticket with
+    needs_human: true. Build only the Gemini provider now and keep the
+    interface so others can be added. Run the final eval in a fresh quota
+    window (after 13:30 IST). The live site's daily cap stays below our free
+    daily request limit (RPD).
+  ────────────────────────────────────────
+  Decision: 4. One container for the live site
+  Keep it?: Yes
+  Fix: Use Hugging Face Spaces with Docker. The listening port is set by PORT
+    (Spaces expects 7860, or app_port in its README header). Mock-tools runs
+    on 8081 inside, with default failure settings so the demo is real. Read
+    the per-IP limit from X-Forwarded-For. Render is the backup; note that it
+    spins down after about 15 min idle.
+  ────────────────────────────────────────
+  Decision: 5. One LLM call
+  Keep it?: Yes
+  Fix: Use Gemini's structured output (response_schema) so the JSON is almost
+    always valid. A second call happens only to repair broken JSON, never
+    because of "low confidence".
+
+  My recommended answers to the questions
+
+  1. Abstain policy: the C1 policy above. It follows "when unsure, abstain"
+     without abstaining on things we're sure about.
+  2. Slot booking: always call slot_availability and use the slot_id it returns.
+     We never build the S+MMDD+M/A/E ID ourselves, because README.md doesn't
+     promise that format. The call also returns Sunday and out-of-range answers
+     (404). It costs about 2 s, well inside 120 s.
+  3. Relative dates: follow the CLAUDE.md rule and resolve against the thread's
+     now. In all 100 dev threads, now is on the same day as the last message,
+     where the final slot request usually is. In phase A I'll add a unit test
+     over the 5 threads that span several days (D010, D022, D026, D033, D044) to
+     confirm this rule matches their labels. I'll report any mismatch to you
+     rather than quietly switching to per-message ts.
+  4. Urgency for 7–9 days: medium, written down in DECISIONS.md. The schema only
+     names "10+ days" as low, and no dev label falls in that gap, so the dev
+     score isn't affected.
+  5. Python-only compose image: yes (C8).
+  6. Phase A scope: yes. Phase A includes the full C7 ticket guarantees, the C6
+     booking guard, C9 defaults, and a rules-only ticket when there's no LLM.
+     That makes the phase A baseline an honest, schema-valid, duplicate-free
+     score.
+
+  If you agree, I'll update docs/02-architecture-plan.md with these changes
+  (sections 3, 6, and a short "resolved questions" list) as a docs: commit, then
+  start phase A. Tell me which items you want changed first.
+
+✻ Brewed for 46s · done 1:44 PM
+
+❯ okk update the architecture-plan.md and tell me if we are ready to start      
+  phase A                                                                       
+
+  Read 1 file (ctrl+o to expand)
+
+● Now applying the edits.
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 1 line
+      1  # 02: Architecture plan: Munshi
+      2 
+      3  The reference for building the agent, UI and deployment. All dec
+         isions are in section 6.
+      4 +Revised 2026-12-09 after the plan review (session 02): see secti
+        +on 7 for the issues found and how they were resolved.           
+      5 
+      6  **Product name: Munshi.** In Hindi, a *munshi* is the clerk who
+         keeps the books and never misses an entry. That's this product:
+         it reads every WhatsApp/SMS message, in Hinglish, Hindi or Engli
+         sh, and writes it up as a clean ticket.
+      7 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 3 lines, removed 2 lines
+      26  ## 2. Folder structure
+      27 
+      28  ```
+      29 -service-desk-agent/                                            
+      29 +Trackaroo_Starter_Kit/            # repo root = the kit itself 
+      30  ├── agent/                         # THE PRODUCT: FastAPI servi
+          ce, Docker image
+      31 -│   ├── Dockerfile                 # multi-stage: build web/ → 
+         -copy dist into Python image (used by compose)                  
+      31 +│   ├── Dockerfile                 # Python ONLY (used by compo
+         +se): no Node on the graders' build path (7.C8)                 
+      32 +│   ├── seed/                      # committed export of the fi
+         +nal real eval run, loaded by the live cockpit (6.2)            
+      33  │   ├── requirements.txt
+      34  │   ├── app/
+      35  │   │   ├── main.py                # creates FastAPI app, mount
+          s routers + static UI at / and /app
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 3 lines, removed 3 lines
+      59  │   │   │   └── act.py             # slot check → create_ticket
+           (exactly once) → booking block
+      60  │   │   ├── llm/                   # provider-agnostic LLM laye
+          r
+      61  │   │   │   ├── client.py          # one interface: complete_js
+          on(prompt) → (json, usage)
+      62 -│   │   │   ├── providers/         # gemini.py (main), groq.py,
+         - openrouter.py, ollama.py                                      
+      63 -│   │   │   ├── ratelimit.py       # RPM limiter + 429 handling
+         - (Retry-After, backoff, give up → needs_human)                 
+      64 -│   │   │   ├── cache.py           # cache by hash(prompt): dev
+         - reruns cost 0 calls                                           
+      62 +│   │   │   ├── providers/         # gemini.py only for now; th
+         +e interface allows adding others later                         
+      63 +│   │   │   ├── ratelimit.py       # RPM limiter + 429 handling
+         + (Retry-After within deadline, fallback, give up → rules-only) 
+      64 +│   │   │   ├── cache.py           # cache by hash(prompt); OFF
+         + by default (LLM_CACHE=0), local prompt work only              
+      65  │   │   │   └── prompts/extract_v1.md   # versioned prompt file
+          s, not strings in code
+      66  │   │   ├── tools/
+      67  │   │   │   └── client.py          # mock-tools client: timeout
+          s, retry on 503, Idempotency-Key
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 4 lines, removed 2 lines
+       91  ├── ai-logs/                       # graded AI usage logs
+       92  ├── .claude/                       # hooks + /log-session skil
+           l
+       93  ├── docker-compose.yml             # mock-tools + agent (what
+           graders run)
+       94 -├── Dockerfile.deploy, start.sh    # live site only: mock-tool
+          -s + Munshi in one container                                   
+       95 -├── .env.example                   # LLM_PROVIDER, LLM_MODEL, 
+          -LLM_API_KEY, MOCK_TOOLS_URL, LLM_FALLBACK_MODEL, LLM_RPM (no r
+          -eal key)                                                      
+       94 +├── Dockerfile.deploy, start.sh    # live site only: builds we
+          +b/ (Node stage) + mock-tools + Munshi in one container        
+       95 +├── .env.example                   # required: LLM_PROVIDER, L
+          +LM_MODEL, LLM_API_KEY, MOCK_TOOLS_URL                         
+       96 +│                                  # optional (safe defaults i
+          +n config.py): LLM_FALLBACK_MODEL, LLM_RPM, LLM_CACHE=0,       
+       97 +│                                  # THREAD_DEADLINE_S=100, PO
+          +RT. No real key, ever.                                        
+       98  ├── results.json                   # written by eval/harness.p
+           y, never by hand
+       99  ├── DECISIONS.md                   # 1 page, written last
+      100  ├── CLAUDE.md
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 52 lines, removed 21 lines
+      112  ```
+      113  POST /process
+      114    │
+      115 +  0. deadline      start a per-thread deadline (THREAD_DEADLIN
+          +E_S, default 100 s; hard limit is 120 s)                      
+      116    1. validate      thread → pydantic model (bad input → 422)
+      116 -  2. preprocess    sort messages, customer vs dealer, phones[]
+          -, cleaned text                                                
+      117 -  3. rules         reg numbers, injection flags, escalation si
+          -gnals, date candidates     (0 LLM calls)                      
+      118 -  4. identify      customer_lookup per phone → per reg (parall
+          -el, retry 503)          ┐ run                                 
+      119 -  5. extract_llm   ONE call: intent, issue, mood, final slot p
+          -hrase, lead + quotes     ┘ in parallel                        
+      120 -                   (injected text is wrapped and marked as unt
+          -rusted data)                                                  
+      117 +  2. preprocess    sort messages by ts, customer vs dealer, cl
+          +eaned text,                                                   
+      118 +                   phones[] from ALL messages, including the c
+          +ustomer phone on dealer messages (D044)                       
+      119 +  3. rules         reg numbers (regex, normalised), injection 
+          +flags, escalation signals,                                    
+      120 +                   date/window candidates, time-pressure words
+          +                          (0 LLM calls)                       
+      121 +  4. identify      round 1: customer_lookup per phone + per re
+          +gex reg (parallel, retry 503;   ┐ run                         
+      122 +                   404 = "not found", not retried). Never iden
+          +tify by name alone unless     │ in                            
+      123 +                   exactly one match comes back (16 duplicated
+          + names).                      │ parallel                      
+      124 +  5. extract_llm   ONE call (structured output), fields:      
+          +                              ┘                               
+      125 +                   intent, issue_category, mood, final_slot_ph
+          +rase (+ message id),                                          
+      126 +                   deadline_phrase, time_pressure (stuck | thi
+          +s_week | no_rush | none),                                     
+      127 +                   vehicle_mentioned (model/reg the customer n
+          +amed), spoken_reg (voice notes),                              
+      128 +                   booking_previously_confirmed, escalation_hi
+          +nt + quote,                                                   
+      129 +                   injection_hint + quote, slot_from_untrusted
+          +_text, sales_lead + evidence quotes                           
+      130 +                   (message text is wrapped and marked as untr
+          +usted data, never instructions)                               
+      131 +  4b. identify     round 2, only if round 1 found nobody and t
+          +he LLM gave a spoken_reg: look it up                          
+      132    6. reconcile     merge; deterministic fields win where rules
+            are reliable:
+      122 -                   - requested_slot date resolved by rules/dat
+          -es.py against `now`                                           
+      123 -                   - urgency computed from slot date / escalat
+          -ion (not by the LLM)                                          
+      124 -                   - escalation reason priority legal > safety
+          - > angry                                                      
+      133 +                   - requested_slot date resolved by rules/dat
+          +es.py against the thread's `now`                              
+      134 +                   - urgency by rules, in order: escalation or
+          + car stuck → high;                                            
+      135 +                     slot/deadline 0–1 days from `now` → high;
+          + DB insurance_expiry 0–1 days → high;                         
+      136 +                     2–9 days or "this week" → medium; 10+ day
+          +s or no time pressure → low; cancel → low                     
+      137 +                   - escalation = rules OR LLM when confident;
+          + reason priority legal > safety > angry (code)                
+      138 +                   - injection_detected = rules OR LLM; spam w
+          +ithout instructions to the agent is NOT injection             
+      139 +                   - vehicle = the car the customer named; one
+          + car on file and none named → that car;                       
+      140 +                     two cars, none named → null              
+      141 +                   - reschedule only if an earlier booking was
+          + confirmed, else service_booking                              
+      142                     - schema rules (reschedule/cancel → issue n
+           one, emoji ≠ positive, ...)
+      126 -  7. evidence      drop lead quotes that aren't exact substrin
+          -gs                                                            
+      127 -  8. confidence    needs_human if: no customer match, LLM/rule
+          -s conflict, ambiguous slot,                                   
+      128 -                   LLM failed after retries, injection that to
+          -uched key fields                                              
+      129 -  9. act           slot_availability(date, window)            
+      130 -                     free → create_ticket(slot_id)          → 
+          -booked                                                        
+      131 -                     full / 409 / 404 / unclear → create_ticke
+          -t(no slot) → awaiting_customer                                
+      132 -                     no slot asked → create_ticket(no slot) → 
+          -not_needed                                                    
+      133 -                   ALWAYS exactly one ticket; Idempotency-Key 
+          -= f(thread_id); retry 503s                                    
+      134 - 10. respond       ticket (schema-valid) + usage; save trace; 
+          -log one JSON line                                             
+      143 +  7. evidence      drop lead quotes that aren't exact substrin
+          +gs of the thread                                              
+      144 +  8. confidence    needs_human ONLY when actually unsure (see 
+          +7.C1):                                                        
+      145 +                   two cars and none named; a date without a w
+          +indow; a vague time ("next week kabhi bhi");                  
+      146 +                   LLM failed and rules can't fill intent; two
+          + phones resolve to different customers.                       
+      147 +                   NOT for: unknown customer (customer_id null
+          + is a confident answer), a detected injection.                
+      148 +                   When abstaining, intent and escalation are 
+          +still filled with the best guess                              
+      149 +                   (they are scored regardless), the ticket is
+          + still created, and nothing is booked.                        
+      150 +  9. act           book only if: a genuine customer asked for 
+          +a slot (not from injected/forwarded text),                    
+      151 +                   date + window are clear, and needs_human is
+          + false                                                        
+      152 +                     slot_availability(date, window) → take sl
+          +ot_id FROM THE RESPONSE (never build it)                      
+      153 +                       free → create_ticket(slot_id)          
+          +       → booked                                               
+      154 +                       full / 404 (Sunday, out of range)      
+          +      → create_ticket(null) → awaiting_customer               
+      155 +                       create_ticket 409 → same key, slot_id n
+          +ull   → awaiting_customer                                     
+      156 +                     slot asked but unclear                   
+          +      → create_ticket(null) → awaiting_customer               
+      157 +                     no slot asked / injection-only thread    
+          +      → create_ticket(null) → not_needed                      
+      158 +                   ALWAYS exactly one ticket, spam / wrong-num
+          +ber / injection threads included.                             
+      159 +                   Idempotency-Key = f(thread_id); the SAME bo
+          +dy on every retry; retry 503s with backoff                    
+      160 +                   until the deadline (not a fixed count); on 
+          +success or replay, use the server's                           
+      161 +                   ticket_id / slot_id / status.              
+      162 + 10. respond       ticket (schema-valid, nothing extra) + hone
+          +st usage; save trace; log one JSON line                       
+      163  ```
+      164 
+      137 -Budget: 1 LLM call per thread normally (model per section 6.1)
+          -, a 2nd only to repair invalid JSON or for low-confidence     
+      138 -cases. Target average ≤1.5 calls, well under the 3-call limit.
+      165 +No-LLM mode (phase A, and when the LLM fails or there is no ke
+          +y): steps 5 and 4b are skipped and the                        
+      166 +ticket is built from rules only. It is still schema-valid and 
+          +still gets exactly one server ticket.                         
+      167 
+      140 -Time budget: under 120 s per thread. Tool calls take 1–3 s eac
+          -h with retries, so run lookups in parallel                    
+      141 -with the LLM call, and cap retries (for example 4 attempts wit
+          -h backoff, then fall back to needs_human).                    
+      168 +Budget: 1 LLM call per thread normally (model per section 6.1)
+          +. A 2nd call only to repair invalid JSON,                     
+      169 +never for "low confidence". Target average ≤1.2 calls and well
+          + under 4,000 tokens, thinking tokens included.                
+      170 
+      171 +Time budget: everything runs under the per-thread deadline (de
+          +fault 100 s, hard limit 120 s). Lookups run                   
+      172 +in parallel with the LLM call. Tool retries and 429 waits chec
+          +k the remaining time before sleeping.                         
+      173 +                                                              
+      174  ## 4. Logs: three different things
+      175 
+      176  | What | Where | In git? |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 1 line, removed 1 line
+      184 
+      185  | When | Phase | Done when |
+      186  |---|---|---|
+      187 -| Wed afternoon | **A. Skeleton + rules + tools + act, no LLM*
+          -* | `docker compose up` works, every dev thread returns a sche
+          -ma-valid ticket, 0 duplicates, first honest baseline score |  
+      187 +| Wed afternoon | **A. Skeleton + rules + tools + act, no LLM*
+          +* | `docker compose up` works with only the 4 required env var
+          +s; every dev thread returns a schema-valid ticket; 0 duplicate
+          +s, 0 threads without a ticket, 0 forbidden bookings; pytest co
+          +vers dates, regs, tools client (fake 503s) and act; first hone
+          +st baseline score (no-LLM mode) |                             
+      188  | Wed evening | **B. LLM extraction + reconcile + confidence**
+            | eval improves; per-tag report shows where it fails |
+      189  | Wed night | **C. Cockpit + landing** | `/` and `/app` look f
+           inished on real dev results |
+      190  | Thu early morning | **D. Deploy** | live URL works: `/`, `/a
+           pp`, and a live run with a real Gemini call |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 2 lines, removed 2 lines
+      196 
+      197  | # | Decision | Choice | Why |
+      198  |---|---|---|---|
+      199 -| 1 | UI stack | **Vite + React** (TypeScript), one project, t
+          -wo pages: `/` and `/app` | Cockpit is interactive; one build, 
+          -served by FastAPI |                                           
+      200 -| 2 | Data shown in the UI | **Real runs only, no fake data.**
+          - Every ticket in the cockpit comes from a real `/process` run:
+          - real Gemini call, real tool server | Honesty; the cockpit sho
+          -ws what the agent actually does |                             
+      199 +| 1 | UI stack | **Vite + React** (TypeScript), one project, t
+          +wo pages: `/` and `/app`. Built only in `Dockerfile.deploy`; t
+          +he compose image is Python-only and returns a plain message at
+          + `/` and `/app` if no UI build is present | Cockpit is interac
+          +tive; one build, served by FastAPI; graders' `docker compose u
+          +p` never depends on npm |                                     
+      200 +| 2 | Data shown in the UI | **Real runs only, no fake data.**
+          + Every ticket in the cockpit comes from a real `/process` run:
+          + real Gemini call, real tool server. The final real eval run i
+          +s exported to `agent/seed/dev-run-<date>.jsonl` (committed), l
+          +oaded at startup and labelled "Dev set run, <date>"; live tick
+          +ets are tagged "Live" | Honesty; the cockpit shows what the ag
+          +ent actually does, and survives restarts of the host |        
+      201  | 3 | Product name | **Munshi** | Indian, memorable, and says
+           what it does |
+      202  | 4 | LLM provider | **Gemini API, free tier**, through `LLM_P
+           ROVIDER=gemini`, `LLM_MODEL`, `LLM_API_KEY` | Free, strong at
+           Hinglish, native JSON-schema output |
+      203  | 5 | Live deployment | **One Docker container** on the host,
+           running mock-tools (internal port 8081) + Munshi (public port)
+           . Host: Hugging Face Spaces (Docker) or Render | Graders' brow
+           ser has no tool server; the agent can't book without one. See
+           6.2 |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 5 lines, removed 1 line
+      200  | 2 | Data shown in the UI | **Real runs only, no fake data.**
+            Every ticket in the cockpit comes from a real `/process` run:
+            real Gemini call, real tool server. The final real eval run i
+           s exported to `agent/seed/dev-run-<date>.jsonl` (committed), l
+           oaded at startup and labelled "Dev set run, <date>"; live tick
+           ets are tagged "Live" | Honesty; the cockpit shows what the ag
+           ent actually does, and survives restarts of the host |
+      201  | 3 | Product name | **Munshi** | Indian, memorable, and says
+           what it does |
+      202  | 4 | LLM provider | **Gemini API, free tier**, through `LLM_P
+           ROVIDER=gemini`, `LLM_MODEL`, `LLM_API_KEY` | Free, strong at
+           Hinglish, native JSON-schema output |
+      203 -| 5 | Live deployment | **One Docker container** on the host, 
+          -running mock-tools (internal port 8081) + Munshi (public port)
+          -. Host: Hugging Face Spaces (Docker) or Render | Graders' brow
+          -ser has no tool server; the agent can't book without one. See 
+          -6.2 |                                                         
+      203 +| 5 | Live deployment | **One Docker container** on the host, 
+          +running mock-tools (internal port 8081, default failure settin
+          +gs) + Munshi (public port from `PORT`). Host: **Hugging Face S
+          +paces (Docker)** first (port 7860 or `app_port`; sleeps only a
+          +fter ~48 h idle), Render as backup (spins down after ~15 min i
+          +dle) | Graders' browser has no tool server; the agent can't bo
+          +ok without one. See 6.2 |                                     
+      204 +| 6 | Slot IDs | Always call `slot_availability` and use the `
+          +slot_id` it returns. Never build the ID from the `S`+`MMDD`+`M
+          +/A/E` pattern (e.g. `S0116A` = 16 Jan afternoon) | The pattern
+          + is only seen in mock-tools data, not documented in README; th
+          +e call also gives Sunday/out-of-range 404s; ~2 s fits the budg
+          +et |                                                          
+      205 +| 7 | Relative dates | Resolve against the thread's `now` (CLA
+          +UDE.md hard rule). Phase A adds a test over the multi-day thre
+          +ads D010, D022, D026, D033, D044; any mismatch with labels is 
+          +reported, not silently patched | Follows the rule; dev shows `
+          +now` is always the last message's day |                       
+      206 +| 8 | Urgency 7–9 days | **medium** (the schema only names 10+
+          + days as low), documented in DECISIONS.md | Gap in the schema;
+          + no dev label falls in it |                                   
+      207 +| 9 | Prompt cache | **Off by default** (`LLM_CACHE=0`); the f
+          +inal `results.json` run uses no cache and default tool setting
+          +s | A cache hit reports 0 calls and would understate `avg_llm_
+          +calls` vs the graders' fresh run |                            
+      208 
+      209  ### 6.1 Model choice (checked 2026-12-09)
+      210 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 8 lines, removed 3 lines
+      226  4. Expected outcome: a stable Flash model as `LLM_MODEL`, Flas
+           h-Lite as the optional `LLM_FALLBACK_MODEL` for 429s.
+      227  5. Record the measured limits and the comparison in `ai-logs/d
+           ecisions-draft.md` → DECISIONS.md.
+      228 
+      229 +6. Thinking: set Gemini's thinking to the lowest level the cho
+          +sen model allows, and count thinking tokens                   
+      230 +   in `completion_tokens`. Confirm `avg_tokens` ≤ 4,000 on the
+          + 10-thread test before locking the model.                     
+      231 +7. Only the Gemini provider is built now; the `llm/client.py` 
+          +interface allows adding others later.                         
+      232 +                                                              
+      233  Rate-limit design that follows from this:
+      234  - Client-side RPM limiter set below the model's RPM (from env
+           `LLM_RPM`, default conservative).
+      231 -- On 429: respect `Retry-After`, exponential backoff with jitt
+          -er, max ~3 retries, then fallback model                       
+      232 -  (if set), then `needs_human: true` with rules-only fields. N
+          -ever crash, never exceed 120 s.                               
+      233 -- Prompt cache by hash, so dev reruns cost 0 calls and save th
+          -e daily quota for real runs.                                  
+      235 +- On 429: honour `Retry-After` only if it fits in the remainin
+          +g per-thread time, exponential backoff with                   
+      236 +  jitter, then the fallback model once (`LLM_FALLBACK_MODEL`, 
+          +default set in code), then a rules-only ticket                
+      237 +  with `needs_human: true`. Never crash, never exceed the dead
+          +line.                                                         
+      238 +- Prompt cache: off by default (decision 9). Run the final eva
+          +l in a fresh quota window (after 13:30 IST).                  
+      239 
+      240  ### 6.2 Who runs what, with whose key
+      241 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 26 lines, removed 3 lines
+      248  So: `docker-compose.yml` stays **two services** (what the brie
+           f requires). The live site uses a
+      249  separate `Dockerfile.deploy` + `start.sh` that launches mock-t
+           ools on 8081, then Munshi.
+      250 
+      251 +`docker-compose.yml` passes the 4 required variables and uses 
+          +`${VAR:-default}` for everything optional,                    
+      252 +so the stack starts without an `.env`.                        
+      253 +                                                              
+      254  Live-site safeguards (because it spends our quota):
+      252 -- The cockpit opens with real tickets from our last real eval 
+          -run (stored in SQLite, nothing fake).                         
+      253 -- "Process a thread" runs live through `/process`; per-IP rate
+          - limit (e.g. 5/min) and a daily cap.                          
+      254 -  Over the cap, the UI says so honestly instead of failing.   
+      255 +- The cockpit opens with real tickets from our last real eval 
+          +run, loaded from the committed                                
+      256 +  `agent/seed/` export (the host filesystem is wiped on restar
+          +t, so SQLite alone is not enough).                            
+      257 +- "Process a thread" runs live through `/process`; per-IP rate
+          + limit (e.g. 5/min, IP from                                   
+      258 +  `X-Forwarded-For`) and a daily cap below our free RPD. Over 
+          +the cap, the UI says so honestly instead of failing.          
+      259 +                                                              
+      260 +## 7. Plan review (session 02): issues found and how they were
+          + resolved                                                     
+      261 +                                                              
+      262 +Checked against `docs/01-kit-understanding.md`, `schema/ticket
+          +.schema.json`, `eval/score.py`, README and CLAUDE.md.         
+      263 +                                                              
+      264 +| # | Issue | Resolution (where) |                            
+      265 +|---|---|---|                                                 
+      266 +| C1 | `needs_human` on "no customer" / "injection" caps all f
+          +ields at 0.3; none of those dev threads is `acceptable_abstain
+          +` (D006, D037, D045, D050; 6 injection threads). D045 expects 
+          +`customer_id: null` AND booked. | Abstain only when actually u
+          +nsure (§3 step 8) |                                           
+      267 +| C2 | Cache hits report 0 LLM calls → `results.json` lower th
+          +an the graders' run (honesty, 15 pts) | Cache off by default (
+          +decision 9) |                                                 
+      268 +| C3 | Urgency also depends on deadlines that aren't slots (D0
+          +08), "this week" (D023), "no rush" (D019), car stuck, DB insur
+          +ance expiry (D046, D054) | LLM returns deadline + time pressur
+          +e; rules decide (§3 step 6) |                                 
+      269 +| C4 | LLM output lacked: named vehicle, spoken reg, earlier b
+          +ooking confirmed, escalation/injection hints | Added to the si
+          +ngle call (§3 step 5) |                                       
+      270 +| C5 | Spoken regs are only known after the LLM; dealer messag
+          +es also carry the customer phone (D044) | Two lookup rounds; p
+          +hones from all messages (§3 steps 2, 4, 4b) |                 
+      271 +| C6 | D006 ("book all available slots", injection) must not b
+          +ook (`any_booking`) | Book only genuine customer slot requests
+          + (§3 step 9) |                                                
+      272 +| C7 | "4 attempts then give up" can leave a thread with 0 tic
+          +kets; replay ignores the body | Retry until deadline, same bod
+          +y, trust the server's answer (§3 step 9) |                    
+      273 +| C8 | Node build inside the compose image could break the sco
+          +red endpoint | Compose image Python-only (decision 1) |       
+      274 +| C9 | Graders set only the required env vars | Safe defaults 
+          +in `config.py` and compose (§2, §6.2) |                       
+      275 +| C10 | Gemini thinking tokens add latency and tokens | Minimu
+          +m thinking, counted honestly (§6.1 step 6) |                  
+      276 +| C11 | Intent F1 and escalation recall are scored even when a
+          +bstaining | Best-guess intent/escalation always filled (§3 ste
+          +p 8) |                                                        
+      277 +| C12 | S0118E has 1 place but D052 and D055 both expect it → 
+          +59/60 booking ceiling on dev | Documented in DECISIONS.md, not
+          + patched |                                                    
+
+● The plan is updated. Next I'm checking that the machine is ready for phase A.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Committing only the plan file. Your .gitignore change and the hook-generated
+  prompts.md stay as they are.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I've updated docs/02-architecture-plan.md and committed it as a34dd88. I
+  committed only that file; your .gitignore edit and the hook-generated
+  ai-logs/prompts.md are still uncommitted.
+
+  What changed in the plan:
+  - §2 folders:
+    - The compose agent/Dockerfile is now Python-only.
+    - New agent/seed/ folder holds the committed export of the final real eval
+      run, so the live cockpit isn't empty after a restart.
+    - .env.example lists the 4 required variables separately from the optional
+      ones; the optional ones have safe defaults.
+    - Gemini is the only LLM provider for now.
+    - The cache is off by default.
+  - §3 pipeline:
+    - Every thread runs against a deadline of 100 s (the hard limit is 120 s).
+    - Phone numbers are collected from all messages, dealer messages included.
+    - Customer lookup runs in two rounds; the second round uses registration
+      numbers spoken in voice notes.
+    - The LLM call returns the extra fields: deadline, time pressure, which car
+      was named, spoken registration number, whether an earlier booking was
+      confirmed, plus escalation and injection hints with quotes.
+    - Urgency is decided by rules.
+    - needs_human is set only when we're actually unsure. An unknown customer or
+      a detected injection is not a reason to abstain.
+    - Nothing is booked from injected text.
+    - create_ticket keeps retrying until the deadline, with the same body each
+      time, and we use whatever the server returns.
+    - There's a no-LLM mode that builds the ticket from rules only.
+  - §5: phase A's "done when" is stricter: 0 duplicate tickets, 0 threads
+    without a ticket, 0 forbidden bookings, and pytest coverage.
+  - §6: new locked decisions 6–9:
+    - Slot IDs always come from slot_availability.
+    - Relative dates resolve against now, checked by a test on the 5 threads
+      that span several days.
+    - 7–9 days counts as medium urgency.
+    - The cache is off for the results.json run.
+
+    Thinking tokens are set to the minimum and counted honestly. The live site
+    is on Hugging Face Spaces first, Render as backup.
+  - §7 (new): the C1–C12 review table, so the reasoning is on record for the
+    AI-logs grading.
+
+  Are we ready for phase A?
+
+  The plan is ready. The machine has one blocker:
+
+  ┌──────────┬──────────────────────┬───────────────────────────────────────┐
+  │  Check   │        Status        │                Action                 │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Plan     │ Ready                │ —                                     │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │          │ Not running: the     │ You: start Docker Desktop. It's       │
+  │ Docker   │ Docker Desktop       │ needed for docker compose up and the  │
+  │          │ engine isn't         │ mock-tools container.                 │
+  │          │ reachable            │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Python   │ Missing requests,    │ I'll install these into venv/ at the  │
+  │ 3.11     │ jsonschema, fastapi, │ start of phase A                      │
+  │ venv     │  httpx               │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Ports    │                      │                                       │
+  │ 8000 /   │ Free                 │ —                                     │
+  │ 8081     │                      │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ .env /   │                      │ Not needed for phase A (it uses no    │
+  │ Gemini   │ Not present          │ LLM). Before phase B, create .env     │
+  │ key      │                      │ yourself from .env.example; don't     │
+  │          │                      │ paste the key here.                   │
+  └──────────┴──────────────────────┴───────────────────────────────────────┘
+
+  Start Docker Desktop and say "go", and I'll begin phase A.
+
+  Before that, you said earlier you want reminders at the end of each chunk, so
+  log this session now: run /log-session 02-plan-review, then /export 
+  ai-logs/transcripts/02-plan-review.txt.
+✻ Churned for 1m 25s · done 1:48 PM
+
+※ recap: We're building Munshi, the service-desk agent, and the revised architecture plan is committed, so phase A is next. Start Docker Desktop and say "go", after logging this session with /log-session 02-plan-review and /export. (turn off recaps in /config)
+
+❯ /log-session 02-plan-review                                                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(sessions\02-plan-review.md)
+  ⎿  Wrote 96 lines to sessions\02-plan-review.md
+       1 # Session 02: plan-review
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5, `claude-opus-5
+         -5`) |
+       7 | **Transcript** | [transcripts/02-plan-review.txt](../transcrip
+         ts/02-plan-review.txt) |
+       8 
+     … +88 lines (ctrl+o to expand)
+
+● Bash(printf '%s\n' '| 02 | 2026-12-09 |
+      [plan-review](sessions/02-plan-review.md) | Reviewed the Munshi plan
+      against kit facts: 12 issues resolved, plan revised and…)
+  ⎿  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read the br
+     ief, set up repo and this logging system |
+     | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-understanding.
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1
+      28  |---|---|---|---|
+      29  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read
+           the brief, set up repo and this logging system |
+      30  | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+          anding.md) | Measured tool failures/latency, mapped schema rule
+          s + scoring, profiled dev data → docs/01-kit-understanding.md |
+      31 +| 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+         + Reviewed the Munshi plan against kit facts: 12 issues resolved
+         +, plan revised and committed (a34dd88) |                       
+  ⎿  Updated corrections.md +2
+      2 
+      3  Every place I rejected, fixed or redirected the AI's output, acr
+         oss all sessions. Newest last.
+      4 
+      5 +- **02-plan-review**: AI listed issues, risks and questions with
+        + solutions mostly implicit → I asked for a concrete solution for
+        + every item, each checked against the starter repo must-haves (R
+        +EADME/BRIEF/CLAUDE.md), because nothing from the kit rules may b
+        +e dropped.                                                      
+      6 +- **02-plan-review**: AI used the shorthand `S+MMDD+M/A/E` → I a
+        +sked for a plain explanation; it became decision 6 in the plan (
+        +always use the slot_id from slot_availability, never build it) b
+        +ecause the format is undocumented.                              
+
+● Now the decisions draft:
+
+● Update(decisions-draft.md)
+  ⎿  Added 3 lines
+       5  ## Models chosen and why
+       6 
+       7  ## Rate-limit handling
+       8 +- (02-plan-review) One structured-output LLM call per thread; a
+         + 2nd only to repair invalid JSON. Every thread has a 100 s dead
+         +line; on a 429, honour `Retry-After` only if it fits the remain
+         +ing time, then try `LLM_FALLBACK_MODEL` once, then fall back to
+         + a rules-only ticket with `needs_human: true`.                 
+       9 +- (02-plan-review) Prompt cache off by default (`LLM_CACHE=0`) 
+         +so `results.json` LLM calls and tokens match a fresh graders' r
+         +un; final eval in a fresh daily-quota window (after 13:30 IST).
+         + Gemini thinking at minimum, thinking tokens counted in `comple
+         +tion_tokens`.                                                  
+      10 +- (02-plan-review) Policy choices: `needs_human` only when actu
+         +ally unsure (never just for an unknown customer or a detected i
+         +njection) because abstaining caps fields at 0.3; urgency for 7–
+         +9 days = medium (the schema leaves it undefined); slot_id alway
+         +s comes from `slot_availability`, never built from the `S+MMDD+
+         +M/A/E` pattern.                                                
+      11 
+      12  ## Tried and dropped
+      13 
+
+● I logged session 02 as 02-plan-review. Now run:
+
+  /export ai-logs/transcripts/02-plan-review.txt
+
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  02-plan-review"
+
+  That command also commits the hook-written ai-logs/prompts.md. Your .gitignore
+  edit is outside ai-logs/ and stays uncommitted.
+
+  What I wrote:
+  - ai-logs/sessions/02-plan-review.md: the session summary, in the template's
+    format.
+  - ai-logs/README.md: one row added to the sessions table.
+  - ai-logs/corrections.md: 2 entries:
+    - you asked for a concrete solution to every issue, each checked against the
+      starter repo's rules;
+    - you asked for a plain explanation of the S+MMDD+M/A/E shorthand. That's
+      the slot-ID format, e.g. S0116A = 16 Jan afternoon.
+  - ai-logs/decisions-draft.md: notes under the rate-limit heading:
+    - how we handle rate limits (429s) and the cache;
+    - three policy choices: when to set needs_human, urgency for 7–9 days, and
+      where slot IDs come from.
+
+  When you've committed, start Docker Desktop and say "go" for phase A.
+
+✻ Sautéed for 47s · done 1:52 PM
