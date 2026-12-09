@@ -3,11 +3,32 @@
 Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at the end.
 
 ## Models chosen and why
+- (06-phase-b-stage2) Free-tier limits on our key (my AI Studio rate-limit page, 2026-12-09):
+
+  | model (API id) | RPM | TPM | RPD | role |
+  |---|---|---|---|---|
+  | Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite`) | 15 | 250K | 500 | primary `LLM_MODEL` |
+  | Gemini 3.1 Flash Lite (`gemini-3.1-flash-lite`) | 15 | 250K | 500 | fallback 1 |
+  | Gemma 4 31B (`gemma-4-31b-it`) | 30 | 16K | 14.4K | fallback 2 |
+  | Gemma 4 26B (`gemma-4-26b-a4b-it`) | 30 | 16K | 14.4K | not used |
+  | All Flash models (3, 3.6, 3.8, 4 Hydrogen) and 2.5 Flash Lite | – | – | **20** | dropped |
+
+  API ids taken from `models.list` on the key (the dashboard shows display names).
+- (06-phase-b-stage2) **Why the Flash models were dropped:** first choice was `gemini-3.5-flash`; after ~25 dev threads every request got 429 `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue: 20` (served as `gemini-3.6-flash`). The hidden set is ~200 threads ≈ 240 requests at ~1.2 calls/thread, so a 20 RPD model fails the graders' run after ~20 threads.
+- (06-phase-b-stage2) Chain on the ONE required key: `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemma-4-31b-it` → rules-only ticket (no needs_human). Defaults live in code and compose (`LLM_FALLBACK_MODELS`), so it works with only `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`.
+- (06-phase-b-stage2) Gemma on the Gemini API (probed): system instructions, JSON mode, `responseSchema` and `thinkingLevel: "minimal"` all work; `thinkingBudget` is rejected (400). So no user-turn workaround; code validation + one repair call apply to every model. Gemma's 16K TPM is enforced by the limiter (~8 calls/min at ~1.7K tokens).
+- (06-phase-b-stage2) Model bench, 10 hard dev threads, single-model chain, real calls: Flash Lite 3.5 intent 0.80 / field 0.973 / 1.40 calls / 1,951 tokens / 0 LLM failures / 4–11 s; Gemma 4 31B intent 0.90 / field 0.991 / 1.80 calls / 868 tokens / **5 of 10 LLM failures (timeouts, 503)** / 20–74 s. Gemma's higher score comes from rules-only fallbacks on dev threads the rules were written from; it is slower and less reliable, so the order stays Flash Lite first, Gemma last (`eval/reports/bench-models-hard10.md`).
+- (06-phase-b-stage2) Other providers rejected: graders run with ONE key for the provider we choose, so a cross-provider fallback (e.g. Groq) has no key on their machine (optional `GROQ_API_KEY` support is low priority, skipped silently when unset). Ollama rejected: multi-GB model pull inside `docker compose up`, weak Hinglish/Hindi, CPU latency vs the 120 s limit.
 
 ## Rate-limit handling
 - (02-plan-review) One structured-output LLM call per thread; a 2nd only to repair invalid JSON. Every thread has a 100 s deadline; on a 429, honour `Retry-After` only if it fits the remaining time, then try `LLM_FALLBACK_MODEL` once, then fall back to a rules-only ticket with `needs_human: true`.
 - (02-plan-review) Prompt cache off by default (`LLM_CACHE=0`) so `results.json` LLM calls and tokens match a fresh graders' run; final eval in a fresh daily-quota window (after 13:30 IST). Gemini thinking at minimum, thinking tokens counted in `completion_tokens`.
 - (02-plan-review) Policy choices: `needs_human` only when actually unsure (never just for an unknown customer or a detected injection) because abstaining caps fields at 0.3; urgency for 7–9 days = medium (the schema leaves it undefined); slot_id always comes from `slot_availability`, never built from the `S+MMDD+M/A/E` pattern.
+
+- (06-phase-b-stage2) Rate-limit logic per LLM request: (1) client-side limiter PER MODEL, set just under its RPM (and TPM for Gemma), sliding 60 s window; if the model's minute budget is full, move to the next model immediately (no long sleep; if every model is full, wait ≤20 s for the first free slot if the deadline allows). (2) Classify 429s by `quotaId`: **per-minute** → honour the short server delay (≤12 s) or full-jitter backoff (≤4 s), one retry, only if it fits the thread deadline, else next model; **per-day** (`PerDay` in the quota id) → mark the model exhausted until the daily reset (midnight Pacific = 13:30 IST) and skip it on every later thread, no retries. (3) 5xx/timeout → one jittered retry, then next model. (4) After the last model → rules-only ticket. LLM calls stop 30 s before the deadline so the slot check + create_ticket always have time. The model that served each thread is logged (`llm_model`, `llm_models_used` in the usage line and trace; model mix in eval reports).
+- (06-phase-b-stage2) No prompt cache exists (LLM_CACHE removed): every run, including dev runs, makes real calls. Live site caps LLM-backed /process calls at 50/day (`LLM_DAILY_CAP=50`, default 0 = no cap for graders); over the cap → rules-only ticket.
+- (06-phase-b-stage2) Rules-only fallback is a NORMAL ticket (`needs_human` only for the genuine-uncertainty reasons: two cars none named, date without window, vague time, identity conflict), because rules-only scored 0.939 field accuracy on fresh and needs_human caps every field at 0.3. Logged as `"llm_fallback": "rules_only"` in the usage line and trace (`"flash_lite"` when the fallback model answered).
+- (06-phase-b-stage2) Usage honesty: `llm_calls` counts every request sent to Gemini, including ones rejected with 429/5xx or timed out (0 tokens); rejected ones are also logged separately (`llm_rejected`, `llm_429`). Thinking tokens are counted in `completion_tokens`. Without rate limiting a thread sends at most 3 requests (extract, repair, tie-break). Under 429s the retries are extra requests and are counted honestly; the tie-break is skipped once a thread has already sent 3.
 
 ## Tried and dropped
 - (03-phase-a) Dropped "se" as a date cue ("Electronic City phase 1 se" became 1 Feb) and a bare "N baje" as a time window ("9 baje" at a party). Both produced false slot requests.
@@ -24,3 +45,7 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 
 ## Evaluation method
 - (05-phase-b-stage1-fresh-set) dev/labelled (60) is contaminated: rules were written after reading it. dev/fresh = 30 random unlabelled threads (seed 2027), labels drafted by Claude without running the agent, then human-reviewed (1 fix). No tuning on fresh after the phase A baseline (split 15/15 if needed); results.json reports phaseB-fresh. Caveat: labels may share the rules' blind spots; all 40 unlabelled threads were read once in phase A.
+
+## Workflow pattern
+- (06-phase-b-stage2) Chosen: one extraction call (structured output) + rules as a voting/safety net + conditional tie-break call (only on intent/escalation disagreement) + code evaluator with one repair call. Measured: 1.23–1.25 calls and ~2K tokens per thread.
+- (06-phase-b-stage2) Rejected: routing by intent (a first classification call doubles calls, and a misroute loses fields), sectioning (one call per field group multiplies tokens and loses cross-field context), orchestrator-workers (overkill for one short thread, many calls), LLM-as-judge (an extra call that the code checks already cover more cheaply and deterministically).

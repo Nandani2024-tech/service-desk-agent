@@ -185,3 +185,133 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 > Then start stage 2. Fix the D082 rule as a general rule with your own unit test,
 > and record in the decisions draft that it was found on fresh(if not done).
 
+### 2026-12-09 16:09 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Two changes, then continue:
+> 
+> 1. llm_calls must count every request sent to Gemini, including ones rejected
+>    with 429/5xx (they add 0 tokens). Keep logging rejected ones separately too.
+> 
+> 2. Rules-only fallback (when the LLM fails or both models are rate-limited)
+>    must NOT set needs_human just because the LLM failed. Rules-only scored
+>    0.939 on fresh, and needs_human caps every field at 0.3. Return it as a
+>    normal ticket; needs_human only for the existing "genuinely unsure"
+>    reasons (two cars none named, date without window, vague time, etc.).
+>    Log "llm_fallback": "rules_only" in the usage line and the trace so the
+>    cockpit can show it.
+> 
+> No Groq/Ollama: graders give one key, so the fallback stays within Gemini
+> (Flash â†’ Flash-Lite, separate quota buckets). In the decisions draft, record
+> the full 429 chain (RPM limiter â†’ Retry-After if it fits the deadline â†’
+> backoff with full jitter â†’ Flash-Lite â†’ rules-only ticket) and why other
+> providers were rejected (one grader key; Ollama = multi-GB pull + weak
+> Hinglish + CPU latency vs the 120 s limit).
+> 
+> Then continue: dev mismatch fixes â†’ phaseB-fresh â†’ comparison table â†’ commit â†’ stop.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 16:21 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bi94e864a</task-id>
+> <tool-use-id>toolu_01SrJxumkmnAqwx7xDHPmLXE</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bi94e864a.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run phase B eval on the 60 labelled dev threads" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 16:21 · session `a69d306f`
+
+> <task-notification>
+> <task-id>brpc50l15</task-id>
+> <tool-use-id>toolu_01HVSkcDp1hQLMGyDWJS6hGP</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\brpc50l15.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Wait for phaseB-dev report then show headline and mismatches" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 16:58 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Model decision, from my AI Studio rate-limit page (free tier, one key):
+>   Gemini 3.5 Flash Lite  15 RPM / 250K TPM / 500 RPD   (45 used today)
+>   Gemini 3.1 Flash Lite  15 RPM / 250K TPM / 500 RPD
+>   Gemma 4 31B            30 RPM /  16K TPM / 14.4K RPD
+>   Gemma 4 26B            30 RPM /  16K TPM / 14.4K RPD
+>   All Flash models (3, 3.6, 3.8, 4 Hydrogen) and 2.5 Flash Lite: only 20 RPD â†’ DROP them.
+> 
+> Get the exact API model ids with models.list on my key (the dashboard shows display names).
+> 
+> Chain (all on the ONE required key; must work with only the 3 required vars):
+>   1. LLM_MODEL = Gemini 3.5 Flash Lite (primary)
+>   2. LLM_FALLBACK_MODELS default = Gemini 3.1 Flash Lite, then Gemma 4 31B
+>   3. Rules-only ticket last (no needs_human).
+> Before locking: run the 10 hardest dev threads on 3.5 Flash Lite AND Gemma 4 31B
+> (real calls) and report accuracy + tokens for both. If Gemma is clearly better,
+> tell me before changing the order.
+> 
+> Gemma notes: check whether it supports response_schema / JSON mode and
+> system instructions on the Gemini API. If not, put the instructions in the
+> user turn, ask for JSON, and rely on our code validation + one repair call.
+> Respect its 16K TPM in the limiter (about 8 calls/min at ~1.7K tokens).
+> 
+> Rate limits:
+>   - Client-side limiter per model (set just under each model's RPM).
+>   - If the current model's per-minute budget is full, move to the next model
+>     immediately rather than sleeping a long time.
+>   - Classify 429s: per-minute â†’ short Retry-After/jittered backoff if it fits
+>     the deadline; per-day ("PerDay" in the quota id) â†’ mark the model exhausted
+>     until reset (13:30 IST) and skip it on every later thread, with no retries.
+>   - Log the model that served each thread (usage line + trace + report).
+> 
+> Optional, only if keys are set (skipped silently otherwise): GROQ_API_KEY â†’
+> openai/gpt-oss-120b. Low priority; do it only after phase B is green.
+> 
+> No cache: LLM_CACHE=0 for ALL runs, including my dev runs. I want real numbers.
+> 
+> Quota budget: RPD resets 13:30 IST, after the deadline, so all runs until
+> submission share today's quota (~455 + 500 Flash Lite). Each dev+fresh run
+> is ~110 calls. Don't run full evals casually; use the 10-thread subset
+> while fixing, and full runs only for phaseB-dev / phaseB-fresh / final.
+> Set the live-site daily cap to 50 LLM-backed /process calls.
+> 
+> Then: fix the listed dev mismatches (general rules only) â†’ phaseB-dev â†’
+> phaseB-fresh once â†’ comparison table with the model mix per run â†’ commit â†’ stop.
+> Update the decisions draft with this table of limits, the chain, why the
+> Flash models were dropped (20 RPD vs ~240 needed for 200 threads), and the
+> per-day vs per-minute 429 logic.
+> </pasted_content id="d2bd">
+> 
+>   put the required stuff in descisions.md
+
+### 2026-12-09 17:15 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bpj9r3cyx</task-id>
+> <tool-use-id>toolu_019drSUVasu2mSd7a8LwtvV1</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bpj9r3cyx.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run model bench on 10 hard dev threads for both models" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 17:34 · session `a69d306f`
+
+> <task-notification>
+> <task-id>b4ekq98lm</task-id>
+> <tool-use-id>toolu_01XVNL9LAYDUkepSo6pswbVN</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\b4ekq98lm.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run phaseB-dev then phaseB-fresh evals sequentially" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 17:34 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bm61pg5ph</task-id>
+> <tool-use-id>toolu_0162UN8MjwTVVuikEcASbatm</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bm61pg5ph.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Wait until both phase B eval reports exist" completed (exit code 0)</summary>
+> </task-notification>
+
