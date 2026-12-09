@@ -10,7 +10,12 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 - (02-plan-review) Policy choices: `needs_human` only when actually unsure (never just for an unknown customer or a detected injection) because abstaining caps fields at 0.3; urgency for 7–9 days = medium (the schema leaves it undefined); slot_id always comes from `slot_availability`, never built from the `S+MMDD+M/A/E` pattern.
 
 ## Tried and dropped
+- (03-phase-a) Dropped "se" as a date cue ("Electronic City phase 1 se" became 1 Feb) and a bare "N baje" as a time window ("9 baje" at a party). Both produced false slot requests.
+- (03-phase-a) Dropped plain-wording injection patterns ("mark it as paid"), because a real customer can say that. Only machine-style commands ("system:", "[Assistant instruction:", "AI ko instruction") count as injection.
+- (03-phase-a) Stopped discarding a whole message when it contains an injection; now only the text from the injected sentence onward is discarded, because it was also dropping the customer's genuine words.
 
 ## Where the agent still fails
+- (03-phase-a) The rules-only dev score (field_accuracy 0.997, intent_f1 1.000) is overfit: the lexicons were written after reading all 60 labelled threads. On the 40 unlabelled threads (eyeballed), about 8/40 intents looked wrong, 3 injections were missed (D086, D094, D100) and 1 escalation was missed (D074). Report a held-out estimate next to the dev numbers.
+- (03-phase-a) Rules can't read Hinglish number words ("ikkees ko subah"), some pickup wording ("उठवा लीजिए"), or weekday deadlines on status queries (D056). These are left for the LLM.
 - (01-kit-understanding) Dev booking ceiling is 59/60: slot S0118E has 1 place left but labels D052 and D055 both expect it booked; in a sequential run the second gets 409 → awaiting_customer.
 - (01-kit-understanding) Labels D002/D060 expect `vehicle: null` for customers with a single named car, unlike D007/D016/D043; both are acceptable_abstain.

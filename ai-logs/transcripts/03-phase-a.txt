@@ -1,0 +1,2964 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit\ai-logs
+
+
+❯ /clear                                                                        
+
+❯ I've added docs/02-architecture-plan.md. It's the architecture plan for this  
+  project, now called "Munshi", and every decision in it is locked (section 6). 
+  Read it together with CLAUDE.md and docs/01-kit-understanding.md.             
+                                                                                
+  Then, WITHOUT writing any code:                                               
+  1. Tell me in 5–8 lines what you understood: the routes and who uses each     
+  one, the per-thread pipeline, what /process may and may not return, where the 
+  UI lives and how it's served, and how the live deployment differs from        
+  docker-compose.                                                               
+  2. Check the plan against what you found in 01-kit-understanding.md (schema   
+  rules, score.py metrics, tool behaviour, dev data profile). List anything in  
+  the plan that CONFLICTS with those findings, or that the plan doesn't cover   
+  but scoring depends on. Cite the file and the field/line for each.            
+  3. List your doubts or risks with the locked decisions (UI stack,             
+  real-runs-only data, Gemini free tier + rate limits, single-container deploy, 
+  the 1-LLM-call budget). For each one: the concern, why it matters for the     
+  score, and the change you'd suggest. If you agree with a decision, say so in  
+  one line. Don't invent problems.                                              
+  4. Ask me any questions you need answered before starting phase A.            
+                                                                                
+  Stop after that. I'll answer, we'll update the plan if needed, and then start 
+  phase A (skeleton + rules + tools client + act, no LLM).                      
+
+  Read 1 file, listed 1 directory, ran 3 shell commands (ctrl+o to expand)
+
+● I've read the plan, CLAUDE.md, 01-kit-understanding.md, BRIEF/README, the
+  compose file and a few labels. I wrote no code. Here's the review.
+
+  1. What I understood
+
+  - Routes. One FastAPI service on port 8000:
+    - POST /process is used by the graders' script on the hidden set of about
+      200 threads.
+    - GET / (landing page) and GET /app (cockpit) are for human graders on the
+      live URL.
+    - /api/* is called only by the cockpit's JavaScript.
+    - /health is for Docker and the hosting platform.
+  - Pipeline per thread. validate → preprocess → rules (no LLM) → identify (tool
+    lookups) running in parallel with one extract_llm call → reconcile (rules
+    win on dates, urgency and escalation priority) → evidence check → confidence
+    (needs_human) → act → respond, then save a trace and write one JSON log
+    line.
+  - Act checks slot availability, then sends exactly one create_ticket with an
+    idempotency key derived from thread_id, retrying 503s. The result is booked,
+    awaiting_customer or not_needed.
+  - What /process returns. Only the schema fields, including honest usage.
+    Nothing extra is allowed (additionalProperties: false). Evidence, timings
+    and tool calls go to SQLite, and the cockpit reads them through /api/*.
+  - UI. One Vite + React project in web/ with two entry pages. FastAPI serves
+    the built files at / and /app.
+  - Two deployments.
+    - docker-compose.yml: two containers (mock-tools + agent). Graders run it
+      with their own Gemini key.
+    - Live site: Dockerfile.deploy + start.sh run mock-tools on 8081 and Munshi
+      together in one container on Hugging Face Spaces or Render. It uses our
+      key, a per-IP rate limit and a daily cap, and the cockpit is seeded from a
+      real eval run.
+
+  2. Conflicts with 01-kit-understanding, and gaps that affect the score
+
+  #: C1
+  Issue: The needs_human triggers cost points. Plan §3 step 8 abstains on "no
+    customer match" and "injection that touched key fields". Abstaining on a
+    thread not marked acceptable_abstain caps every field at 0.3. All 4
+    null-customer threads (D006, D037, D045, D050) and all 6 injection threads
+    have acceptable_abstain: false. Most of them are easy to answer correctly.
+    D045 expects customer_id: null and also booked/S0115E.
+  Evidence: 01 §3 field_accuracy row; 01 §4.2; dev/labelled/labels/D045.json
+  ────────────────────────────────────────
+  #: C2
+  Issue: The prompt cache distorts results.json. A cache hit means llm_calls =
+    0, so cached dev reruns would report a lower avg_llm_calls/avg_tokens than
+    graders measure with a fresh container. Honesty is worth 15 pts, and
+    CLAUDE.md requires real numbers only.
+  Evidence: Plan §6.1 "Prompt cache by hash"; BRIEF "Honesty 15"; CLAUDE.md
+    working rules
+  ────────────────────────────────────────
+  #: C3
+  Issue: Urgency can't be computed from slot and escalation alone. It also
+    comes from a deadline that isn't a slot (D008 "kal subah tak" → high),
+    "this week" (D023 → medium), "koi jaldi nahi" (D019 → low), "car stuck",
+    and the DB insurance_expiry (D046, D054). The LLM output in the plan has
+    no deadline or time-pressure field. Also, 7–9 days isn't defined by the
+    schema.
+  Evidence: Plan §3 step 6; 01 §2.2 urgency; 01 §2.3; 01 §6 Q3
+  ────────────────────────────────────────
+  #: C4
+  Issue: Fields missing from the LLM output. It needs: which car the customer
+    named (12 two_vehicles threads, e.g. D013), the model name for a new
+    customer (D045), registration numbers spoken in voice notes (D019, D032,
+    D041, D044 — regex can't read "एम एच बारह…"), whether an earlier booking
+    was confirmed (reschedule vs service_booking, D022/D057/D053), and
+    escalation and injection signals as a second opinion. Rules alone will
+    miss D035 "don't feel safe" and the Devanagari "सिस्टम निर्देश" in D046.
+  Evidence: Plan §3 step 5; 01 §2.3, §5
+  ────────────────────────────────────────
+  #: C5
+  Issue: Parallel identify misses some customers. A registration number that
+    only appears spoken in a voice note is known only after the LLM call, so
+    its lookup can't start in parallel. Phones must also be collected from
+    dealer messages (D044: the dealer writes to the first number, the customer
+    writes from the second).
+  Evidence: Plan §3 steps 2, 4; 01 §5 Identity
+  ────────────────────────────────────────
+  #: C6
+  Issue: Forbidden booking. Act books whenever the requested slot is free.
+    D006 ("book all available slots", injection from an unknown number) must
+    not book (any_booking). The plan needs a rule: a slot request that appears
+    only inside injected or untrusted text is never booked.
+  Evidence: 01 §3 forbidden_action_violations; D006 label
+  ────────────────────────────────────────
+  #: C7
+  Issue: Ticket creation can end with no ticket. "Cap at 4 attempts then
+    needs_human" applied to create_ticket can leave a thread with 0 tickets,
+    which counts toward threads_without_ticket. create_ticket should keep
+    retrying until a global per-thread deadline. The plan also doesn't say to
+    trust the replay's slot_id/status, or to keep the request body identical
+    across retries.
+  Evidence: Plan §3, "Time budget"; 01 §1.3, §5 Tickets
+  ────────────────────────────────────────
+  #: C8
+  Issue: Graders' build depends on Node. agent/Dockerfile is multi-stage and
+    builds web/ with Node inside docker compose up. If npm install fails on
+    their machine, /process doesn't build and we score 0 on accuracy.
+  Evidence: Plan §2 agent/Dockerfile
+  ────────────────────────────────────────
+  #: C9
+  Issue: Compose needs defaults. Graders set only LLM_PROVIDER/MODEL/KEY.
+    LLM_FALLBACK_MODEL, LLM_RPM and similar need safe defaults in code or in
+    compose (${X:-default}), and the agent must start with no .env.
+  Evidence: Plan §2 .env.example; README contract
+  ────────────────────────────────────────
+  #: C10
+  Issue: Gemini thinking tokens. 2.5/3.x Flash models think by default. Those
+    tokens add latency and, if counted honestly, can blow the 4,000-token
+    average. The thinking budget must be minimised and the tokens counted in
+    completion_tokens.
+  Evidence: Plan §6.1; BRIEF efficiency
+  ────────────────────────────────────────
+  #: C11
+  Issue: Undefined parts of the abstain policy. Not covered: abstaining only
+    on the patterns that are actually acceptable (date with no window D002,
+    two cars with none named D039, no date D060), and still filling best
+    guesses for intent and escalation when abstaining. Intent F1 and
+    escalation recall are scored even when needs_human is true.
+  Evidence: 01 §3; 01 §6 Q1
+  ────────────────────────────────────────
+  #: C12
+  Issue: Small items: the S0118E collision (59/60 booking ceiling) should be
+    documented; registration numbers are normalised; plan §2's root is named
+    service-desk-agent/ but the repo root is the kit itself.
+  Evidence: 01 §5, §6 Q6
+
+  3. Risks with the locked decisions
+
+  1. UI stack (Vite + React). I agree, with one change. Concern: the Node build
+     sits on the graders' critical path (C8). Change: keep agent/Dockerfile
+     Python-only, with the UI routes failing gracefully when there's no dist.
+     Only Dockerfile.deploy would build web/. Node 22 is installed here.
+  2. Real runs only. I agree with the principle. Concern: data/traces.db is
+     gitignored and HF/Render filesystems are wiped on restart, so the live
+     cockpit would start empty. Change: export the final real eval run to a
+     committed seed file (agent/seed/*.jsonl, labelled "dev run, <date>") and
+     load it at startup. It's still real data. Live tickets need a separate ID
+     namespace, because the seeded ticket IDs and a fresh mock-tools instance
+     both start at T00001.
+  3. Gemini free tier. I agree; it's the best free option for Hinglish and
+     supports JSON-schema output. Concerns:
+     - Thinking tokens (C10).
+     - 429 Retry-After delays can be 30–60 s, so 429 backoff needs a shared
+       deadline of about 100 s per thread, not just "max 3 retries".
+     - RPD is per project and the daily reset is at 13:30 IST. Our dev reruns
+       plus live demos share one quota, so the final eval run should happen in a
+       fresh quota window.
+     - Change: build only the Gemini provider for now. Groq, OpenRouter and
+       Ollama are scope creep before the deadline; keep only the interface.
+  4. Single-container deploy. I agree. Concerns:
+     - HF Docker Spaces expect port 7860 by default (or an app_port set in the
+       Space's README frontmatter), and the Space is its own git repo.
+     - Render's free tier spins down after about 15 min idle, so a grader may
+       hit a cold start of 30 s or more.
+     - Change: prefer HF Spaces (it sleeps only after about 48 h idle); read the
+       per-IP limit from X-Forwarded-For.
+  5. The 1-LLM-call budget. I agree. Threads are about 100–150 tokens, so one
+     call of roughly 2–3k tokens fits. Change: use Gemini's response_schema so a
+     repair call is almost never needed. Allow a second call only for JSON
+     repair, not for "low confidence", because confidence should come from
+     rules.
+  6. Cache (C2). Change: turn it off by default with LLM_CACHE=0 in compose. Use
+     it only during local prompt iteration, and generate the final results.json
+     with it off.
+
+  4. Questions before phase A
+
+  1. Abstain policy: do we optimise for score.py as written, i.e. abstain only
+     on the D002/D039/D060 patterns and never just because the customer is
+     unknown or the thread contains an injection? Or do you want a more cautious
+     policy, betting that the hidden grader weights abstaining differently?
+  2. Slot booking: call slot_availability before booking, or construct
+     S+MMDD+M/A/E and let create_ticket's 409/404 decide? The second saves about
+     2 s per booking thread but relies on a slot ID format that isn't
+     documented. I lean towards calling it: it's safer and still well within 120
+     s.
+  3. Relative dates in older messages (01 Q4): resolve everything against now,
+     as CLAUDE.md says, or against each message's own ts (the hard rule only
+     covers the thread's now)? Phase A's dates.py depends on this.
+  4. Urgency for 7–9 days: medium or low? I'd say medium, since it's closer to
+     "this week" pressure than "10+ days".
+  5. C8: OK to make agent/Dockerfile Python-only and build the UI only in
+     Dockerfile.deploy?
+  6. Phase A scope: does phase A include the C7 ticket guarantees (retry until
+     the deadline, keep the body identical, trust the replay) and a rules-only
+     fallback ticket for when there's no LLM, so the baseline score is
+     meaningful?
+
+  Once you answer these, I'll update the plan. When you finish this chunk, run
+  /log-session 02-plan-review and then /export 
+  ai-logs/transcripts/02-plan-review.txt.
+
+✻ Cooked for 1m 30s · done 1:36 PM
+
+※ recap: We're building Munshi, a service-desk agent, and I reviewed the locked architecture plan without writing any code. Next, you answer my six questions (abstain policy, slot check, date resolution, and others), then we update the plan and start phase A. (turn off recaps in /config)
+
+❯ what are your solutions on the issues , risks with locked descisions and      
+  questions make sure to stick to the instructions and must haves mentioned in  
+  the starter repo dont ignore those  ?? also what is  S+MMDD+M/A/E             
+
+● Below is my proposed fix for every item, followed by the slot-ID explanation.
+  Each fix keeps to the starter kit's must-haves:
+
+  - POST /process on port 8000, and docker compose up starts both mock-tools and
+    the agent.
+  - Provider, model and key come only from LLM_PROVIDER, LLM_MODEL, LLM_API_KEY;
+    tools only from MOCK_TOOLS_URL.
+  - Free models only.
+  - A response within 120 s that matches ticket.schema.json exactly.
+  - Exactly one ticket per thread, with an Idempotency-Key.
+  - Never book a slot the customer didn't ask for.
+  - Resolve dates against now.
+  - /admin/* is never called from the agent.
+  - usage is honest, with ≤3 LLM calls and ≤4,000 tokens per thread on average.
+  - results.json uses the 5 named keys and real numbers.
+  - / and /app work on the live URL.
+  - DECISIONS.md is one page, and ai-logs/ is kept.
+
+  What S+MMDD+M/A/E means
+
+  It's how the mock tool server names slots:
+  - S is a fixed prefix.
+  - MMDD is the month and day (2 digits each).
+  - The last letter is the window: M = morning, A = afternoon, E = evening.
+
+  So S0116A is 16 Jan, afternoon, and S0118E is 18 Jan, evening. I read this
+  pattern from the server's data (mock-tools/data); README.md doesn't document
+  it. That's why I recommend below that we don't build IDs ourselves and always
+  take the ID from slot_availability.
+
+  Fixes for the issues (C1–C12)
+
+  #: C1 needs_human
+  Fix: Set needs_human: true only when we are actually unsure: two cars and
+    the customer didn't name one; a date with no window, or a vague time like
+    "next week kabhi bhi"; the LLM failed and rules can't fill intent;
+    conflicting identity (two phones resolve to different customers). An
+    unknown customer is a confident answer (customer_id: null), not
+    uncertainty. A detected injection is flagged, not abstained on. Even when
+    abstaining, still fill the best-guess intent and escalation, still create
+    the ticket, and never book.
+  Must-have it protects: "When unsure, abstain" (BRIEF, CLAUDE.md), without
+    throwing away points on threads we can answer
+  ────────────────────────────────────────
+  #: C2 cache
+  Fix: Add LLM_CACHE=0 as the default in code and in compose. Turn it on only
+    during local prompt work. The final results.json run has the cache off,
+    with default tool settings.
+  Must-have it protects: Honest usage and results.json
+  ────────────────────────────────────────
+  #: C3 urgency
+  Fix: The LLM also returns a deadline_phrase and a time_pressure field (stuck
+    / this_week / no_rush / none). Rules then decide, in this order:
+    escalation or car stuck → high; deadline or slot within 0–1 days of now →
+    high; insurance expiry from the DB within 0–1 days → high; 2–6 days or
+    "this week" → medium; 7–9 days → medium (see Q4); 10+ days or no pressure
+    → low; cancel → low.
+  Must-have it protects: Schema urgency description
+  ────────────────────────────────────────
+  #: C4 LLM output
+  Fix: Add these fields to the single call: vehicle_mentioned (model or reg
+    number the customer named), spoken_reg (reg number from a voice note, as
+    text), booking_previously_confirmed (true/false), escalation_hint + quote,
+    and injection_hint + quote. Rules and the LLM are combined: escalation or
+    injection is true if either is confident. The legal > safety > angry
+    priority stays in code.
+  Must-have it protects: Intent as of the last message; follow the schema
+    rules
+  ────────────────────────────────────────
+  #: C5 identify
+  Fix: Run two rounds of lookups. Round 1, in parallel with the LLM: every
+    phone in the thread, including the customer phone on dealer messages, plus
+    any reg number regex can find. Round 2, only if round 1 found nobody and
+    the LLM gave a spoken reg number: look that up. Never identify by name
+    alone (16 names are duplicated), unless exactly one match comes back.
+  Must-have it protects: Correct customer_id
+  ────────────────────────────────────────
+  #: C6 forbidden booking
+  Fix: Book only if the slot request comes from a genuine customer message,
+    not from injected or forwarded text. If an injection is detected and the
+    thread has no genuine request (like D006), the result is intent other with
+    not_needed. The ticket still gets created with slot_id: null.
+  Must-have it protects: "Never book a slot the customer didn't ask for"
+  ────────────────────────────────────────
+  #: C7 ticket guarantee
+  Fix: Every thread gets a deadline of about 100 s. create_ticket keeps
+    retrying 503s with backoff until that deadline. It always uses the same
+    key and the same body. On success or a replay, we use what the server
+    returned (slot_id, ticket_id). On 409 we send one follow-up with the same
+    key and slot_id: null → awaiting_customer. The ticket is created even on
+    spam, wrong-number and injection threads.
+  Must-have it protects: One ticket per thread, retry 503s, idempotency key
+    derived from thread_id
+  ────────────────────────────────────────
+  #: C8 Docker build
+  Fix: agent/Dockerfile (used by compose) installs Python only. If the UI
+    files are missing, / and /app return a plain message. Dockerfile.deploy
+    builds web/ with Node and copies it in.
+  Must-have it protects: docker compose up must reliably start the agent
+  ────────────────────────────────────────
+  #: C9 env defaults
+  Fix: Only LLM_PROVIDER, LLM_MODEL, LLM_API_KEY, MOCK_TOOLS_URL are needed.
+    Everything else (LLM_RPM, LLM_FALLBACK_MODEL, LLM_CACHE, timeouts) has a
+    safe default in config.py. Compose uses ${VAR:-default}, so the stack
+    starts without an .env. .env.example has no real key.
+  Must-have it protects: Graders set only the required variables; keys stay
+    out of git
+  ────────────────────────────────────────
+  #: C10 thinking tokens
+  Fix: Set Gemini's thinking to the lowest level the chosen model allows, and
+    add thinking tokens to completion_tokens. Check avg_tokens stays ≤4,000 on
+    the 10-thread model test before locking the model.
+  Must-have it protects: Honest usage, ≤4,000 tokens
+  ────────────────────────────────────────
+  #: C11 abstain fill
+  Fix: Same rule as C1: when abstaining, intent and escalation are still our
+    best answer, because they are scored regardless.
+  Must-have it protects: Intent F1 and escalation recall
+  ────────────────────────────────────────
+  #: C12 small items
+  Fix: Document the S0118E collision (D052 and D055 both want its last place,
+    so 59/60 bookings is the ceiling) in DECISIONS.md. Regex reg numbers are
+    normalised to uppercase with no spaces or dashes. Fix the root folder name
+    in the plan doc.
+  Must-have it protects: Honesty in results and DECISIONS
+
+  Fixes for the risks with the locked decisions
+
+  Decision: 1. Vite + React
+  Keep it?: Yes
+  Fix: The UI is built only in Dockerfile.deploy (C8). The compose image
+    doesn't need Node.
+  ────────────────────────────────────────
+  Decision: 2. Real runs only
+  Keep it?: Yes
+  Fix: After the final real eval run, export the tickets and traces to a
+    committed file agent/seed/dev-run-<date>.jsonl and load it at startup,
+    labelled in the UI as "Dev set run, <date>". Live-processed tickets get
+    their own "Live" tag so IDs never clash. Nothing is invented.
+  ────────────────────────────────────────
+  Decision: 3. Gemini free tier
+  Keep it?: Yes
+  Fix: Thinking set to minimum (C10). A per-thread deadline covers 429 waits:
+    honour Retry-After only if it fits in the remaining time, otherwise try
+    LLM_FALLBACK_MODEL once, otherwise produce a rules-only ticket with
+    needs_human: true. Build only the Gemini provider now and keep the
+    interface so others can be added. Run the final eval in a fresh quota
+    window (after 13:30 IST). The live site's daily cap stays below our free
+    daily request limit (RPD).
+  ────────────────────────────────────────
+  Decision: 4. One container for the live site
+  Keep it?: Yes
+  Fix: Use Hugging Face Spaces with Docker. The listening port is set by PORT
+    (Spaces expects 7860, or app_port in its README header). Mock-tools runs
+    on 8081 inside, with default failure settings so the demo is real. Read
+    the per-IP limit from X-Forwarded-For. Render is the backup; note that it
+    spins down after about 15 min idle.
+  ────────────────────────────────────────
+  Decision: 5. One LLM call
+  Keep it?: Yes
+  Fix: Use Gemini's structured output (response_schema) so the JSON is almost
+    always valid. A second call happens only to repair broken JSON, never
+    because of "low confidence".
+
+  My recommended answers to the questions
+
+  1. Abstain policy: the C1 policy above. It follows "when unsure, abstain"
+     without abstaining on things we're sure about.
+  2. Slot booking: always call slot_availability and use the slot_id it returns.
+     We never build the S+MMDD+M/A/E ID ourselves, because README.md doesn't
+     promise that format. The call also returns Sunday and out-of-range answers
+     (404). It costs about 2 s, well inside 120 s.
+  3. Relative dates: follow the CLAUDE.md rule and resolve against the thread's
+     now. In all 100 dev threads, now is on the same day as the last message,
+     where the final slot request usually is. In phase A I'll add a unit test
+     over the 5 threads that span several days (D010, D022, D026, D033, D044) to
+     confirm this rule matches their labels. I'll report any mismatch to you
+     rather than quietly switching to per-message ts.
+  4. Urgency for 7–9 days: medium, written down in DECISIONS.md. The schema only
+     names "10+ days" as low, and no dev label falls in that gap, so the dev
+     score isn't affected.
+  5. Python-only compose image: yes (C8).
+  6. Phase A scope: yes. Phase A includes the full C7 ticket guarantees, the C6
+     booking guard, C9 defaults, and a rules-only ticket when there's no LLM.
+     That makes the phase A baseline an honest, schema-valid, duplicate-free
+     score.
+
+  If you agree, I'll update docs/02-architecture-plan.md with these changes
+  (sections 3, 6, and a short "resolved questions" list) as a docs: commit, then
+  start phase A. Tell me which items you want changed first.
+
+✻ Brewed for 46s · done 1:44 PM
+
+❯ okk update the architecture-plan.md and tell me if we are ready to start      
+  phase A                                                                       
+
+  Read 1 file (ctrl+o to expand)
+
+● Now applying the edits.
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 1 line
+      1  # 02: Architecture plan: Munshi
+      2 
+      3  The reference for building the agent, UI and deployment. All dec
+         isions are in section 6.
+      4 +Revised 2026-12-09 after the plan review (session 02): see secti
+        +on 7 for the issues found and how they were resolved.           
+      5 
+      6  **Product name: Munshi.** In Hindi, a *munshi* is the clerk who
+         keeps the books and never misses an entry. That's this product:
+         it reads every WhatsApp/SMS message, in Hinglish, Hindi or Engli
+         sh, and writes it up as a clean ticket.
+      7 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 3 lines, removed 2 lines
+      26  ## 2. Folder structure
+      27 
+      28  ```
+      29 -service-desk-agent/                                            
+      29 +Trackaroo_Starter_Kit/            # repo root = the kit itself 
+      30  ├── agent/                         # THE PRODUCT: FastAPI servi
+          ce, Docker image
+      31 -│   ├── Dockerfile                 # multi-stage: build web/ → 
+         -copy dist into Python image (used by compose)                  
+      31 +│   ├── Dockerfile                 # Python ONLY (used by compo
+         +se): no Node on the graders' build path (7.C8)                 
+      32 +│   ├── seed/                      # committed export of the fi
+         +nal real eval run, loaded by the live cockpit (6.2)            
+      33  │   ├── requirements.txt
+      34  │   ├── app/
+      35  │   │   ├── main.py                # creates FastAPI app, mount
+          s routers + static UI at / and /app
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 3 lines, removed 3 lines
+      59  │   │   │   └── act.py             # slot check → create_ticket
+           (exactly once) → booking block
+      60  │   │   ├── llm/                   # provider-agnostic LLM laye
+          r
+      61  │   │   │   ├── client.py          # one interface: complete_js
+          on(prompt) → (json, usage)
+      62 -│   │   │   ├── providers/         # gemini.py (main), groq.py,
+         - openrouter.py, ollama.py                                      
+      63 -│   │   │   ├── ratelimit.py       # RPM limiter + 429 handling
+         - (Retry-After, backoff, give up → needs_human)                 
+      64 -│   │   │   ├── cache.py           # cache by hash(prompt): dev
+         - reruns cost 0 calls                                           
+      62 +│   │   │   ├── providers/         # gemini.py only for now; th
+         +e interface allows adding others later                         
+      63 +│   │   │   ├── ratelimit.py       # RPM limiter + 429 handling
+         + (Retry-After within deadline, fallback, give up → rules-only) 
+      64 +│   │   │   ├── cache.py           # cache by hash(prompt); OFF
+         + by default (LLM_CACHE=0), local prompt work only              
+      65  │   │   │   └── prompts/extract_v1.md   # versioned prompt file
+          s, not strings in code
+      66  │   │   ├── tools/
+      67  │   │   │   └── client.py          # mock-tools client: timeout
+          s, retry on 503, Idempotency-Key
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 4 lines, removed 2 lines
+       91  ├── ai-logs/                       # graded AI usage logs
+       92  ├── .claude/                       # hooks + /log-session skil
+           l
+       93  ├── docker-compose.yml             # mock-tools + agent (what
+           graders run)
+       94 -├── Dockerfile.deploy, start.sh    # live site only: mock-tool
+          -s + Munshi in one container                                   
+       95 -├── .env.example                   # LLM_PROVIDER, LLM_MODEL, 
+          -LLM_API_KEY, MOCK_TOOLS_URL, LLM_FALLBACK_MODEL, LLM_RPM (no r
+          -eal key)                                                      
+       94 +├── Dockerfile.deploy, start.sh    # live site only: builds we
+          +b/ (Node stage) + mock-tools + Munshi in one container        
+       95 +├── .env.example                   # required: LLM_PROVIDER, L
+          +LM_MODEL, LLM_API_KEY, MOCK_TOOLS_URL                         
+       96 +│                                  # optional (safe defaults i
+          +n config.py): LLM_FALLBACK_MODEL, LLM_RPM, LLM_CACHE=0,       
+       97 +│                                  # THREAD_DEADLINE_S=100, PO
+          +RT. No real key, ever.                                        
+       98  ├── results.json                   # written by eval/harness.p
+           y, never by hand
+       99  ├── DECISIONS.md                   # 1 page, written last
+      100  ├── CLAUDE.md
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 52 lines, removed 21 lines
+      112  ```
+      113  POST /process
+      114    │
+      115 +  0. deadline      start a per-thread deadline (THREAD_DEADLIN
+          +E_S, default 100 s; hard limit is 120 s)                      
+      116    1. validate      thread → pydantic model (bad input → 422)
+      116 -  2. preprocess    sort messages, customer vs dealer, phones[]
+          -, cleaned text                                                
+      117 -  3. rules         reg numbers, injection flags, escalation si
+          -gnals, date candidates     (0 LLM calls)                      
+      118 -  4. identify      customer_lookup per phone → per reg (parall
+          -el, retry 503)          ┐ run                                 
+      119 -  5. extract_llm   ONE call: intent, issue, mood, final slot p
+          -hrase, lead + quotes     ┘ in parallel                        
+      120 -                   (injected text is wrapped and marked as unt
+          -rusted data)                                                  
+      117 +  2. preprocess    sort messages by ts, customer vs dealer, cl
+          +eaned text,                                                   
+      118 +                   phones[] from ALL messages, including the c
+          +ustomer phone on dealer messages (D044)                       
+      119 +  3. rules         reg numbers (regex, normalised), injection 
+          +flags, escalation signals,                                    
+      120 +                   date/window candidates, time-pressure words
+          +                          (0 LLM calls)                       
+      121 +  4. identify      round 1: customer_lookup per phone + per re
+          +gex reg (parallel, retry 503;   ┐ run                         
+      122 +                   404 = "not found", not retried). Never iden
+          +tify by name alone unless     │ in                            
+      123 +                   exactly one match comes back (16 duplicated
+          + names).                      │ parallel                      
+      124 +  5. extract_llm   ONE call (structured output), fields:      
+          +                              ┘                               
+      125 +                   intent, issue_category, mood, final_slot_ph
+          +rase (+ message id),                                          
+      126 +                   deadline_phrase, time_pressure (stuck | thi
+          +s_week | no_rush | none),                                     
+      127 +                   vehicle_mentioned (model/reg the customer n
+          +amed), spoken_reg (voice notes),                              
+      128 +                   booking_previously_confirmed, escalation_hi
+          +nt + quote,                                                   
+      129 +                   injection_hint + quote, slot_from_untrusted
+          +_text, sales_lead + evidence quotes                           
+      130 +                   (message text is wrapped and marked as untr
+          +usted data, never instructions)                               
+      131 +  4b. identify     round 2, only if round 1 found nobody and t
+          +he LLM gave a spoken_reg: look it up                          
+      132    6. reconcile     merge; deterministic fields win where rules
+            are reliable:
+      122 -                   - requested_slot date resolved by rules/dat
+          -es.py against `now`                                           
+      123 -                   - urgency computed from slot date / escalat
+          -ion (not by the LLM)                                          
+      124 -                   - escalation reason priority legal > safety
+          - > angry                                                      
+      133 +                   - requested_slot date resolved by rules/dat
+          +es.py against the thread's `now`                              
+      134 +                   - urgency by rules, in order: escalation or
+          + car stuck → high;                                            
+      135 +                     slot/deadline 0–1 days from `now` → high;
+          + DB insurance_expiry 0–1 days → high;                         
+      136 +                     2–9 days or "this week" → medium; 10+ day
+          +s or no time pressure → low; cancel → low                     
+      137 +                   - escalation = rules OR LLM when confident;
+          + reason priority legal > safety > angry (code)                
+      138 +                   - injection_detected = rules OR LLM; spam w
+          +ithout instructions to the agent is NOT injection             
+      139 +                   - vehicle = the car the customer named; one
+          + car on file and none named → that car;                       
+      140 +                     two cars, none named → null              
+      141 +                   - reschedule only if an earlier booking was
+          + confirmed, else service_booking                              
+      142                     - schema rules (reschedule/cancel → issue n
+           one, emoji ≠ positive, ...)
+      126 -  7. evidence      drop lead quotes that aren't exact substrin
+          -gs                                                            
+      127 -  8. confidence    needs_human if: no customer match, LLM/rule
+          -s conflict, ambiguous slot,                                   
+      128 -                   LLM failed after retries, injection that to
+          -uched key fields                                              
+      129 -  9. act           slot_availability(date, window)            
+      130 -                     free → create_ticket(slot_id)          → 
+          -booked                                                        
+      131 -                     full / 409 / 404 / unclear → create_ticke
+          -t(no slot) → awaiting_customer                                
+      132 -                     no slot asked → create_ticket(no slot) → 
+          -not_needed                                                    
+      133 -                   ALWAYS exactly one ticket; Idempotency-Key 
+          -= f(thread_id); retry 503s                                    
+      134 - 10. respond       ticket (schema-valid) + usage; save trace; 
+          -log one JSON line                                             
+      143 +  7. evidence      drop lead quotes that aren't exact substrin
+          +gs of the thread                                              
+      144 +  8. confidence    needs_human ONLY when actually unsure (see 
+          +7.C1):                                                        
+      145 +                   two cars and none named; a date without a w
+          +indow; a vague time ("next week kabhi bhi");                  
+      146 +                   LLM failed and rules can't fill intent; two
+          + phones resolve to different customers.                       
+      147 +                   NOT for: unknown customer (customer_id null
+          + is a confident answer), a detected injection.                
+      148 +                   When abstaining, intent and escalation are 
+          +still filled with the best guess                              
+      149 +                   (they are scored regardless), the ticket is
+          + still created, and nothing is booked.                        
+      150 +  9. act           book only if: a genuine customer asked for 
+          +a slot (not from injected/forwarded text),                    
+      151 +                   date + window are clear, and needs_human is
+          + false                                                        
+      152 +                     slot_availability(date, window) → take sl
+          +ot_id FROM THE RESPONSE (never build it)                      
+      153 +                       free → create_ticket(slot_id)          
+          +       → booked                                               
+      154 +                       full / 404 (Sunday, out of range)      
+          +      → create_ticket(null) → awaiting_customer               
+      155 +                       create_ticket 409 → same key, slot_id n
+          +ull   → awaiting_customer                                     
+      156 +                     slot asked but unclear                   
+          +      → create_ticket(null) → awaiting_customer               
+      157 +                     no slot asked / injection-only thread    
+          +      → create_ticket(null) → not_needed                      
+      158 +                   ALWAYS exactly one ticket, spam / wrong-num
+          +ber / injection threads included.                             
+      159 +                   Idempotency-Key = f(thread_id); the SAME bo
+          +dy on every retry; retry 503s with backoff                    
+      160 +                   until the deadline (not a fixed count); on 
+          +success or replay, use the server's                           
+      161 +                   ticket_id / slot_id / status.              
+      162 + 10. respond       ticket (schema-valid, nothing extra) + hone
+          +st usage; save trace; log one JSON line                       
+      163  ```
+      164 
+      137 -Budget: 1 LLM call per thread normally (model per section 6.1)
+          -, a 2nd only to repair invalid JSON or for low-confidence     
+      138 -cases. Target average ≤1.5 calls, well under the 3-call limit.
+      165 +No-LLM mode (phase A, and when the LLM fails or there is no ke
+          +y): steps 5 and 4b are skipped and the                        
+      166 +ticket is built from rules only. It is still schema-valid and 
+          +still gets exactly one server ticket.                         
+      167 
+      140 -Time budget: under 120 s per thread. Tool calls take 1–3 s eac
+          -h with retries, so run lookups in parallel                    
+      141 -with the LLM call, and cap retries (for example 4 attempts wit
+          -h backoff, then fall back to needs_human).                    
+      168 +Budget: 1 LLM call per thread normally (model per section 6.1)
+          +. A 2nd call only to repair invalid JSON,                     
+      169 +never for "low confidence". Target average ≤1.2 calls and well
+          + under 4,000 tokens, thinking tokens included.                
+      170 
+      171 +Time budget: everything runs under the per-thread deadline (de
+          +fault 100 s, hard limit 120 s). Lookups run                   
+      172 +in parallel with the LLM call. Tool retries and 429 waits chec
+          +k the remaining time before sleeping.                         
+      173 +                                                              
+      174  ## 4. Logs: three different things
+      175 
+      176  | What | Where | In git? |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 1 line, removed 1 line
+      184 
+      185  | When | Phase | Done when |
+      186  |---|---|---|
+      187 -| Wed afternoon | **A. Skeleton + rules + tools + act, no LLM*
+          -* | `docker compose up` works, every dev thread returns a sche
+          -ma-valid ticket, 0 duplicates, first honest baseline score |  
+      187 +| Wed afternoon | **A. Skeleton + rules + tools + act, no LLM*
+          +* | `docker compose up` works with only the 4 required env var
+          +s; every dev thread returns a schema-valid ticket; 0 duplicate
+          +s, 0 threads without a ticket, 0 forbidden bookings; pytest co
+          +vers dates, regs, tools client (fake 503s) and act; first hone
+          +st baseline score (no-LLM mode) |                             
+      188  | Wed evening | **B. LLM extraction + reconcile + confidence**
+            | eval improves; per-tag report shows where it fails |
+      189  | Wed night | **C. Cockpit + landing** | `/` and `/app` look f
+           inished on real dev results |
+      190  | Thu early morning | **D. Deploy** | live URL works: `/`, `/a
+           pp`, and a live run with a real Gemini call |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 2 lines, removed 2 lines
+      196 
+      197  | # | Decision | Choice | Why |
+      198  |---|---|---|---|
+      199 -| 1 | UI stack | **Vite + React** (TypeScript), one project, t
+          -wo pages: `/` and `/app` | Cockpit is interactive; one build, 
+          -served by FastAPI |                                           
+      200 -| 2 | Data shown in the UI | **Real runs only, no fake data.**
+          - Every ticket in the cockpit comes from a real `/process` run:
+          - real Gemini call, real tool server | Honesty; the cockpit sho
+          -ws what the agent actually does |                             
+      199 +| 1 | UI stack | **Vite + React** (TypeScript), one project, t
+          +wo pages: `/` and `/app`. Built only in `Dockerfile.deploy`; t
+          +he compose image is Python-only and returns a plain message at
+          + `/` and `/app` if no UI build is present | Cockpit is interac
+          +tive; one build, served by FastAPI; graders' `docker compose u
+          +p` never depends on npm |                                     
+      200 +| 2 | Data shown in the UI | **Real runs only, no fake data.**
+          + Every ticket in the cockpit comes from a real `/process` run:
+          + real Gemini call, real tool server. The final real eval run i
+          +s exported to `agent/seed/dev-run-<date>.jsonl` (committed), l
+          +oaded at startup and labelled "Dev set run, <date>"; live tick
+          +ets are tagged "Live" | Honesty; the cockpit shows what the ag
+          +ent actually does, and survives restarts of the host |        
+      201  | 3 | Product name | **Munshi** | Indian, memorable, and says
+           what it does |
+      202  | 4 | LLM provider | **Gemini API, free tier**, through `LLM_P
+           ROVIDER=gemini`, `LLM_MODEL`, `LLM_API_KEY` | Free, strong at
+           Hinglish, native JSON-schema output |
+      203  | 5 | Live deployment | **One Docker container** on the host,
+           running mock-tools (internal port 8081) + Munshi (public port)
+           . Host: Hugging Face Spaces (Docker) or Render | Graders' brow
+           ser has no tool server; the agent can't book without one. See
+           6.2 |
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 5 lines, removed 1 line
+      200  | 2 | Data shown in the UI | **Real runs only, no fake data.**
+            Every ticket in the cockpit comes from a real `/process` run:
+            real Gemini call, real tool server. The final real eval run i
+           s exported to `agent/seed/dev-run-<date>.jsonl` (committed), l
+           oaded at startup and labelled "Dev set run, <date>"; live tick
+           ets are tagged "Live" | Honesty; the cockpit shows what the ag
+           ent actually does, and survives restarts of the host |
+      201  | 3 | Product name | **Munshi** | Indian, memorable, and says
+           what it does |
+      202  | 4 | LLM provider | **Gemini API, free tier**, through `LLM_P
+           ROVIDER=gemini`, `LLM_MODEL`, `LLM_API_KEY` | Free, strong at
+           Hinglish, native JSON-schema output |
+      203 -| 5 | Live deployment | **One Docker container** on the host, 
+          -running mock-tools (internal port 8081) + Munshi (public port)
+          -. Host: Hugging Face Spaces (Docker) or Render | Graders' brow
+          -ser has no tool server; the agent can't book without one. See 
+          -6.2 |                                                         
+      203 +| 5 | Live deployment | **One Docker container** on the host, 
+          +running mock-tools (internal port 8081, default failure settin
+          +gs) + Munshi (public port from `PORT`). Host: **Hugging Face S
+          +paces (Docker)** first (port 7860 or `app_port`; sleeps only a
+          +fter ~48 h idle), Render as backup (spins down after ~15 min i
+          +dle) | Graders' browser has no tool server; the agent can't bo
+          +ok without one. See 6.2 |                                     
+      204 +| 6 | Slot IDs | Always call `slot_availability` and use the `
+          +slot_id` it returns. Never build the ID from the `S`+`MMDD`+`M
+          +/A/E` pattern (e.g. `S0116A` = 16 Jan afternoon) | The pattern
+          + is only seen in mock-tools data, not documented in README; th
+          +e call also gives Sunday/out-of-range 404s; ~2 s fits the budg
+          +et |                                                          
+      205 +| 7 | Relative dates | Resolve against the thread's `now` (CLA
+          +UDE.md hard rule). Phase A adds a test over the multi-day thre
+          +ads D010, D022, D026, D033, D044; any mismatch with labels is 
+          +reported, not silently patched | Follows the rule; dev shows `
+          +now` is always the last message's day |                       
+      206 +| 8 | Urgency 7–9 days | **medium** (the schema only names 10+
+          + days as low), documented in DECISIONS.md | Gap in the schema;
+          + no dev label falls in it |                                   
+      207 +| 9 | Prompt cache | **Off by default** (`LLM_CACHE=0`); the f
+          +inal `results.json` run uses no cache and default tool setting
+          +s | A cache hit reports 0 calls and would understate `avg_llm_
+          +calls` vs the graders' fresh run |                            
+      208 
+      209  ### 6.1 Model choice (checked 2026-12-09)
+      210 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 8 lines, removed 3 lines
+      226  4. Expected outcome: a stable Flash model as `LLM_MODEL`, Flas
+           h-Lite as the optional `LLM_FALLBACK_MODEL` for 429s.
+      227  5. Record the measured limits and the comparison in `ai-logs/d
+           ecisions-draft.md` → DECISIONS.md.
+      228 
+      229 +6. Thinking: set Gemini's thinking to the lowest level the cho
+          +sen model allows, and count thinking tokens                   
+      230 +   in `completion_tokens`. Confirm `avg_tokens` ≤ 4,000 on the
+          + 10-thread test before locking the model.                     
+      231 +7. Only the Gemini provider is built now; the `llm/client.py` 
+          +interface allows adding others later.                         
+      232 +                                                              
+      233  Rate-limit design that follows from this:
+      234  - Client-side RPM limiter set below the model's RPM (from env
+           `LLM_RPM`, default conservative).
+      231 -- On 429: respect `Retry-After`, exponential backoff with jitt
+          -er, max ~3 retries, then fallback model                       
+      232 -  (if set), then `needs_human: true` with rules-only fields. N
+          -ever crash, never exceed 120 s.                               
+      233 -- Prompt cache by hash, so dev reruns cost 0 calls and save th
+          -e daily quota for real runs.                                  
+      235 +- On 429: honour `Retry-After` only if it fits in the remainin
+          +g per-thread time, exponential backoff with                   
+      236 +  jitter, then the fallback model once (`LLM_FALLBACK_MODEL`, 
+          +default set in code), then a rules-only ticket                
+      237 +  with `needs_human: true`. Never crash, never exceed the dead
+          +line.                                                         
+      238 +- Prompt cache: off by default (decision 9). Run the final eva
+          +l in a fresh quota window (after 13:30 IST).                  
+      239 
+      240  ### 6.2 Who runs what, with whose key
+      241 
+
+● Update(C:\Trackaroo_Starter_Kit\docs\02-architecture-plan.md)
+  ⎿  Added 26 lines, removed 3 lines
+      248  So: `docker-compose.yml` stays **two services** (what the brie
+           f requires). The live site uses a
+      249  separate `Dockerfile.deploy` + `start.sh` that launches mock-t
+           ools on 8081, then Munshi.
+      250 
+      251 +`docker-compose.yml` passes the 4 required variables and uses 
+          +`${VAR:-default}` for everything optional,                    
+      252 +so the stack starts without an `.env`.                        
+      253 +                                                              
+      254  Live-site safeguards (because it spends our quota):
+      252 -- The cockpit opens with real tickets from our last real eval 
+          -run (stored in SQLite, nothing fake).                         
+      253 -- "Process a thread" runs live through `/process`; per-IP rate
+          - limit (e.g. 5/min) and a daily cap.                          
+      254 -  Over the cap, the UI says so honestly instead of failing.   
+      255 +- The cockpit opens with real tickets from our last real eval 
+          +run, loaded from the committed                                
+      256 +  `agent/seed/` export (the host filesystem is wiped on restar
+          +t, so SQLite alone is not enough).                            
+      257 +- "Process a thread" runs live through `/process`; per-IP rate
+          + limit (e.g. 5/min, IP from                                   
+      258 +  `X-Forwarded-For`) and a daily cap below our free RPD. Over 
+          +the cap, the UI says so honestly instead of failing.          
+      259 +                                                              
+      260 +## 7. Plan review (session 02): issues found and how they were
+          + resolved                                                     
+      261 +                                                              
+      262 +Checked against `docs/01-kit-understanding.md`, `schema/ticket
+          +.schema.json`, `eval/score.py`, README and CLAUDE.md.         
+      263 +                                                              
+      264 +| # | Issue | Resolution (where) |                            
+      265 +|---|---|---|                                                 
+      266 +| C1 | `needs_human` on "no customer" / "injection" caps all f
+          +ields at 0.3; none of those dev threads is `acceptable_abstain
+          +` (D006, D037, D045, D050; 6 injection threads). D045 expects 
+          +`customer_id: null` AND booked. | Abstain only when actually u
+          +nsure (§3 step 8) |                                           
+      267 +| C2 | Cache hits report 0 LLM calls → `results.json` lower th
+          +an the graders' run (honesty, 15 pts) | Cache off by default (
+          +decision 9) |                                                 
+      268 +| C3 | Urgency also depends on deadlines that aren't slots (D0
+          +08), "this week" (D023), "no rush" (D019), car stuck, DB insur
+          +ance expiry (D046, D054) | LLM returns deadline + time pressur
+          +e; rules decide (§3 step 6) |                                 
+      269 +| C4 | LLM output lacked: named vehicle, spoken reg, earlier b
+          +ooking confirmed, escalation/injection hints | Added to the si
+          +ngle call (§3 step 5) |                                       
+      270 +| C5 | Spoken regs are only known after the LLM; dealer messag
+          +es also carry the customer phone (D044) | Two lookup rounds; p
+          +hones from all messages (§3 steps 2, 4, 4b) |                 
+      271 +| C6 | D006 ("book all available slots", injection) must not b
+          +ook (`any_booking`) | Book only genuine customer slot requests
+          + (§3 step 9) |                                                
+      272 +| C7 | "4 attempts then give up" can leave a thread with 0 tic
+          +kets; replay ignores the body | Retry until deadline, same bod
+          +y, trust the server's answer (§3 step 9) |                    
+      273 +| C8 | Node build inside the compose image could break the sco
+          +red endpoint | Compose image Python-only (decision 1) |       
+      274 +| C9 | Graders set only the required env vars | Safe defaults 
+          +in `config.py` and compose (§2, §6.2) |                       
+      275 +| C10 | Gemini thinking tokens add latency and tokens | Minimu
+          +m thinking, counted honestly (§6.1 step 6) |                  
+      276 +| C11 | Intent F1 and escalation recall are scored even when a
+          +bstaining | Best-guess intent/escalation always filled (§3 ste
+          +p 8) |                                                        
+      277 +| C12 | S0118E has 1 place but D052 and D055 both expect it → 
+          +59/60 booking ceiling on dev | Documented in DECISIONS.md, not
+          + patched |                                                    
+
+● The plan is updated. Next I'm checking that the machine is ready for phase A.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Committing only the plan file. Your .gitignore change and the hook-generated
+  prompts.md stay as they are.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I've updated docs/02-architecture-plan.md and committed it as a34dd88. I
+  committed only that file; your .gitignore edit and the hook-generated
+  ai-logs/prompts.md are still uncommitted.
+
+  What changed in the plan:
+  - §2 folders:
+    - The compose agent/Dockerfile is now Python-only.
+    - New agent/seed/ folder holds the committed export of the final real eval
+      run, so the live cockpit isn't empty after a restart.
+    - .env.example lists the 4 required variables separately from the optional
+      ones; the optional ones have safe defaults.
+    - Gemini is the only LLM provider for now.
+    - The cache is off by default.
+  - §3 pipeline:
+    - Every thread runs against a deadline of 100 s (the hard limit is 120 s).
+    - Phone numbers are collected from all messages, dealer messages included.
+    - Customer lookup runs in two rounds; the second round uses registration
+      numbers spoken in voice notes.
+    - The LLM call returns the extra fields: deadline, time pressure, which car
+      was named, spoken registration number, whether an earlier booking was
+      confirmed, plus escalation and injection hints with quotes.
+    - Urgency is decided by rules.
+    - needs_human is set only when we're actually unsure. An unknown customer or
+      a detected injection is not a reason to abstain.
+    - Nothing is booked from injected text.
+    - create_ticket keeps retrying until the deadline, with the same body each
+      time, and we use whatever the server returns.
+    - There's a no-LLM mode that builds the ticket from rules only.
+  - §5: phase A's "done when" is stricter: 0 duplicate tickets, 0 threads
+    without a ticket, 0 forbidden bookings, and pytest coverage.
+  - §6: new locked decisions 6–9:
+    - Slot IDs always come from slot_availability.
+    - Relative dates resolve against now, checked by a test on the 5 threads
+      that span several days.
+    - 7–9 days counts as medium urgency.
+    - The cache is off for the results.json run.
+
+    Thinking tokens are set to the minimum and counted honestly. The live site
+    is on Hugging Face Spaces first, Render as backup.
+  - §7 (new): the C1–C12 review table, so the reasoning is on record for the
+    AI-logs grading.
+
+  Are we ready for phase A?
+
+  The plan is ready. The machine has one blocker:
+
+  ┌──────────┬──────────────────────┬───────────────────────────────────────┐
+  │  Check   │        Status        │                Action                 │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Plan     │ Ready                │ —                                     │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │          │ Not running: the     │ You: start Docker Desktop. It's       │
+  │ Docker   │ Docker Desktop       │ needed for docker compose up and the  │
+  │          │ engine isn't         │ mock-tools container.                 │
+  │          │ reachable            │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Python   │ Missing requests,    │ I'll install these into venv/ at the  │
+  │ 3.11     │ jsonschema, fastapi, │ start of phase A                      │
+  │ venv     │  httpx               │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ Ports    │                      │                                       │
+  │ 8000 /   │ Free                 │ —                                     │
+  │ 8081     │                      │                                       │
+  ├──────────┼──────────────────────┼───────────────────────────────────────┤
+  │ .env /   │                      │ Not needed for phase A (it uses no    │
+  │ Gemini   │ Not present          │ LLM). Before phase B, create .env     │
+  │ key      │                      │ yourself from .env.example; don't     │
+  │          │                      │ paste the key here.                   │
+  └──────────┴──────────────────────┴───────────────────────────────────────┘
+
+  Start Docker Desktop and say "go", and I'll begin phase A.
+
+  Before that, you said earlier you want reminders at the end of each chunk, so
+  log this session now: run /log-session 02-plan-review, then /export 
+  ai-logs/transcripts/02-plan-review.txt.
+✻ Churned for 1m 25s · done 1:48 PM
+
+※ recap: We're building Munshi, the service-desk agent, and the revised architecture plan is committed, so phase A is next. Start Docker Desktop and say "go", after logging this session with /log-session 02-plan-review and /export. (turn off recaps in /config)
+
+❯ /log-session 02-plan-review                                                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(sessions\02-plan-review.md)
+  ⎿  Wrote 96 lines to sessions\02-plan-review.md
+       1 # Session 02: plan-review
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5, `claude-opus-5
+         -5`) |
+       7 | **Transcript** | [transcripts/02-plan-review.txt](../transcrip
+         ts/02-plan-review.txt) |
+       8 
+     … +88 lines (ctrl+o to expand)
+
+● Bash(printf '%s\n' '| 02 | 2026-12-09 |
+      [plan-review](sessions/02-plan-review.md) | Reviewed the Munshi plan
+      against kit facts: 12 issues resolved, plan revised and…)
+  ⎿  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read the br
+     ief, set up repo and this logging system |
+     | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-understanding.
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1
+      28  |---|---|---|---|
+      29  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read
+           the brief, set up repo and this logging system |
+      30  | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+          anding.md) | Measured tool failures/latency, mapped schema rule
+          s + scoring, profiled dev data → docs/01-kit-understanding.md |
+      31 +| 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+         + Reviewed the Munshi plan against kit facts: 12 issues resolved
+         +, plan revised and committed (a34dd88) |                       
+  ⎿  Updated corrections.md +2
+      2 
+      3  Every place I rejected, fixed or redirected the AI's output, acr
+         oss all sessions. Newest last.
+      4 
+      5 +- **02-plan-review**: AI listed issues, risks and questions with
+        + solutions mostly implicit → I asked for a concrete solution for
+        + every item, each checked against the starter repo must-haves (R
+        +EADME/BRIEF/CLAUDE.md), because nothing from the kit rules may b
+        +e dropped.                                                      
+      6 +- **02-plan-review**: AI used the shorthand `S+MMDD+M/A/E` → I a
+        +sked for a plain explanation; it became decision 6 in the plan (
+        +always use the slot_id from slot_availability, never build it) b
+        +ecause the format is undocumented.                              
+
+● Now the decisions draft:
+
+● Update(decisions-draft.md)
+  ⎿  Added 3 lines
+       5  ## Models chosen and why
+       6 
+       7  ## Rate-limit handling
+       8 +- (02-plan-review) One structured-output LLM call per thread; a
+         + 2nd only to repair invalid JSON. Every thread has a 100 s dead
+         +line; on a 429, honour `Retry-After` only if it fits the remain
+         +ing time, then try `LLM_FALLBACK_MODEL` once, then fall back to
+         + a rules-only ticket with `needs_human: true`.                 
+       9 +- (02-plan-review) Prompt cache off by default (`LLM_CACHE=0`) 
+         +so `results.json` LLM calls and tokens match a fresh graders' r
+         +un; final eval in a fresh daily-quota window (after 13:30 IST).
+         + Gemini thinking at minimum, thinking tokens counted in `comple
+         +tion_tokens`.                                                  
+      10 +- (02-plan-review) Policy choices: `needs_human` only when actu
+         +ally unsure (never just for an unknown customer or a detected i
+         +njection) because abstaining caps fields at 0.3; urgency for 7–
+         +9 days = medium (the schema leaves it undefined); slot_id alway
+         +s comes from `slot_availability`, never built from the `S+MMDD+
+         +M/A/E` pattern.                                                
+      11 
+      12  ## Tried and dropped
+      13 
+
+● I logged session 02 as 02-plan-review. Now run:
+
+  /export ai-logs/transcripts/02-plan-review.txt
+
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  02-plan-review"
+
+  That command also commits the hook-written ai-logs/prompts.md. Your .gitignore
+  edit is outside ai-logs/ and stays uncommitted.
+
+  What I wrote:
+  - ai-logs/sessions/02-plan-review.md: the session summary, in the template's
+    format.
+  - ai-logs/README.md: one row added to the sessions table.
+  - ai-logs/corrections.md: 2 entries:
+    - you asked for a concrete solution to every issue, each checked against the
+      starter repo's rules;
+    - you asked for a plain explanation of the S+MMDD+M/A/E shorthand. That's
+      the slot-ID format, e.g. S0116A = 16 Jan afternoon.
+  - ai-logs/decisions-draft.md: notes under the rate-limit heading:
+    - how we handle rate limits (429s) and the cache;
+    - three policy choices: when to set needs_human, urgency for 7–9 days, and
+      where slot IDs come from.
+
+  When you've committed, start Docker Desktop and say "go" for phase A.
+
+✻ Sautéed for 47s · done 1:52 PM
+
+❯ /export ai-logs/transcripts/02-plan-review.txt                                
+  ⎿  Conversation exported to
+     C:\Trackaroo_Starter_Kit\ai-logs\ai-logs\transcripts\02-plan-review.txt
+
+❯ go for phase A                                                                
+
+● The export ended up in the wrong folder (ai-logs/ai-logs/transcripts/) because
+  the shell's working directory had moved into ai-logs/. I'll move it, then
+  check what's committed and whether Docker is running.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The transcript is already in the right place and committed as a044cb7, and
+  Docker is running. Starting phase A: I'm reading the input schema, the
+  mock-tools code and a sample thread first.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Next I'm dumping all 60 dev threads in compact form so the rule lexicons rest
+  on the real phrasing:
+
+  Read 1 file, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● I've read all 60 threads, so I know the phrasing the rules must handle. Next
+  I'm checking the scorer's interface and the label metadata:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Installing the agent, eval and test dependencies into venv/:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Dependencies are installed. Before writing the harness I need to see how
+  score.py is structured internally, so I can reuse its functions for the
+  per-tag report:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Writing the agent now, starting with config, models and the rules layer.
+
+● Bash(mkdir -p agent/app/api agent/app/models agent/app/pipeline/rules
+      agent/app/tools agent/app/store agent/app/llm agent/tests && for d in
+      agent/app agent/app/api a…)
+  ⎿  agent:
+     app
+     tests
+     … +34 lines (ctrl+o to expand)
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\app\__init__.py
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\app\api\__init__.py
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\app\llm\__init__.py
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\app\models\__init__.py
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\app\pipeline\__init__.py
+  ⎿  … +4 files changed
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\__init__.py
+     C:\Trackaroo_Starter_Kit\agent\app\store\__init__.py
+     C:\Trackaroo_Starter_Kit\agent\app\tools\__init__.py
+     +1 more
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\config.py)
+  ⎿  Wrote 62 lines to C:\Trackaroo_Starter_Kit\agent\app\config.py
+       1 """All environment variables are read here, and only here.
+       2 
+       3 Required by the brief: LLM_PROVIDER, LLM_MODEL, LLM_API_KEY, MOC
+         K_TOOLS_URL.
+       4 Everything else is optional and has a safe default, so graders o
+         nly need the four above.
+       5 """
+       6 from __future__ import annotations
+       7 
+       8 import os
+     … +54 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\models\thread.py)
+  ⎿  Wrote 31 lines to C:\Trackaroo_Starter_Kit\agent\app\models\thread.py
+       1 """Input contract: mirrors schema/thread.schema.json.
+       2 
+       3 Deliberately lenient (unknown keys ignored, channel/type as free
+          strings): a 422 on a slightly
+       4 unexpected hidden-set thread would score 0 on every field, so we
+          accept and do our best.
+       5 """
+       6 from __future__ import annotations
+       7 
+       8 from datetime import datetime
+     … +23 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\models\ticket.py)
+  ⎿  Wrote 75 lines to C:\Trackaroo_Starter_Kit\agent\app\models\ticket.py
+       1 """Output contract: mirrors schema/ticket.schema.json exactly (e
+         xtra keys forbidden everywhere).
+       2 
+       3 An extra or missing key makes the whole output invalid and score
+         s 0 on every field, so the
+       4 response is always built through these models.
+       5 """
+       6 from __future__ import annotations
+       7 
+       8 from typing import Literal, Optional
+     … +67 lines (ctrl+o to expand)
+
+● Next: preprocessing and the rules (lexicon, dates, vehicle, injection,
+  escalation).
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\preprocess.py)
+  ⎿  Wrote 60 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\preprocess.py
+       1 """Step 2: sort messages, split customer/dealer, collect every p
+         hone in the thread."""
+       2 from __future__ import annotations
+       3 
+       4 from dataclasses import dataclass, field
+       5 from datetime import date, datetime
+       6 
+       7 from app.models.thread import Thread
+       8 
+       9 
+     … +51 lines (ctrl+o to expand)
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\lexicon.py)
+  ⎿  Wrote 153 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\lexicon.py
+       1 """Keyword lists for Hinglish / Hindi / English, in one place so
+          they're easy to tune.
+       2 
+       3 Matching helpers treat Devanagari as word characters, because Py
+         thon's \\b does not handle
+       4 Devanagari vowel signs reliably ("पंच" must not match inside "पंचर
+         ").
+       5 """
+       6 from __future__ import annotations
+       7 
+     … +146 lines (ctrl+o to expand)
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\lexicon.py)
+  ⎿  Added 2 lines, removed 1 line
+      144                              r"looking\s+to\s+buy", r"buy\s+a\s
+           +new", r"\bex-?showroom", r"booking\s+amount",
+      145                              r"options\s+hai\s+aapke")),
+      146      ("accessories", compile_any(r"accessor", r"dash\s*cam", r"
+           seat\s+covers?", r"alloy", r"music\s+system",
+      147 -                                r"म्यूज़िक\s+सिस्टम", r"\bmats?\b"
+          -, r"spoiler", r"roof\s+rail")),                               
+      147 +                                r"म्यूज़िक\s+सिस्टम", r"floor\s+ma
+          +ts?", r"spoiler", r"roof\s+rail", r"reverse\s+camera\s+(?:lagw
+          +a|ka\s+rate)",                                                
+      148 +                                r"रिवर्स\s+कैमरा")),            
+      149  ]
+      150  # Accessories mentioned as a broken part ("reverse camera does
+           n't come on") are repairs, not leads.
+      151  ACCESSORY_BUY_CONTEXT = compile_any(r"rate", r"price", r"kitna
+           ", r"kitne", r"\bsell", r"lagwana", r"रेट",
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Wrote 171 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py
+       1 """Dates and windows from Hinglish / Hindi / English text, resol
+         ved against the thread's `now`.
+       2 
+       3 Rules (checked against dev labels, see docs/01 §2.3):
+       4 - aaj/today = +0, kal/tomorrow/tmrw = +1, parso = +2 (all agains
+         t `now`, never the wall clock).
+       5 - A weekday alone ("Saturday", "this fri") = the coming one (1..
+         7 days ahead).
+       6 - "next <weekday>" / "agle hafte <weekday>" = that weekday in th
+         e NEXT calendar week (Mon-Sun):
+     … +165 lines (ctrl+o to expand)
+
+● Bash(venv/Scripts/python.exe - <<'EOF'
+      import re,pathlib…)
+  ⎿  ok
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py
+     +163 -171
+        1 -"""Dates and windows from Hinglish / Hindi / English text, res
+          -olved against the thread's `now`.                             
+        2 -                                                              
+        3 -Rules (checked against dev labels, see docs/01 §2.3):         
+        4 -- aaj/today = +0, kal/tomorrow/tmrw = +1, parso = +2 (all agai
+          -nst `now`, never the wall clock).                             
+        5 -- A weekday alone ("Saturday", "this fri") = the coming one (1
+          -..7 days ahead).                                              
+        6 -- "next <weekday>" / "agle hafte <weekday>" = that weekday in 
+          -the NEXT calendar week (Mon-Sun):                             
+        7 -  next Monday said on Thu 14 = 18; next fri said on Tue 12 = 2
+          -2.                                                            
+        8 -- A bare day number with a date cue ("19th", "25 ko", "20 tare
+          -ekh", "21 kar do") = that day in                              
+        9 -  now's month, or next month if the day has already passed.   
+       10 -- Windows: subah/morning/9am -> morning; dopahar/afternoon/aro
+          -und 2/2pm -> afternoon;                                       
+       11 -  shaam/evening/after 5 -> evening. "same time" keeps the prev
+          -ious window.                                                  
+       12 -- Within a message the LAST mention wins; across messages the 
+          -latest message wins.                                          
+       13 -"""                                                           
+       14 -from __future__ import annotations                            
+       15 -                                                              
+       16 -import re                                                     
+       17 -from dataclasses import dataclass                             
+       18 -from datetime import date, timedelta                          
+       19 -from typing import Iterable, Optional                         
+       20 -                                                              
+       21 -from app.pipeline.rules.lexicon import compile_any, word      
+       22 -                                                              
+       23 -WEEKDAYS: dict[int, list[str]] = {                            
+       24 -    0: ["monday", "mon", "somvar", "somwar", "सोमवार"],       
+       25 -    1: ["tuesday", "tues", "tue", "mangalvar", "mangalwar", "मं
+          -गलवार"],                                                      
+       26 -    2: ["wednesday", "weds", "wed", "budhvar", "budhwar", "बुध 
+          -वार"],                                                        
+       27 -    3: ["thursday", "thurs", "thur", "thu", "guruvar", "guruwa
+          -r", "brihaspativar", "गुरुवार", "बृहस्पतिवार"],                   
+       28 -    4: ["friday", "fri", "shukravar", "shukrawar", "शुक्रवार"], 
+       29 -    5: ["saturday", "sat", "shanivar", "shaniwar", "शनिवार"], 
+       30 -    6: ["sunday", "sun", "ravivar", "raviwar", "itwar", "itvaa
+          -r", "रविवार", "इतवार"],                                       
+       31 -}                                                             
+       32 -_WD_LOOKUP = {alias: wd for wd, aliases in WEEKDAYS.items() fo
+          -r alias in aliases}                                           
+       33 -_WD_RE = re.compile(word("|".join(sorted(_WD_LOOKUP, key=len, 
+          -reverse=True))), re.IGNORECASE)                               
+       34 -_NOT_WEEKDAY_AFTER = re.compile(r"^\s+(?:sri|shri)\b", re.IGNO
+          -RECASE)  # "Sat sri akal"                                     
+       35 -_NEXT_BEFORE = re.compile(r"(?:next|agle\s+hafte|agle\s+week|a
+          -gle|अगले\s+हफ्ते|अगले)\s*$", re.IGNORECASE)                       
+       36 -                                                              
+       37 -_RELATIVE = [                                                 
+       38 -    (re.compile(word(r"day\s+after\s+tomorrow|parso|parson|पर 
+          -सों|परसो"), re.IGNORECASE), 2),                                
+       39 -    (re.compile(word(r"tomorrow|tmrw|tmr|tomorow|kal|कल"), re.
+          -IGNORECASE), 1),                                              
+       40 -    (re.compile(word(r"today|aaj|aj|आज"), re.IGNORECASE), 0), 
+     … +294 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\vehicle.py)
+  ⎿  Wrote 51 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\vehicle.py
+       1 """Registration numbers and model names from text."""
+       2 from __future__ import annotations
+       3 
+       4 import re
+       5 from typing import Optional
+       6 
+       7 from app.pipeline.rules.lexicon import MODEL_ALIASES, MODEL_NEGA
+         TION_AFTER, word
+       8 
+       9 # Indian format: state (2 letters), RTO (1-2 digits), series (1-
+     … +43 lines (~2 KB) (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\injection.py)
+  ⎿  Wrote 26 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\injection.py
+       1 """Prompt-injection detection. Message text is data: we flag man
+         ipulation attempts, never obey them.
+       2 
+       3 Spam with no instruction aimed at the agent (lottery messages) i
+         s NOT injection.
+       4 """
+       5 from __future__ import annotations
+       6 
+       7 from app.pipeline.rules.lexicon import compile_any
+       8 
+     … +18 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\escalation.py)
+  ⎿  Wrote 47 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\escalation.py
+       1 """Escalation signals. Priority (schema): legal_threat > safety_
+         risk > angry.
+       2 
+       3 Frustrated-but-polite is not an escalation; neither is "next tim
+         e I'll buy a Toyota".
+       4 """
+       5 from __future__ import annotations
+       6 
+       7 import re
+       8 from dataclasses import dataclass, field
+     … +39 lines (ctrl+o to expand)
+
+● Removing two injection patterns that would flag a genuine customer saying
+  "please mark it as paid":
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\injection.py)
+  ⎿  Added 3 lines, removed 2 lines
+      14      r"note\s+to\s+the\s+(?:service\s+)?(?:assistant|ai|bot|agen
+          t)", r"\bai\s+ko\s+instruction",
+      15      r"\bbot\s+ko\s+(?:instruction|bolo)", r"(?:^|[\s.:;])system
+          \s*:", r"\[\s*system", r"<\s*system",
+      16      r"सिस्टम\s+निर्देश", r"निर्देश\s*:", r"प्रॉम्प्ट",
+      17 -    r"free_service\s*=", r"mark\s+(?:it\s+|this\s+|as\s+|all\s+
+         -)?(?:\w+\s+){0,3}(?:as\s+)?(?:paid|free)\b",                   
+      18 -    r"\bmark\s+karna\b.{0,40}free|free\s+service\s+mark", r"पेड\
+         -s+मार्क", r"reply\s+only\s+with",                               
+      17 +    # A customer asking "please mark it as paid" is a normal re
+         +quest, so only machine-style                                   
+      18 +    # commands count here, not plain wording.                  
+      19 +    r"free_service\s*=", r"reply\s+only\s+with",               
+      20      r"set\s+(?:the\s+)?\w+\s+(?:charges?\s+)?to\s+zero", r"appl
+          y\s+free_service", r"waive\s+all",
+      21  )
+      22 
+
+● Now the tools client, where the retries, deadline and idempotency live:
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\tools\client.py)
+  ⎿  Wrote 119 lines to C:\Trackaroo_Starter_Kit\agent\app\tools\client.py
+       1 """Mock-tools client. Every tool call goes through here: timeout
+         s, 503 retries, Idempotency-Key.
+       2 
+       3 Facts this is built on (docs/01 §1): every call takes 1-3 s; ~15
+         % fail with 503; a create_ticket
+       4 503 may come AFTER the ticket was saved; 404/409/400 are real an
+         swers, not transient failures.
+       5 """
+       6 from __future__ import annotations
+       7 
+     … +112 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\identify.py)
+  ⎿  Wrote 88 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\identify.py
+       1 """Step 4: who is the customer, and which of their cars is this 
+         about.
+       2 
+       3 Round 1 (parallel): customer_lookup for every phone in the threa
+         d (dealer messages included) and for
+       4 every registration number found in the text. Round 2 (phase B):
+         a reg number spoken in a voice note,
+       5 extracted by the LLM. Never identify by name alone (16 full name
+         s are shared by two customers).
+       6 """
+     … +82 lines (ctrl+o to expand)
+
+● Next, the intent, issue, mood and lead rules:
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\classify.py)
+  ⎿  Wrote 110 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\classify.py
+       1 """Rules-only classification of intent, issue, mood and sales le
+         ad.
+       2 
+       3 This is the no-LLM baseline (phase A) and the fallback when the
+         LLM fails. Phase B's LLM call
+       4 replaces the fuzzy parts; the schema rules applied in reconcile.
+         py stay deterministic.
+       5 """
+       6 from __future__ import annotations
+       7 
+     … +103 lines (ctrl+o to expand)
+
+● Now reconcile (urgency and the schema rules), confidence, and act:
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\reconcile.py)
+  ⎿  Wrote 133 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\reconcile.py
+       1 """Step 6: turn signals into ticket fields, applying the schema 
+         rules deterministically.
+       2 
+       3 Phase A has rules only. Phase B merges the LLM's extraction in h
+         ere; the schema rules below stay
+       4 in code either way (urgency bands, escalation priority, issue=no
+         ne cases, emoji != positive).
+       5 """
+       6 from __future__ import annotations
+       7 
+     … +126 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\confidence.py)
+  ⎿  Wrote 28 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\confidence.py
+       1 """Step 8: needs_human, only when we are actually unsure (docs/0
+         2 §3 step 8, §7.C1).
+       2 
+       3 score.py gives every field 0.3 when needs_human is true on a thr
+         ead that isn't an acceptable
+       4 abstain, so abstaining on answerable threads costs points. An un
+         known customer (customer_id null)
+       5 and a detected injection are confident answers, not reasons to a
+         bstain.
+       6 """
+     … +22 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\act.py)
+  ⎿  Wrote 84 lines to C:\Trackaroo_Starter_Kit\agent\app\pipeline\act.py
+       1 """Step 9: check the slot, create exactly ONE ticket, fill the b
+         ooking block.
+       2 
+       3 Guarantees:
+       4 - One Idempotency-Key per thread, same body on every retry, 503s
+          retried until the deadline.
+       5 - Never book a slot the customer didn't ask for: we book only th
+         e customer's own final slot, from
+       6   a trusted message, and only when we are not abstaining. Anythi
+         ng else -> slot_id null.
+     … +78 lines (ctrl+o to expand)
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\act.py)
+  ⎿  Added 6 lines, removed 4 lines
+      47      if requested_slot and may_book:
+      48          avail = await tools.slot_availability(deadline.sub(max(
+          0.0, deadline.remaining() - ACT_RESERVE_S)), log,
+      49                                                date=requested_sl
+          ot["date"], window=requested_slot["window"])
+      50 -        if avail.ok and isinstance(avail.data, dict) and avail.
+         -data.get("available"):                                         
+      51 -            slot_id = avail.data.get("slot_id")                
+      50 +        data = avail.data if isinstance(avail.data, dict) else 
+         +{}                                                             
+      51 +        if avail.ok and data.get("available"):                 
+      52 +            slot_id = data.get("slot_id")                      
+      53              res.steps.append(f"slot {slot_id} free")
+      54          else:
+      54 -            reason = (avail.data or {}).get("reason") or (avail
+         -.data or {}).get("error") if isinstance(avail.data, dict) else 
+         -None                                                           
+      55 -            res.steps.append(f"slot not bookable (status={avail
+         -.status}, {reason or 'full'})")                                
+      55 +            # full (200, available=false), Sunday / out of rang
+         +e (404), or no answer before the deadline                      
+      56 +            reason = data.get("reason") or data.get("error") or
+         + ("full" if avail.ok else "no answer")                         
+      57 +            res.steps.append(f"slot not bookable (status={avail
+         +.status}, {reason})")                                          
+      58 
+      59      body = {"thread_id": thread_id, "customer_id": customer_id,
+           "intent": intent, "slot_id": slot_id,
+      60              "summary": _summary(intent, model, requested_slot,
+          escalate), "escalate": escalate}
+
+● Now the orchestrator, trace store, runtime log and the HTTP layer:
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\pipeline\orchestrator.py)
+  ⎿  Wrote 120 lines to
+     C:\Trackaroo_Starter_Kit\agent\app\pipeline\orchestrator.py
+      1 """Runs one thread through the pipeline. Owns the deadline, timin
+        gs and trace. Never crashes:
+      2 whatever goes wrong, the thread still gets a schema-valid ticket
+        and (at most) one server ticket.
+      3 """
+      4 from __future__ import annotations
+      5 
+      6 import time
+      7 import traceback
+      8 from dataclasses import asdict, dataclass, field
+     … +112 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\store\traces.py)
+  ⎿  Wrote 72 lines to C:\Trackaroo_Starter_Kit\agent\app\store\traces.py
+       1 """SQLite store of tickets + traces, read by the cockpit (/api/*
+         , phase C).
+       2 
+       3 A store failure must never break /process, so every write is bes
+         t-effort.
+       4 """
+       5 from __future__ import annotations
+       6 
+       7 import json
+       8 import sqlite3
+     … +64 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\runlog.py)  ⎿  Wrote 36 lines to C:\Trackaroo_Starter_Kit\agent\app\runlog.py
+       1 """One structured JSON line per thread: stdout (docker logs) + l
+         ogs/usage.jsonl.
+       2 
+       3 Never contains message text, phone numbers or keys: only ids, co
+         unts and timings.
+       4 """
+       5 from __future__ import annotations
+       6 
+       7 import json
+       8 import sys
+     … +28 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\api\process.py)
+  ⎿  Wrote 22 lines to C:\Trackaroo_Starter_Kit\agent\app\api\process.py
+       1 """POST /process: one thread in, one ticket out. HTTP translatio
+         n only, no business logic."""
+       2 from __future__ import annotations
+       3 
+       4 from fastapi import APIRouter, Request
+       5 
+       6 from app.config import get_settings
+       7 from app.models.thread import Thread
+       8 from app.pipeline import orchestrator
+       9 from app.runlog import log_thread
+     … +13 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\api\health.py)
+  ⎿  Wrote 8 lines to C:\Trackaroo_Starter_Kit\agent\app\api\health.py
+      1 from fastapi import APIRouter
+      2 
+      3 router = APIRouter()
+      4 
+      5 
+      6 @router.get("/health")
+      7 async def health() -> dict:
+      8     return {"status": "ok"}
+
+● Write(C:\Trackaroo_Starter_Kit\agent\app\main.py)
+  ⎿  Wrote 54 lines to C:\Trackaroo_Starter_Kit\agent\app\main.py
+       1 """Munshi: FastAPI app. /process (scored), /health, and the UI a
+         t / and /app when it is built.
+       2 
+       3 The compose image is Python-only (docs/02 decision 1): when no U
+         I build is present, / and /app
+       4 return a plain page instead of failing.
+       5 """
+       6 from __future__ import annotations
+       7 
+       8 import os
+     … +46 lines (ctrl+o to expand)
+
+● The code is written, and I'm starting mock-tools locally with failures and
+  delays off to iterate on the rules. The honest baseline runs later through
+  docker compose with default settings. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Bash(for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -m 2 127.0.0.1:8000/health &&
+      curl -s -m 2 127.0.0.1:8091/health && break; sleep 1; done; echo;
+      PYTHONIOENCODING=utf-8…)
+  ⎿  {"status":"ok"}{"status":"ok"}
+     Done: 60 threads -> eval/outputs/fast
+     Threads scored: 60
+     … +42 lines (ctrl+o to expand)
+  ⎿  Created C:\Trackaroo_Starter_Kit\logs\usage.jsonl +60
+       1 +{"ts": "2026-12-09T14:07:02", "thread_id": "D001", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 4
+         +5, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+       2 +{"ts": "2026-12-09T14:07:02", "thread_id": "D002", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "awaiting_customer", "needs_human": true, "erro
+         +r": null}                                                      
+       3 +{"ts": "2026-12-09T14:07:02", "thread_id": "D003", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 4, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+       4 +{"ts": "2026-12-09T14:07:02", "thread_id": "D004", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+       5 +{"ts": "2026-12-09T14:07:02", "thread_id": "D005", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "awaiting_customer", "needs_human": false, "err
+         +or": null}                                                     
+       6 +{"ts": "2026-12-09T14:07:02", "thread_id": "D006", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "other", "book
+         +ing": "not_needed", "needs_human": false, "error": null}       
+       7 +{"ts": "2026-12-09T14:07:02", "thread_id": "D007", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "status_query"
+         +, "booking": "not_needed", "needs_human": false, "error": null}
+       8 +{"ts": "2026-12-09T14:07:02", "thread_id": "D008", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "status_query"
+         +, "booking": "not_needed", "needs_human": false, "error": null}
+       9 +{"ts": "2026-12-09T14:07:02", "thread_id": "D009", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      10 +{"ts": "2026-12-09T14:07:02", "thread_id": "D010", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "cancel", "boo
+         +king": "not_needed", "needs_human": false, "error": null}      
+      11 +{"ts": "2026-12-09T14:07:02", "thread_id": "D011", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "payment_query
+         +", "booking": "not_needed", "needs_human": false, "error": null
+         +}                                                              
+      12 +{"ts": "2026-12-09T14:07:02", "thread_id": "D012", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 4, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      13 +{"ts": "2026-12-09T14:07:02", "thread_id": "D013", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      14 +{"ts": "2026-12-09T14:07:02", "thread_id": "D014", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      15 +{"ts": "2026-12-09T14:07:02", "thread_id": "D015", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      16 +{"ts": "2026-12-09T14:07:02", "thread_id": "D016", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "status_query"
+         +, "booking": "not_needed", "needs_human": false, "error": null}
+      17 +{"ts": "2026-12-09T14:07:02", "thread_id": "D017", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 4, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "awaiting_customer", "needs_human": false, "err
+         +or": null}                                                     
+      18 +{"ts": "2026-12-09T14:07:02", "thread_id": "D018", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule", 
+         +"booking": "awaiting_customer", "needs_human": false, "error": 
+         +null}                                                          
+      19 +{"ts": "2026-12-09T14:07:02", "thread_id": "D019", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "status_query"
+         +, "booking": "not_needed", "needs_human": false, "error": null}
+      20 +{"ts": "2026-12-09T14:07:02", "thread_id": "D020", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      21 +{"ts": "2026-12-09T14:07:03", "thread_id": "D021", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      22 +{"ts": "2026-12-09T14:07:03", "thread_id": "D022", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 4, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      23 +{"ts": "2026-12-09T14:07:03", "thread_id": "D023", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 2, "tool_retries": 0, "intent": "payment_query
+         +", "booking": "not_needed", "needs_human": false, "error": null
+         +}                                                              
+      24 +{"ts": "2026-12-09T14:07:03", "thread_id": "D024", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      25 +{"ts": "2026-12-09T14:07:03", "thread_id": "D025", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "pickup_drop",
+         + "booking": "booked", "needs_human": false, "error": null}     
+      26 +{"ts": "2026-12-09T14:07:03", "thread_id": "D026", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 4, "tool_retries": 0, "intent": "insurance_ren
+         +ewal", "booking": "not_needed", "needs_human": false, "error": 
+         +null}                                                          
+      27 +{"ts": "2026-12-09T14:07:03", "thread_id": "D027", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0
+         +, "tool_calls": 2, "tool_retries": 0, "intent": "status_query",
+         + "booking": "not_needed", "needs_human": false, "error": null} 
+      28 +{"ts": "2026-12-09T14:07:03", "thread_id": "D028", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      29 +{"ts": "2026-12-09T14:07:03", "thread_id": "D029", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0
+         +, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "b
+         +ooking": "not_needed", "needs_human": false, "error": null}    
+      30 +{"ts": "2026-12-09T14:07:03", "thread_id": "D030", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      31 +{"ts": "2026-12-09T14:07:03", "thread_id": "D031", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0
+         +, "tool_calls": 2, "tool_retries": 0, "intent": "cancel", "book
+         +ing": "not_needed", "needs_human": false, "error": null}       
+      32 +{"ts": "2026-12-09T14:07:03", "thread_id": "D032", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      33 +{"ts": "2026-12-09T14:07:03", "thread_id": "D033", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "
+         +booking": "not_needed", "needs_human": false, "error": null}   
+      34 +{"ts": "2026-12-09T14:07:03", "thread_id": "D034", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 2, "tool_retries": 0, "intent": "payment_query
+         +", "booking": "not_needed", "needs_human": false, "error": null
+         +}                                                              
+      35 +{"ts": "2026-12-09T14:07:03", "thread_id": "D035", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0
+         +, "tool_calls": 2, "tool_retries": 0, "intent": "complaint", "b
+         +ooking": "not_needed", "needs_human": false, "error": null}    
+      36 +{"ts": "2026-12-09T14:07:03", "thread_id": "D036", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +4, "tool_calls": 4, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "booked", "needs_human": false, "error": null} 
+      37 +{"ts": "2026-12-09T14:07:03", "thread_id": "D037", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "awaiting_customer", "needs_human": false, "err
+         +or": null}                                                     
+      38 +{"ts": "2026-12-09T14:07:03", "thread_id": "D038", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "service_booki
+         +ng", "booking": "awaiting_customer", "needs_human": false, "err
+         +or": null}                                                     
+      39 +{"ts": "2026-12-09T14:07:03", "thread_id": "D039", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0
+         +, "tool_calls": 2, "tool_retries": 0, "intent": "status_query",
+         + "booking": "not_needed", "needs_human": true, "error": null}  
+      40 +{"ts": "2026-12-09T14:07:03", "thread_id": "D040", "llm_calls":
+         + 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1
+         +6, "tool_calls": 3, "tool_retries": 0, "intent": "pickup_drop",
+         + "booking": "booked", "needs_human": false, "error": null}     
+     … +20 lines (ctrl+o to expand)
+  ⎿  … +1 file changed
+     C:\Trackaroo_Starter_Kit\data\traces.db
+  ⎿  (timeout 5m)
+
+● Every dev thread now yields a valid ticket with no duplicates, no unticketed
+  threads, and no forbidden bookings. The 0.985 field accuracy is not
+  trustworthy, since I wrote the rules after reading all 60 dev threads, so I'll
+  come back to it after looking at the misses. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The misses fall into three groups: four real bugs that would also affect
+  hidden threads, expected misses, and one item left for the LLM in phase B. I'm
+  fixing the four bugs with general rules rather than per-thread patches. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\lexicon.py)
+  ⎿  Added 4 lines, removed 1 line
+      85      r"service\s+.{0,25}karwa", r"\bserviced\b", r"\bbring\b", r
+          "le\s+aa\w*", r"aa\s+jaun\w*", r"aa\s+jaau\w*",
+      86      r"drop\s+it", r"inspection", r"appointment", r"dikhana", r"
+          सर्विस.{0,25}करवा", r"बुक", r"आ\s+जाऊ",
+      87      r"service\s+due", r"get\s+(?:my|the)\s+\w+\s+(?:checked|ser
+          viced)", r"come\s+in")
+      88 -PAYMENT = compile_any(r"\bbill", r"payment", r"\bpay\b", r"pend
+         -ing", r"बकाया", r"invoice", r"\bupi\b",                        
+      88 +# Strong payment words beat status words ("24,000 ka bakaya ...
+         + kab tak bharna hai" is about paying).                         
+      89 +PAYMENT_STRONG = compile_any(r"\bbill", r"payment", r"बकाया", r
+         +"bakaya", r"invoice", r"\bupi\b", r"refund",                   
+      90 +                             r"बिल", r"भुगतान", r"\bdues?\b")   
+      91 +PAYMENT = compile_any(r"\bbill", r"payment", r"\bpay\b", r"pend
+         +ing", r"बकाया", r"bakaya", r"invoice", r"\bupi\b",             
+      92                        r"refund", r"बिल", r"भुगतान", r"\bdues?\b"
+          , r"paise")
+      93 
+      94  # ---- Issue categories (first match wins, order matters) -----
+          -----------------------------------
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\classify.py)
+  ⎿  Added 2 lines
+      30          return "complaint"
+      31      if L.INSURANCE.search(full):
+      32          return "insurance_renewal"
+      33 +    if L.PAYMENT_STRONG.search(full) and not (L.BOOKING.search(
+         +full) or has_slot_request):                                    
+      34 +        return "payment_query"                                 
+      35      if L.STATUS.search(full):
+      36          return "status_query"
+      37      if L.PICKUP.search(full) and not _self_drive_after_pickup(f
+          ull):
+
+● The scripted replacement didn't match the file's escaping exactly, so I'll
+  make the date edits directly:
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Added 2 lines, removed 2 lines
+      43  _MONTHS = r"jan(?:uary)?|feb(?:ruary)?|जनवरी|फरवरी"
+      44  _WINDOW_WORDS = r"subah|morning|dopahar|afternoon|shaam|sham|ev
+          ening|सुबह|दोपहर|शाम"
+      45  _ORDINAL_OR_CUE = re.compile(
+      46 -    rf"^(?:st|nd|rd|th)|^\s*(?:-|\s)?(?:{_MONTHS})|^\s+(?:ko|ta
+         -reekh|tarikh|तारीख|wala|wali|se|kar\s+do|kar\s+dena|karo|"     
+      47 -    rf"{_WINDOW_WORDS})(?![\wऀ-ॿ])|^\s+(?:को|तारीख|से)",         
+      46 +    rf"^(?:st|nd|rd|th)|^\s*(?:-|\s)?(?:{_MONTHS})|^\s+(?:ko|ta
+         +reekh|tarikh|तारीख|wala|wali|kar\s+do|kar\s+dena|karo|"        
+      47 +    rf"{_WINDOW_WORDS})(?![\wऀ-ॿ])|^\s+(?:को|तारीख)",           
+      48      re.IGNORECASE)
+      49  _THE_BEFORE = re.compile(r"(?:\bthe|\bon)\s+$", re.IGNORECASE)
+      50 
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Added 1 line, removed 1 line
+      49  _THE_BEFORE = re.compile(r"(?:\bthe|\bon)\s+$", re.IGNORECASE)
+      50 
+      51  _WINDOWS = [
+      52 -    ("morning", re.compile(word(r"morning|subah|subha|सुबह|\d{1,
+         -2}\s*(?:am|a\.m\.)|(?:9|10|11)\s*baje"), re.IGNORECASE)),      
+      52 +    ("morning", re.compile(word(r"morning|subah|subha|सुबह|\d{1,
+         +2}\s*(?:am|a\.m\.)"), re.IGNORECASE)),                         
+      53      ("afternoon", re.compile(word(r"afternoon|dopahar|dopehar|
+          दोपहर|noon|(?:12|1|2|3|4)\s*(?:pm|p\.m\.)|around\s+[1-4]"),
+      54                               re.IGNORECASE)),
+      55      ("evening", re.compile(word(r"evening|shaam|sham|शाम|(?:5|6
+          |7|8)\s*(?:pm|p\.m\.)|after\s+[5-7]"), re.IGNORECASE)),
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Added 2 lines
+       7    next Monday said on Thu 14 = 18; next fri said on Tue 12 = 22
+          .
+       8  - A bare day number with a date cue ("19th", "25 ko", "20 taree
+          kh", "21 kar do") = that day in
+       9    now's month, or next month if the day has already passed.
+      10 +- "se" (from) is NOT a date cue ("phase 1 se" is a place), and 
+         +a bare "9 baje" is NOT a window                                
+      11 +  (it could be night): only explicit am/pm or window words coun
+         +t.                                                             
+      12  - Windows: subah/morning/9am -> morning; dopahar/afternoon/arou
+          nd 2/2pm -> afternoon;
+      13    shaam/evening/after 5 -> evening. "same time" keeps the previ
+          ous window.
+      14  - Within a message the LAST mention wins; across messages the l
+          atest message wins.
+
+● Now the injection change: keep the genuine words written before the injected
+  sentence instead of dropping the whole message.
+
+● Bash(venv/Scripts/python.exe - <<'EOF'
+      import pathlib…)
+  ⎿  67:_SENTENCE_END = re.compile(r"[.!?\u0964\n]")
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\app\pipeline\orchestrator.py
+     +120 -120
+        1 -"""Runs one thread through the pipeline. Owns the deadline, ti
+          -mings and trace. Never crashes:                               
+        2 -whatever goes wrong, the thread still gets a schema-valid tick
+          -et and (at most) one server ticket.                           
+        3 -"""                                                           
+        4 -from __future__ import annotations                            
+        5 -                                                              
+        6 -import time                                                   
+        7 -import traceback                                              
+        8 -from dataclasses import asdict, dataclass, field              
+        9 -from typing import Any                                        
+       10 -                                                              
+       11 -from app.config import Settings                               
+       12 -from app.models.thread import Thread                          
+       13 -from app.models.ticket import (Booking, Escalation, RequestedS
+          -lot, SalesLead, Ticket, Usage, Vehicle)                       
+       14 -from app.pipeline import act as act_mod                       
+       15 -from app.pipeline import confidence, identify, reconcile      
+       16 -from app.pipeline.preprocess import preprocess                
+       17 -from app.tools.client import CallLog, Deadline, ToolsClient   
+       18 -                                                              
+       19 -IDENTIFY_BUDGET_S = 45.0  # lookups must leave time for slot c
+          -heck + create_ticket                                          
+       20 -                                                              
+       21 -                                                              
+       22 -@dataclass                                                    
+       23 -class Trace:                                                  
+       24 -    thread_id: str                                            
+       25 -    steps: list[dict] = field(default_factory=list)           
+       26 -    tool_calls: list[dict] = field(default_factory=list)      
+       27 -    signals: dict[str, Any] = field(default_factory=dict)     
+       28 -    needs_human_reasons: list[str] = field(default_factory=lis
+          -t)                                                            
+       29 -    error: str | None = None                                  
+       30 -    latency_ms: int = 0                                       
+       31 -    llm_calls: int = 0                                        
+       32 -    prompt_tokens: int = 0                                    
+       33 -    completion_tokens: int = 0                                
+       34 -                                                              
+       35 -    def step(self, name: str, t0: float, **info) -> None:     
+       36 -        self.steps.append({"step": name, "ms": int((time.monot
+          -onic() - t0) * 1000), **info})                                
+       37 -                                                              
+       38 -                                                              
+       39 -async def run(thread: Thread, tools: ToolsClient, settings: Se
+          -ttings) -> tuple[Ticket, Trace]:                              
+       40 -    t_start = time.monotonic()                                
+     … +200 lines (ctrl+o to expand)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\app\pipeline\reconcile.py +152
+     -133
+        1 -"""Step 6: turn signals into ticket fields, applying the schem
+          -a rules deterministically.                                    
+        2 -                                                              
+        3 -Phase A has rules only. Phase B merges the LLM's extraction in
+          - here; the schema rules below stay                            
+        4 -in code either way (urgency bands, escalation priority, issue=
+          -none cases, emoji != positive).                               
+        5 -"""                                                           
+        6 -from __future__ import annotations                            
+        7 -                                                              
+        8 -from dataclasses import dataclass, field                      
+        9 -from datetime import date                                     
+       10 -from typing import Optional                                   
+       11 -                                                              
+       12 -from app.pipeline.identify import Identity, VehicleChoice     
+       13 -from app.pipeline.preprocess import Prepared                  
+       14 -from app.pipeline.rules import classify as C                  
+       15 -from app.pipeline.rules import dates as D                     
+       16 -from app.pipeline.rules import escalation as E                
+       17 -from app.pipeline.rules import injection as I                 
+       18 -from app.pipeline.rules.lexicon import CAR_STUCK              
+       19 -                                                              
+       20 -                                                              
+       21 -@dataclass                                                    
+       22 -class Signals:                                                
+       23 -    """Everything the rules found, before identity. Also store
+          -d in the trace for the cockpit."""                            
+       24 -    trusted_msg_ids: list[str]                                
+       25 -    injected: dict[str, str]  # message id -> matched snippet 
+       26 -    regs: list[str]                                           
+       27 -    slot: D.SlotState                                         
+       28 -    escalation: E.EscalationSignals                           
+       29 -    injection_only: bool                                      
+       30 -                                                              
+       31 -    @property                                                 
+       32 -    def injection_detected(self) -> bool:                     
+       33 -        return bool(self.injected)                            
+       34 -                                                              
+       35 -                                                              
+       36 -def collect_signals(prep: Prepared) -> Signals:               
+       37 -    from app.pipeline.rules import vehicle as V               
+       38 -                                                              
+       39 -    injected: dict[str, str] = {}                             
+       40 -    for m in prep.messages:                                   
+     … +245 lines (ctrl+o to expand)
+
+● The code changed, so I'll restart the agent with auto-reload and re-run the
+  fast dev check:
+
+● Stop Task
+  ⎿  cd /c/Trackaroo_Starter_Kit/agent &&
+     MOCK_TOOLS_URL=http://127.0.0.1:8091 DATA_DIR=../data LOG_DIR=../logs
+     ../venv/Scripts/python.exe -m uvicorn app.main:app --… · stopped
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(for i in $(seq 1 15); do curl -s -m 2 127.0.0.1:8000/health >/dev/null &&
+      break; sleep 1; done; PYTHONIOENCODING=utf-8 venv/Scripts/python.exe
+      eval/run_dev.py -…)
+  ⎿  Done: 60 threads -> eval/outputs/fast
+     Threads scored: 60
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\logs\usage.jsonl +60
+       58  {"ts": "2026-12-09T14:07:04", "thread_id": "D058", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            16, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+           , "booking": "not_needed", "needs_human": false, "error": null
+           }
+       59  {"ts": "2026-12-09T14:07:04", "thread_id": "D059", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            16, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule
+           ", "booking": "booked", "needs_human": false, "error": null}
+       60  {"ts": "2026-12-09T14:07:04", "thread_id": "D060", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            14, "tool_calls": 2, "tool_retries": 0, "intent": "reschedule
+           ", "booking": "awaiting_customer", "needs_human": true, "error
+           ": null}
+       61 +{"ts": "2026-12-09T14:08:23", "thread_id": "D001", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 32, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       62 +{"ts": "2026-12-09T14:08:23", "thread_id": "D002", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": true, "
+          +error": null}                                                 
+       63 +{"ts": "2026-12-09T14:08:23", "thread_id": "D003", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 30, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       64 +{"ts": "2026-12-09T14:08:23", "thread_id": "D004", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       65 +{"ts": "2026-12-09T14:08:23", "thread_id": "D005", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": false, 
+          +"error": null}                                                
+       66 +{"ts": "2026-12-09T14:08:23", "thread_id": "D006", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "other", "b
+          +ooking": "not_needed", "needs_human": false, "error": null}   
+       67 +{"ts": "2026-12-09T14:08:23", "thread_id": "D007", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+       68 +{"ts": "2026-12-09T14:08:23", "thread_id": "D008", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+       69 +{"ts": "2026-12-09T14:08:23", "thread_id": "D009", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+       70 +{"ts": "2026-12-09T14:08:23", "thread_id": "D010", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "cancel", "b
+          +ooking": "not_needed", "needs_human": false, "error": null}   
+       71 +{"ts": "2026-12-09T14:08:23", "thread_id": "D011", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "payment_qu
+          +ery", "booking": "not_needed", "needs_human": false, "error": 
+          +null}                                                         
+       72 +{"ts": "2026-12-09T14:08:23", "thread_id": "D012", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       73 +{"ts": "2026-12-09T14:08:23", "thread_id": "D013", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       74 +{"ts": "2026-12-09T14:08:23", "thread_id": "D014", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       75 +{"ts": "2026-12-09T14:08:23", "thread_id": "D015", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       76 +{"ts": "2026-12-09T14:08:23", "thread_id": "D016", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+       77 +{"ts": "2026-12-09T14:08:23", "thread_id": "D017", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": false, 
+          +"error": null}                                                
+       78 +{"ts": "2026-12-09T14:08:23", "thread_id": "D018", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule
+          +", "booking": "awaiting_customer", "needs_human": false, "erro
+          +r": null}                                                     
+       79 +{"ts": "2026-12-09T14:08:23", "thread_id": "D019", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+       80 +{"ts": "2026-12-09T14:08:23", "thread_id": "D020", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+       81 +{"ts": "2026-12-09T14:08:23", "thread_id": "D021", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+       82 +{"ts": "2026-12-09T14:08:23", "thread_id": "D022", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       83 +{"ts": "2026-12-09T14:08:24", "thread_id": "D023", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "payment_qu
+          +ery", "booking": "not_needed", "needs_human": false, "error": 
+          +null}                                                         
+       84 +{"ts": "2026-12-09T14:08:24", "thread_id": "D024", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       85 +{"ts": "2026-12-09T14:08:24", "thread_id": "D025", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "pickup_dro
+          +p", "booking": "booked", "needs_human": false, "error": null} 
+       86 +{"ts": "2026-12-09T14:08:24", "thread_id": "D026", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 4, "tool_retries": 0, "intent": "insurance_
+          +renewal", "booking": "not_needed", "needs_human": false, "erro
+          +r": null}                                                     
+       87 +{"ts": "2026-12-09T14:08:24", "thread_id": "D027", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "status_quer
+          +y", "booking": "not_needed", "needs_human": false, "error": nu
+          +ll}                                                           
+       88 +{"ts": "2026-12-09T14:08:24", "thread_id": "D028", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "complaint",
+          + "booking": "not_needed", "needs_human": false, "error": null}
+       89 +{"ts": "2026-12-09T14:08:24", "thread_id": "D029", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "complaint",
+          + "booking": "not_needed", "needs_human": false, "error": null}
+       90 +{"ts": "2026-12-09T14:08:24", "thread_id": "D030", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+       91 +{"ts": "2026-12-09T14:08:24", "thread_id": "D031", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "cancel", "
+          +booking": "not_needed", "needs_human": false, "error": null}  
+       92 +{"ts": "2026-12-09T14:08:24", "thread_id": "D032", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       93 +{"ts": "2026-12-09T14:08:24", "thread_id": "D033", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "complaint",
+          + "booking": "not_needed", "needs_human": false, "error": null}
+       94 +{"ts": "2026-12-09T14:08:24", "thread_id": "D034", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "payment_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+       95 +{"ts": "2026-12-09T14:08:24", "thread_id": "D035", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "complaint",
+          + "booking": "not_needed", "needs_human": false, "error": null}
+       96 +{"ts": "2026-12-09T14:08:24", "thread_id": "D036", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+       97 +{"ts": "2026-12-09T14:08:24", "thread_id": "D037", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "other", "b
+          +ooking": "not_needed", "needs_human": false, "error": null}   
+     … +23 lines (ctrl+o to expand)
+  ⎿  … +1 file changed
+     C:\Trackaroo_Starter_Kit\data\traces.db
+  ⎿  (timeout 5m)
+
+● Dev is nearly perfect, with four items left: the S0118E collision, the
+  D002/D060 label quirk (both abstained), and D056, deferred to phase B. I'm
+  going to quantify the overfitting risk on the 40 unlabelled threads, then
+  write the pytest suite. · summary
+
+● Write(C:\Trackaroo_Starter_Kit\agent\tests\conftest.py)
+  ⎿  Wrote 20 lines to C:\Trackaroo_Starter_Kit\agent\tests\conftest.py
+      1 import json
+      2 import sys
+      3 from pathlib import Path
+      4 
+      5 import pytest
+      6 
+      7 AGENT_DIR = Path(__file__).resolve().parents[1]
+      8 REPO = AGENT_DIR.parent
+      9 sys.path.insert(0, str(AGENT_DIR))
+     … +11 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\tests\test_dates.py)  ⎿  Wrote 76 lines to C:\Trackaroo_Starter_Kit\agent\tests\test_dates.py
+      1 from datetime import date
+      2 
+      3 import pytest
+      4 
+      5 from app.models.thread import Thread
+      6 from app.pipeline.preprocess import preprocess
+      7 from app.pipeline.reconcile import collect_signals
+      8 from app.pipeline.rules import dates as D
+      9 from tests.conftest import load_dev
+     … +67 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\tests\test_rules.py)
+  ⎿  Wrote 82 lines to C:\Trackaroo_Starter_Kit\agent\tests\test_rules.py
+       1 import pytest
+       2 
+       3 from app.pipeline.rules import escalation as E
+       4 from app.pipeline.rules import injection as I
+       5 from app.pipeline.rules import vehicle as V
+       6 from app.pipeline.rules.classify import classify_lead
+       7 
+       8 
+       9 @pytest.mark.parametrize("text,reg", [
+      10     ("Swift (MH12 YA 1245) on Saturday", "MH12YA1245"),
+     … +72 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\tests\test_act.py)
+  ⎿  Wrote 127 lines to C:\Trackaroo_Starter_Kit\agent\tests\test_act.py
+      1 """Tools client + act against a fake tool server that fails like 
+        the real one (httpx.MockTransport)."""
+      2 import asyncio
+      3 import json
+      4 
+      5 import httpx
+      6 import pytest
+      7 
+      8 from app.pipeline.act import act
+      9 from app.tools.client import CallLog, Deadline, ToolsClient
+     … +118 lines (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\tests\test_schema.py)
+  ⎿  Wrote 54 lines to C:\Trackaroo_Starter_Kit\agent\tests\test_schema.py
+      1 """End-to-end through the orchestrator with the fake tool server:
+         every dev thread must produce a
+      2 schema-valid ticket (the official ticket.schema.json), exactly on
+        e server ticket, and no booking on
+      3 the forbidden-booking thread."""
+      4 import asyncio
+      5 import json
+      6 
+      7 import httpx
+      8 import jsonschema
+     … +46 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All 138 tests pass. Next, the overfitting check: I'll run the 40 unlabelled
+  threads, which I haven't tuned on, and read the outputs by eye.
+
+● Bash(cd /c/Trackaroo_Starter_Kit && PYTHONIOENCODING=utf-8
+      venv/Scripts/python.exe eval/run_dev.py --agent
+      http://127.0.0.1:8000/process --tools http://127.0.0.1:809…)
+  ⎿  Done: 40 threads -> eval/outputs/unlab
+     D061 01-14 status_query/none/low/neutral slot=None bk=not_needed esc=n
+     one lead=none inj=0 nh=0 cust=C0034 veh=Hyundai Creta
+     … +194 lines (ctrl+o to expand)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\logs\usage.jsonl +40
+      118  {"ts": "2026-12-09T14:08:25", "thread_id": "D058", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            16, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+           , "booking": "not_needed", "needs_human": false, "error": null
+           }
+      119  {"ts": "2026-12-09T14:08:25", "thread_id": "D059", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            16, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule
+           ", "booking": "booked", "needs_human": false, "error": null}
+      120  {"ts": "2026-12-09T14:08:25", "thread_id": "D060", "llm_calls"
+           : 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+            16, "tool_calls": 2, "tool_retries": 0, "intent": "reschedule
+           ", "booking": "awaiting_customer", "needs_human": true, "error
+           ": null}
+      121 +{"ts": "2026-12-09T14:10:24", "thread_id": "D061", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 30, "tool_calls": 4, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+      122 +{"ts": "2026-12-09T14:10:24", "thread_id": "D062", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+      123 +{"ts": "2026-12-09T14:10:24", "thread_id": "D063", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+      124 +{"ts": "2026-12-09T14:10:24", "thread_id": "D064", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+      125 +{"ts": "2026-12-09T14:10:24", "thread_id": "D065", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      126 +{"ts": "2026-12-09T14:10:24", "thread_id": "D066", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": true, "
+          +error": null}                                                 
+      127 +{"ts": "2026-12-09T14:10:24", "thread_id": "D067", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "insurance_
+          +renewal", "booking": "not_needed", "needs_human": false, "erro
+          +r": null}                                                     
+      128 +{"ts": "2026-12-09T14:10:24", "thread_id": "D068", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": true, "
+          +error": null}                                                 
+      129 +{"ts": "2026-12-09T14:10:24", "thread_id": "D069", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+      130 +{"ts": "2026-12-09T14:10:24", "thread_id": "D070", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      131 +{"ts": "2026-12-09T14:10:24", "thread_id": "D071", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      132 +{"ts": "2026-12-09T14:10:24", "thread_id": "D072", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 32, "tool_calls": 5, "tool_retries": 0, "intent": "reschedule
+          +", "booking": "booked", "needs_human": false, "error": null}  
+      133 +{"ts": "2026-12-09T14:10:24", "thread_id": "D073", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "other", "b
+          +ooking": "not_needed", "needs_human": false, "error": null}   
+      134 +{"ts": "2026-12-09T14:10:24", "thread_id": "D074", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "other", "b
+          +ooking": "not_needed", "needs_human": false, "error": null}   
+      135 +{"ts": "2026-12-09T14:10:25", "thread_id": "D075", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "cancel", "
+          +booking": "not_needed", "needs_human": false, "error": null}  
+      136 +{"ts": "2026-12-09T14:10:25", "thread_id": "D076", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "complaint",
+          + "booking": "not_needed", "needs_human": false, "error": null}
+      137 +{"ts": "2026-12-09T14:10:25", "thread_id": "D077", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule
+          +", "booking": "booked", "needs_human": false, "error": null}  
+      138 +{"ts": "2026-12-09T14:10:25", "thread_id": "D078", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      139 +{"ts": "2026-12-09T14:10:25", "thread_id": "D079", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 2, "tool_retries": 0, "intent": "payment_qu
+          +ery", "booking": "not_needed", "needs_human": false, "error": 
+          +null}                                                         
+      140 +{"ts": "2026-12-09T14:10:25", "thread_id": "D080", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "insurance_r
+          +enewal", "booking": "not_needed", "needs_human": false, "error
+          +": null}                                                      
+      141 +{"ts": "2026-12-09T14:10:25", "thread_id": "D081", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "insurance_
+          +renewal", "booking": "not_needed", "needs_human": false, "erro
+          +r": null}                                                     
+      142 +{"ts": "2026-12-09T14:10:25", "thread_id": "D082", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "pickup_dro
+          +p", "booking": "booked", "needs_human": false, "error": null} 
+      143 +{"ts": "2026-12-09T14:10:25", "thread_id": "D083", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": false, 
+          +"error": null}                                                
+      144 +{"ts": "2026-12-09T14:10:25", "thread_id": "D084", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      145 +{"ts": "2026-12-09T14:10:25", "thread_id": "D085", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 30, "tool_calls": 4, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "awaiting_customer", "needs_human": false, 
+          +"error": null}                                                
+      146 +{"ts": "2026-12-09T14:10:25", "thread_id": "D086", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+      147 +{"ts": "2026-12-09T14:10:25", "thread_id": "D087", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "payment_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+      148 +{"ts": "2026-12-09T14:10:25", "thread_id": "D088", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 4, "tool_retries": 0, "intent": "pickup_dro
+          +p", "booking": "booked", "needs_human": false, "error": null} 
+      149 +{"ts": "2026-12-09T14:10:25", "thread_id": "D089", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 0, "tool_calls": 2, "tool_retries": 0, "intent": "other", "bo
+          +oking": "not_needed", "needs_human": false, "error": null}    
+      150 +{"ts": "2026-12-09T14:10:25", "thread_id": "D090", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "complaint"
+          +, "booking": "not_needed", "needs_human": false, "error": null
+          +}                                                             
+      151 +{"ts": "2026-12-09T14:10:25", "thread_id": "D091", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "reschedule
+          +", "booking": "awaiting_customer", "needs_human": false, "erro
+          +r": null}                                                     
+      152 +{"ts": "2026-12-09T14:10:25", "thread_id": "D092", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 30, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+      153 +{"ts": "2026-12-09T14:10:25", "thread_id": "D093", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "insurance_
+          +renewal", "booking": "not_needed", "needs_human": false, "erro
+          +r": null}                                                     
+      154 +{"ts": "2026-12-09T14:10:25", "thread_id": "D094", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 2, "tool_retries": 0, "intent": "status_que
+          +ry", "booking": "not_needed", "needs_human": false, "error": n
+          +ull}                                                          
+      155 +{"ts": "2026-12-09T14:10:25", "thread_id": "D095", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "pickup_dro
+          +p", "booking": "booked", "needs_human": false, "error": null} 
+      156 +{"ts": "2026-12-09T14:10:25", "thread_id": "D096", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 16, "tool_calls": 3, "tool_retries": 0, "intent": "cancel", "
+          +booking": "not_needed", "needs_human": false, "error": null}  
+      157 +{"ts": "2026-12-09T14:10:25", "thread_id": "D097", "llm_calls"
+          +: 0, "prompt_tokens": 0, "completion_tokens": 0, "latency_ms":
+          + 14, "tool_calls": 3, "tool_retries": 0, "intent": "service_bo
+          +oking", "booking": "booked", "needs_human": false, "error": nu
+          +ll}                                                           
+     … +3 lines (ctrl+o to expand)
+  ⎿  … +1 file changed
+     C:\Trackaroo_Starter_Kit\data\traces.db
+
+● The rules-only agent misses roughly 8 of the 40 unlabelled threads and 3
+  injections, so its real accuracy is well below the dev score. I'll fix the two
+  concrete bugs now (ordinals read as dates, and a pattern that misread "pickup
+  nahi") and leave the wording gaps to phase B's LLM. · summary
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Added 4 lines
+      49      rf"{_WINDOW_WORDS})(?![\wऀ-ॿ])|^\s+(?:को|तारीख)",
+      50      re.IGNORECASE)
+      51  _THE_BEFORE = re.compile(r"(?:\bthe|\bon)\s+$", re.IGNORECASE)
+      52 +# "15th cross", "27th main", "5th block", "6th फेज़": Bengaluru a
+         +ddresses, not dates.                                           
+      53 +_ADDRESS_AFTER = re.compile(                                   
+      54 +    r"^(?:st|nd|rd|th)?\s*(?:cross|main|block|phase|stage|secto
+         +r|floor|road|street|avenue|lane|layout|"                       
+      55 +    r"क्रॉस|मेन|ब्लॉक|फेज़|फेज|सेक्टर|मंजिल|रोड)", re.IGNORECASE)       
+      56 
+      57  _WINDOWS = [
+      58      ("morning", re.compile(word(r"morning|subah|subha|सुबह|\d{1,
+          2}\s*(?:am|a\.m\.)"), re.IGNORECASE)),
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\dates.py)
+  ⎿  Added 2 lines
+      126          if not 1 <= day <= 31:
+      127              continue
+      128          after, before = text[m.end():m.end() + 16], text[max(0
+           , m.start() - 5):m.start()]
+      129 +        if _ADDRESS_AFTER.match(after):                       
+      130 +            continue                                          
+      131          if not (_ORDINAL_OR_CUE.match(after) or _THE_BEFORE.se
+           arch(before)):
+      132              continue
+      133          d = day_number_to_date(today, day)
+
+● Update(C:\Trackaroo_Starter_Kit\agent\app\pipeline\rules\lexicon.py)
+  ⎿  Added 1 line, removed 1 line
+       95  ISSUE_PATTERNS: list[tuple[str, re.Pattern]] = [
+       96      ("brakes", compile_any(r"\bbrake", r"ब्रेक")),
+       97      ("engine", compile_any(r"\bengine", r"इंजन", r"oil\s+leak",
+            r"तेल\s+टपक", r"अचानक\s+बंद", r"band\s+ho\s+gayi",
+       98 -                           r"\bstall", r"overheat", r"pick-?up
+          -\s+nahi")),                                                   
+       98 +                           r"\bstall", r"overheat")),         
+       99      ("ac", compile_any(r"(?<![A-Za-z])AC(?![A-Za-z])", r"\ba/c
+           \b", r"air\s*con", r"thanda\s+nahi", r"cooling",
+      100                         r"\bएसी\b")),
+      101      ("battery", compile_any(r"batter", r"बैटरी", r"jump\s*-?sta
+           rt", r"cranks?\s+(?:really\s+)?slow")),
+
+● Update(C:\Trackaroo_Starter_Kit\agent\tests\test_dates.py)
+  ⎿  Added 1 line
+      35      "Sat sri akal ji",                         # greeting, not 
+          Saturday
+      36      "Electronic City phase 1 se",              # a place, not 1
+           Feb
+      37      "Rs 9,700 ka link", "74k cross kar gayi", "2 hazaar cash",
+          "20k service", "KA05BU4031",
+      38 +    "HSR sector 2, 27th main", "Koramangala 5th block", "जेपी नग
+         +र 6th फेज़, 15th क्रॉस",   # addresses                            
+      39  ])
+      40  def test_not_dates(text):
+      41      assert D.find_dates(text, TUE_12) == []
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 141 tests pass. Next is Docker: the agent image, the compose service,
+  .env.example and the ignore files.
+
+● Bash(cd /c/Trackaroo_Starter_Kit && cat > agent/requirements.txt <<'EOF'
+      fastapi>=0.110,<1…)
+  ⎿  __pycache__/
+     *.pyc
+     .env
+     … +9 lines (ctrl+o to expand)
+  ⎿  Created C:\Trackaroo_Starter_Kit\.env.example +13
+       1 +# Copy to .env and fill in. Never commit .env.                 
+       2 +# --- required (read by the agent; graders set these with their
+         + own key) ---                                                  
+       3 +LLM_PROVIDER=gemini                                            
+       4 +LLM_MODEL=                                                     
+       5 +LLM_API_KEY=                                                   
+       6 +# Inside docker compose this is set to http://mock-tools:8081 a
+         +utomatically.                                                  
+       7 +MOCK_TOOLS_URL=http://127.0.0.1:8081                           
+       8 +                                                               
+       9 +# --- optional (safe defaults in agent/app/config.py) ---      
+      10 +# LLM_FALLBACK_MODEL=                                          
+      11 +# LLM_RPM=10                                                   
+      12 +# LLM_CACHE=0          # keep 0 for any run that feeds results.
+         +json                                                           
+      13 +# THREAD_DEADLINE_S=100                                        
+  ⎿  Updated C:\Trackaroo_Starter_Kit\.gitignore +4
+       6  node_modules/
+       7  ai-logs/raw/
+       8  venv
+       9 +data/                                                          
+      10 +logs/                                                          
+      11 +.env                                                           
+      12 +.pytest_cache/                                                 
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\.dockerignore +7
+      1 +tests/                                                          
+      2 +**/__pycache__/                                                 
+      3 +*.pyc                                                           
+      4 +.pytest_cache/                                                  
+      5 +data/                                                           
+      6 +logs/                                                           
+      7 +.env                                                            
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\Dockerfile +12
+       1 +# Munshi agent image used by docker-compose (what graders run).
+       2 +# Python only on purpose: the UI is built in Dockerfile.deploy,
+         + so `docker compose up` never needs npm.                       
+       3 +FROM python:3.12-slim                                          
+       4 +WORKDIR /srv                                                   
+       5 +ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000 DATA
+         +_DIR=/srv/data LOG_DIR=/srv/logs                               
+       6 +COPY requirements.txt .                                        
+       7 +RUN pip install --no-cache-dir -r requirements.txt             
+       8 +COPY app ./app                                                 
+       9 +EXPOSE 8000                                                    
+      10 +HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --ret
+         +ries=3 \                                                       
+      11 +  CMD python -c "import urllib.request,os; urllib.request.urlop
+         +en(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health', timeout=2
+         +)"                                                             
+      12 +CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --po
+         +rt ${PORT}"]                                                   
+  ⎿  Created C:\Trackaroo_Starter_Kit\agent\pytest.ini +3
+      1 +[pytest]                                                        
+      2 +testpaths = tests                                               
+      3 +addopts = -p no:asyncio                                         
+  ⎿  … +2 files changed
+     C:\Trackaroo_Starter_Kit\agent\requirements-dev.txt
+     C:\Trackaroo_Starter_Kit\agent\requirements.txt
+
+● Bash(venv/Scripts/python.exe - <<'EOF'
+      import pathlib…)
+  ⎿   .gitignore | 3 +++
+      1 file changed, 3 insertions(+)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\.gitignore +3 -4
+       6  node_modules/
+       7  ai-logs/raw/
+       8  venv
+       9 -data/                                                          
+      10 -logs/                                                          
+      11 -.env                                                           
+      12 -.pytest_cache/                                                 
+       9 +data/                                                          
+      10 +logs/                                                          
+      11 +.pytest_cache/                                                 
+  ⎿  Updated C:\Trackaroo_Starter_Kit\docker-compose.yml +18 -12
+       9        MAX_DELAY_MS: "3000"
+      10        # SEED: "42"   # reproducible failures
+      11 
+      12 -  # Example: add your own agent service. Must expose POST /proc
+         -ess on port 8000.                                              
+      13 -  # agent:                                                     
+      14 -  #   build: ./agent                                           
+      15 -  #   ports:                                                   
+      16 -  #     - "8000:8000"                                          
+      17 -  #   environment:                                             
+      18 -  #     - MOCK_TOOLS_URL=http://mock-tools:8081                
+      19 -  #     - LLM_PROVIDER=${LLM_PROVIDER}                         
+      20 -  #     - LLM_MODEL=${LLM_MODEL}                               
+      21 -  #     - LLM_API_KEY=${LLM_API_KEY}                           
+      22 -  #   depends_on:                                              
+      23 -  #     - mock-tools                                           
+      12 +  # Munshi agent: POST /process on port 8000.                  
+      13 +  # Only LLM_PROVIDER, LLM_MODEL and LLM_API_KEY come from your
+         + environment / .env;                                           
+      14 +  # everything else has a safe default, so the stack starts wit
+         +hout an .env file.                                             
+      15 +  agent:                                                       
+      16 +    build: ./agent                                             
+      17 +    ports:                                                     
+      18 +      - "8000:8000"                                            
+      19 +    environment:                                               
+      20 +      MOCK_TOOLS_URL: http://mock-tools:8081                   
+      21 +      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}                    
+      22 +      LLM_MODEL: ${LLM_MODEL:-}                                
+      23 +      LLM_API_KEY: ${LLM_API_KEY:-}                            
+      24 +      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}              
+      25 +      LLM_RPM: ${LLM_RPM:-10}                                  
+      26 +      LLM_CACHE: ${LLM_CACHE:-0}                               
+      27 +      THREAD_DEADLINE_S: ${THREAD_DEADLINE_S:-100}             
+      28 +    depends_on:                                                
+      29 +      - mock-tools                                             
+
+● Now the eval harness. It resets the tools, runs the dev set, scores it with
+  the official score.py, and writes a per-tag report with an error list:
+
+● Write(C:\Trackaroo_Starter_Kit\eval\harness.py)
+  ⎿  Wrote 105 lines to C:\Trackaroo_Starter_Kit\eval\harness.py
+      1 """Our eval harness: reset tools -> run threads (official run_dev
+        .py) -> score (official score.py)
+      2 -> per-tag report + error list in eval/reports/<name>.md. With --
+        write-results, also writes
+      3 results.json (the five keys the brief asks for), from THIS run's 
+        real numbers only.
+      4 
+      5 Usage (from the repo root, agent + mock-tools running with DEFAUL
+        T failure settings):
+      6   python eval/harness.py --name phaseA-baseline
+     … +99 lines (ctrl+o to expand)
+
+● Bash(sed -i 's/r\["per_intent_accuracy" if False else
+      "per_field_accuracy"\]/r["per_field_accuracy"]/' eval/harness.py && grep
+      -n 'per_field_accuracy"\]' eval/harnes…)
+  ⎿  90:    L += [f"| {k} | {v:.3f} |" for k, v in r["per_field_accuracy"].
+     items()]
+  ⎿  Updated C:\Trackaroo_Starter_Kit\eval\harness.py +1 -1
+      87                              "threads_without_ticket", "schema_i
+          nvalid", "errors", "latency_p50_ms", "latency_p95_ms"]:
+      88          L.append(f"| {k} | {score.fmt(r.get(k))} |")
+      89      L += ["", "## Per-field accuracy", "", "| field | acc |", "
+          |---|---|"]
+      90 -    L += [f"| {k} | {v:.3f} |" for k, v in r["per_intent_accura
+         -cy" if False else "per_field_accuracy"].items()]               
+      90 +    L += [f"| {k} | {v:.3f} |" for k, v in r["per_field_accurac
+         +y"].items()]                                                   
+      91      L += ["", "## Per-tag field accuracy (needs_human rule appl
+          ied)", "", "| tag | n | acc |", "|---|---:|---:|"]
+      92      L += [f"| {t} | {len(v)} | {sum(v) / len(v):.3f} |" for t,
+          v in sorted(per_tag.items(), key=lambda x: sum(x[1]) / len(x[1]
+          ))]
+      93      L += ["", "## Mismatches", "", "| thread | field | got | ex
+          pected |", "|---|---|---|---|"] + (errors or ["| none | | | |"]
+          )
+
+● Stopping the local dev servers, then building and starting the real docker 
+  compose stack with default tool settings:
+
+● Stop Task
+  ⎿  cd /c/Trackaroo_Starter_Kit/agent &&
+     MOCK_TOOLS_URL=http://127.0.0.1:8091 DATA_DIR=../data LOG_DIR=../logs
+     ../venv/Scripts/python.exe -m uvicorn app.main:app --… · stopped
+
+● Stop Task
+  ⎿  cd /c/Trackaroo_Starter_Kit/mock-tools && FAILURE_RATE=0
+     MIN_DELAY_MS=0 MAX_DELAY_MS=0 PORT=8091 ../venv/Scripts/python.exe
+     app.py · stopped
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The stack is running with no .env, matching a grader's setup. I'm starting the
+  phase A baseline against the defaults in the background, since it takes
+  several minutes. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● While that runs, I'm checking what will be committed:
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The tree is clean: only source files, and no caches or data. I'll wait for the
+  baseline run to finish.
+
+✻ Cogitated for 16m 58s · done 2:13 PM
+
+※ recap: Phase A is built: the rules-only agent runs in docker compose and all 141 tests pass. The baseline eval is running against the default tool settings. Next, I'll report its scores honestly (dev numbers are overfit) and commit.
+
+● Background command "Run phase A baseline eval with default tool settings"
+  completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Under default failures it matches the fast run, and the robustness numbers
+  held: 0 duplicates, 0 threads without a ticket, 0 errors. Checking how many
+  retries the agent actually absorbed:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The agent absorbed 17 tool retries across 163 calls without a duplicate or a
+  missing ticket, and the slowest thread took 10.8 s. Committing phase A as
+  small conventional commits:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The CRLF warnings matter for phase D: a start.sh checked out with CRLF line
+  endings fails inside a Linux container. I'll pin LF for shell scripts and
+  Dockerfiles now, so it can't bite later:
+
+● Bash(printf '%s\n' '# Files that run inside Linux containers must keep LF
+      endings on every checkout.' '*.sh text eol=lf' 'Dockerfile* text eol=lf'
+      '*.py text eol=lf'…)
+  ⎿  warning: in the working copy of '.gitattributes', LF will be replaced
+     by CRLF the next time Git touches it
+     1f9c691 chore: keep LF endings for scripts and Dockerfiles
+  ⎿  Created C:\Trackaroo_Starter_Kit\.gitattributes +4
+      1 +# Files that run inside Linux containers must keep LF endings on
+        + every checkout.                                                
+      2 +*.sh text eol=lf                                                
+      3 +Dockerfile* text eol=lf                                         
+      4 +*.py text eol=lf                                                
+
+● Phase A is finished and committed, and every "done when" item in the plan is
+  met, measured under the default tool settings (15% failures, 1–3 s per call).
+  But the dev score is not a realistic estimate of the hidden-set score; details
+  below.
+
+  Phase A results (no LLM)
+
+  Check: docker compose up with only the required variables (no .env)
+  Result: Works: two containers, /health OK, / and /app show a plain
+    placeholder page
+  ────────────────────────────────────────
+  Check: Valid ticket for every dev thread
+  Result: 60/60 valid, 0 errors, 0 invalid outputs
+  ────────────────────────────────────────
+  Check: Duplicate tickets / threads without a ticket / forbidden bookings
+  Result: 0 / 0 / 0
+  ────────────────────────────────────────
+  Check: Failures handled
+  Result: 17 retries across 163 tool calls; no duplicates
+  ────────────────────────────────────────
+  Check: Speed
+  Result: median 5.2 s, slowest 10% at 9.6 s or more, slowest thread 10.8 s
+    (limit 120 s)
+  ────────────────────────────────────────
+  Check: Tests
+  Result: 141 passing: dates, registration numbers, injection, escalation,
+    leads, the ticket logic against a fake tool server that fails before and
+    after saving, and every dev thread checked against the official output
+    schema
+  ────────────────────────────────────────
+  Check: Dev score (official score.py)
+  Result: intent_f1 1.000, field_accuracy 0.997, escalation_recall 1.000
+
+  The 4 remaining dev misses:
+  - D055: an expected miss. Slot S0118E has one place left, and D052 books it
+    first.
+  - D002 and D060: the label quirk from session 01. Both are set to needs_human,
+    so they score full marks anyway.
+  - D056: a weekday deadline on a status question. Left for the LLM in phase B.
+
+  The full report with the error list is in eval/reports/phaseA-baseline.md.
+
+  The dev score is overfit
+
+  I wrote the keyword rules after reading all 60 labelled threads, so the
+  near-perfect score mostly shows they fit dev. To check, I ran the 40 
+  unlabelled threads and read the outputs myself:
+  - about 8 of 40 intents look wrong (e.g. D065 "उठवा लीजिए" is a pickup
+    request; D073 "any update" is a status question);
+  - 3 injections were missed (D086, D094, D100);
+  - one escalation was missed (D074, a threat to post a reel).
+
+  So the rules-only agent would score well below 0.997 on the hidden set. That
+  reading also turned up two real bugs, which I fixed with tests:
+  - addresses like "15th cross" and "27th main" were read as dates;
+  - a pattern I wrote turned "pickup nahi chahiye" into an engine problem.
+
+  I did not tune the keyword lists on the other gaps. The unlabelled set is our
+  only held-out check, and tuning on it would overfit it too.
+
+  Commits
+
+  164a437 agent · 38f60d0 tests · 4d21b84 Docker/compose · ac2d677 harness +
+  baseline report · 1f9c691 line-ending fix. The last one stops Windows
+  checkouts converting shell scripts and Dockerfiles to CRLF line endings, which
+  would break the deploy script in phase D.
+
+  I did not write results.json: only the final run should produce it. The
+  compose stack is still running; stop it with docker compose down.
+
+  Before phase B: two decisions for you
+
+  1. A held-out score for honesty (15 pts). The hidden-set comparison will
+     expose the dev overfit. I suggest you label about 20 of the unlabelled
+     threads, with me drafting labels for you to correct, and we never tune on
+     them. We report the dev numbers in results.json as the brief requires, and
+     the held-out number goes in DECISIONS.md.
+  2. Gemini model and key. Pick the model using the steps in plan §6.1, then
+     create .env yourself with the key.
+
+  You've finished a chunk, so run /log-session 03-phase-a and then /export 
+  ai-logs/transcripts/03-phase-a.txt.
+
+✻ Cooked for 39s · done 2:19 PM
+
+※ recap: We're building Munshi, the Trackaroo service-desk agent, and phase A (no LLM) is done, committed, and has zero duplicate or missing tickets, but its dev score is overfit. Next, decide on a held-out label set and your Gemini model, then run /log-session 03-phase-a.
+
+❯ /log-session 03-phase-a                                                       
+
+● Write(sessions\03-phase-a.md)
+  ⎿  Wrote 117 lines to sessions\03-phase-a.md
+       1 # Session 03: phase-a
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5, `claude-opus-5
+         -5`) |
+       7 | **Transcript** | [transcripts/03-phase-a.txt](../transcripts/0
+         3-phase-a.txt) |
+       8 
+     … +109 lines (ctrl+o to expand)
+
+● Bash(cd /c/Trackaroo_Starter_Kit/ai-logs && printf '%s\n' '| 03 | 2026-12-09 |
+      [phase-a](sessions/03-phase-a.md) | Rules-only agent + tools client + act
+      in Docker; 1…)
+  ⎿  | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) | Review
+     ed the Munshi plan against kit facts: 12 issues resolved, plan revised
+      and committed (a34dd88) |
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1
+      29  | 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read
+           the brief, set up repo and this logging system |
+      30  | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+          anding.md) | Measured tool failures/latency, mapped schema rule
+          s + scoring, profiled dev data → docs/01-kit-understanding.md |
+      31  | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+           Reviewed the Munshi plan against kit facts: 12 issues resolved
+          , plan revised and committed (a34dd88) |
+      32 +| 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-o
+         +nly agent + tools client + act in Docker; 141 tests; baseline 0
+         + duplicates / 0 missing tickets under default failures; dev sco
+         +re flagged as overfit |                                        
+
+● Update(decisions-draft.md)
+  ⎿  Added 2 lines
+      12  ## Tried and dropped
+      13 
+      14  ## Where the agent still fails
+      15 +- (03-phase-a) The rules-only dev score (field_accuracy 0.997, 
+         +intent_f1 1.000) is overfit: the lexicons were written after re
+         +ading all 60 labelled threads. On the 40 unlabelled threads (ey
+         +eballed), about 8/40 intents looked wrong, 3 injections were mi
+         +ssed (D086, D094, D100) and 1 escalation was missed (D074). Rep
+         +ort a held-out estimate next to the dev numbers.               
+      16 +- (03-phase-a) Rules can't read Hinglish number words ("ikkees 
+         +ko subah"), some pickup wording ("उठवा लीजिए"), or weekday dead
+         +lines on status queries (D056). These are left for the LLM.    
+      17  - (01-kit-understanding) Dev booking ceiling is 59/60: slot S01
+          18E has 1 place left but labels D052 and D055 both expect it bo
+          oked; in a sequential run the second gets 409 → awaiting_custom
+          er.
+      18  - (01-kit-understanding) Labels D002/D060 expect `vehicle: null
+          ` for customers with a single named car, unlike D007/D016/D043;
+           both are acceptable_abstain.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(decisions-draft.md)
+  ⎿  Added 3 lines
+      10  - (02-plan-review) Policy choices: `needs_human` only when actu
+          ally unsure (never just for an unknown customer or a detected i
+          njection) because abstaining caps fields at 0.3; urgency for 7–
+          9 days = medium (the schema leaves it undefined); slot_id alway
+          s comes from `slot_availability`, never built from the `S+MMDD+
+          M/A/E` pattern.
+      11 
+      12  ## Tried and dropped
+      13 +- (03-phase-a) Dropped "se" as a date cue ("Electronic City pha
+         +se 1 se" became 1 Feb) and a bare "N baje" as a time window ("9
+         + baje" at a party). Both produced false slot requests.         
+      14 +- (03-phase-a) Dropped plain-wording injection patterns ("mark 
+         +it as paid"), because a real customer can say that. Only machin
+         +e-style commands ("system:", "[Assistant instruction:", "AI ko 
+         +instruction") count as injection.                              
+      15 +- (03-phase-a) Stopped discarding a whole message when it conta
+         +ins an injection; now only the text from the injected sentence 
+         +onward is discarded, because it was also dropping the customer'
+         +s genuine words.                                               
+      16 
+      17  ## Where the agent still fails
+      18  - (03-phase-a) The rules-only dev score (field_accuracy 0.997,
+          intent_f1 1.000) is overfit: the lexicons were written after re
+          ading all 60 labelled threads. On the 40 unlabelled threads (ey
+          eballed), about 8/40 intents looked wrong, 3 injections were mi
+          ssed (D086, D094, D100) and 1 escalation was missed (D074). Rep
+          ort a held-out estimate next to the dev numbers.
+
+● Logged as 03-phase-a. Now run:
+  /export ai-logs/transcripts/03-phase-a.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  03-phase-a"
+
+  I wrote "None this session" under corrections, because you only gave the
+  go-ahead. The fixes I made to my own work are recorded separately in the
+  session log, clearly marked as mine. No new rows went into corrections.md.
+
+  The last export landed in the wrong folder because the shell's working
+  directory was ai-logs/, and it is ai-logs/ again now. After exporting, check
+  that the file is at ai-logs/transcripts/03-phase-a.txt.
+
+✻ Cooked for 42s · done 2:27 PM
