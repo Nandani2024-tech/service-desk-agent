@@ -1,0 +1,222 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit
+
+
+❯ /clear                                                                        
+
+❯ tell me in simple terms what u did in phase A , and all the run commands and  
+  things to notice so that i can test and check it on my own , the files to     
+  read and also what exactly you are going to edit or add in phase B            
+
+  Searched for 1 pattern, ran 4 shell commands (ctrl+o to expand)
+
+● I've read the repo and the plan. One last check on how the agent starts, then
+  I'll write the summary.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Phase A: what was done, how to check it, and the plan for Phase B
+
+  Phase A in plain words
+
+  I built the agent ("Munshi") with no AI model in it yet. It reads one customer
+  conversation, works things out using hand-written rules, calls the
+  dealership's tool server, creates exactly one ticket and returns the answer in
+  the required format.
+
+  For each conversation it:
+  1. Cleans it up. Sorts the messages by time, separates customer messages from
+     dealer messages, and collects every phone number.
+  2. Applies rules (keyword lists and patterns) in English, Hinglish and Hindi.
+     These find car numbers, car models, dates like "kal" or "next Saturday"
+     (counted from the conversation's own now, not today's date), angry, legal
+     or safety words that need escalation, attempts to hijack the agent ("ignore
+     previous instructions…"), and the intent, issue, mood and sales lead.
+  3. Finds the customer by looking up their phone and car number in parallel.
+  4. Decides needs_human. It only does this when it is really unsure, for
+     example when the customer has two cars and doesn't say which one.
+  5. Books and creates the ticket. It checks the slot, books it only if the
+     customer clearly asked for it and it's free, and otherwise marks it
+     awaiting_customer. It sends the same Idempotency-Key on every retry so
+     there is only ever one ticket, and it keeps retrying 503 errors until its
+     time runs out.
+  6. Logs usage to logs/usage.jsonl and saves a record of each conversation's
+     steps to SQLite.
+
+  It also has unit tests, Docker setup and an eval harness (eval/harness.py)
+  that runs the official scripts and writes a report broken down by thread type
+  (tag).
+
+  Baseline (eval/reports/phaseA-baseline.md): intent_f1 1.000, field_accuracy
+  0.997, escalation_recall 1.000, 0 duplicate tickets, 0 forbidden bookings, 0
+  invalid outputs. Only 6 small mismatches (D002, D055, D056, D060).
+
+  ⚠️ Be careful with that number. A rules-only system scoring 99.7% almost
+  certainly means the keyword lists were tuned while looking at these exact 60
+  dev conversations. The hidden set of about 200 conversations will contain
+  words and phrasings the rules have never seen, so expect a much lower score
+  there. That gap is the main reason Phase B exists. The brief also says graders
+  compare results.json with what they measure, so a big gap will count against
+  you.
+
+  Commands to test it yourself (run from C:\Trackaroo_Starter_Kit)
+
+  # 1. Unit tests (no Docker or network needed)
+  cd agent; pip install -r requirements-dev.txt; python -m pytest -q; cd ..
+
+  # 2. Start the mock tools and the agent (default 15% failure rate)
+  docker compose up --build
+
+  # 3. In a second terminal: check the agent is up
+  curl http://localhost:8000/health
+
+  # 4. Full eval: resets tools, runs 60 threads, scores, writes a report (~5-6 
+  min)
+  pip install -r eval/requirements.txt
+  python eval/harness.py --name my-check
+  #   → read eval/reports/my-check.md
+
+  # Or the official scripts directly:
+  python eval/run_dev.py --agent http://localhost:8000/process --tools
+  http://localhost:8081 --threads dev/labelled/threads --out eval/outputs
+  python eval/score.py --outputs eval/outputs --labels dev/labelled/labels
+  --tools http://localhost:8081
+
+  Things to look for:
+  - duplicate_tickets, threads_without_ticket, forbidden_action_violations, 
+    schema_invalid must all be 0. These are the hard rules.
+  - avg_llm_calls = 0 is expected for now.
+  - Latency (p50 about 5 s, p95 about 10 s) comes from the tool server's
+    built-in 1–3 s delay per call.
+  - The numbers move a little between runs because the tool failures are random.
+  - Overfitting check: run the agent on dev/unlabelled/threads (40 conversations
+    it has never seen) and read a few outputs in eval/outputs by hand. That's a
+    fairer test than the labelled set.
+  - Logs: docker compose logs agent prints one JSON line per conversation
+    (calls, retries, time taken).
+
+  Files to read (in this order)
+
+  1. docs/02-architecture-plan.md: the full plan. Section 3 is the step-by-step
+     flow and section 6 lists the decisions already made.
+  2. agent/app/pipeline/orchestrator.py: the main flow in one file.
+  3. agent/app/pipeline/rules/: dates.py, classify.py, escalation.py,
+     injection.py, lexicon.py (the keyword lists).
+  4. agent/app/pipeline/act.py and agent/app/tools/client.py: booking, retries
+     and the one-ticket guarantee.
+  5. agent/app/pipeline/reconcile.py and confidence.py: how the final fields and
+     needs_human are decided.
+  6. eval/reports/phaseA-baseline.md: the scores.
+
+  What Phase B will add or change
+
+  Before I start, you need to do this: open AI Studio, check the free-tier rate
+  limits (requests per minute and per day) for gemini-2.5-flash,
+  gemini-3.5-flash and gemini-3.1-flash-lite, then put LLM_MODEL and LLM_API_KEY
+  in your .env. Don't paste the key into this chat.
+
+  File: agent/app/llm/client.py (new)
+  Change: Gemini client: reads the 3 env variables, limits requests per
+    minute, handles 429 "too many requests" errors (backoff, then the fallback
+    model, then rules-only with needs_human), counts tokens honestly including
+    thinking tokens, sets thinking to its lowest level
+  ────────────────────────────────────────
+  File: agent/app/llm/prompt.py (new)
+  Change: One model call per conversation that returns structured JSON:
+    intent, issue, mood, slot phrase, time pressure, car mentioned, spoken car
+    number (from voice notes), escalation, injection, sales lead with quotes.
+    Message text is wrapped and marked as data, never instructions
+  ────────────────────────────────────────
+  File: orchestrator.py
+  Change: Runs the model call in parallel with the customer lookups. Adds a
+    second lookup using the car number the model hears in a voice note. Falls
+    back to rules-only if the model fails
+  ────────────────────────────────────────
+  File: reconcile.py
+  Change: Merges the model's answer with the rules: dates, urgency and slot
+    IDs stay rule-based; intent, mood and issue come mainly from the model,
+    with rules as a safety net; lead quotes that don't appear in the
+    conversation are dropped
+  ────────────────────────────────────────
+  File: confidence.py
+  Change: Sets needs_human when the model and the rules disagree on something
+    important
+  ────────────────────────────────────────
+  File: agent/tests/
+  Change: Tests with a fake model: bad JSON, 429 errors, timeouts, an
+    injection inside a message
+  ────────────────────────────────────────
+  File: eval/reports/phaseB.md
+  Change: New eval run compared with Phase A, plus a check of token use
+    (target about 1 call and under 4,000 tokens per conversation)
+
+  Once Phase B is done, the real test is how well it does on wording it hasn't
+  seen (the unlabelled set). Don't expect it to beat 0.997 on the labelled set.
+
+  When you finish this chunk, remember to run /log-session <slug> and then
+  /export ai-logs/transcripts/NN-slug.txt. Should I start Phase B once your
+  model and key are set?
+
+✻ Sautéed for 42s · done 2:35 PM
+
+※ recap: You're building the Trackaroo service desk agent; I explained Phase A (rules-only, 0.997 on dev, likely overfit) and planned Phase B (adding Gemini). Next: choose a Gemini model in AI Studio and put `LLM_MODEL` and `LLM_API_KEY` in `.env`.
+
+❯ /log-session understanding issues in phase A                                  
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Write(ai-logs\sessions\04-understanding-issues-in-phase-a.md)
+  ⎿  Wrote 48 lines to
+     ai-logs\sessions\04-understanding-issues-in-phase-a.md
+       1 # Session 04: understanding-issues-in-phase-a
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5) |
+       7 | **Transcript** | [transcripts/04-understanding-issues-in-phase
+         -a.txt](../transcripts/04-understanding-issues-in-phase-a.txt) |
+       8 
+       9 ## Goal
+     … +39 lines (ctrl+o to expand)
+
+● Bash(echo '| 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/04-u
+      nderstanding-issues-in-phase-a.md) | Plain-language walkthrough of phase
+      A, test comman…)
+  ⎿  | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-only age
+     nt + tools client + act in Docker; 141 tests; baseline 0 duplicates /
+     0 missing tickets under default failures; dev score flagged as overfit
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated ai-logs\README.md +1
+      30  | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+          anding.md) | Measured tool failures/latency, mapped schema rule
+          s + scoring, profiled dev data → docs/01-kit-understanding.md |
+      31  | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+           Reviewed the Munshi plan against kit facts: 12 issues resolved
+          , plan revised and committed (a34dd88) |
+      32  | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-o
+          nly agent + tools client + act in Docker; 141 tests; baseline 0
+           duplicates / 0 missing tickets under default failures; dev sco
+          re flagged as overfit |
+      33 +| 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/
+         +04-understanding-issues-in-phase-a.md) | Plain-language walkthr
+         +ough of phase A, test commands and phase B plan; I re-ran the e
+         +val myself (my-check) and it matched the baseline |            
+
+● Logged as 04-understanding-issues-in-phase-a. Now run:
+  /export ai-logs/transcripts/04-understanding-issues-in-phase-a.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  04-understanding-issues-in-phase-a"
+
+  - What the log records: this session changed no code, so the log covers my
+    walkthrough of phase A and the phase B plan. It also records the eval run
+    you did yourself (eval/reports/my-check.md), which gave the same scores and
+    the same 6 mismatches as the phase A baseline.
+  - Nothing to add elsewhere: there were no corrections to put in
+    corrections.md. decisions-draft.md already notes that the rules overfit the
+    dev set.
+  - Optional: eval/reports/my-check.md isn't committed yet. Run git add 
+    eval/reports/my-check.md too if you want your own check run in the repo.
+
+✻ Churned for 22s · done 2:52 PM

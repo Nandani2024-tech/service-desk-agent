@@ -31,3 +31,4 @@ How I used AI to build this project. Start here.
 | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) | Reviewed the Munshi plan against kit facts: 12 issues resolved, plan revised and committed (a34dd88) |
 | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-only agent + tools client + act in Docker; 141 tests; baseline 0 duplicates / 0 missing tickets under default failures; dev score flagged as overfit |
 | 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/04-understanding-issues-in-phase-a.md) | Plain-language walkthrough of phase A, test commands and phase B plan; I re-ran the eval myself (my-check) and it matched the baseline |
+| 05 | 2026-12-09 | [phase-b-stage1-fresh-set](sessions/05-phase-b-stage1-fresh-set.md) | 30-thread held-out set (AI-drafted, human-reviewed); phase A falls from 0.997 dev to 0.939 fresh field_accuracy, 0/2 injections; found a forbidden-style booking (D082) |

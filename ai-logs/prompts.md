@@ -104,3 +104,84 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > /log-session understanding issues in phase A
 
+### 2026-12-09 15:05 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Phase B plan (decided). Work in 3 stages and STOP after each one.
+> 
+> STAGE 1: Fair test set (no LLM yet)
+> 1. Create dev/fresh/ by labelling 30 threads from dev/unlabelled/
+>    (dev/fresh/threads + dev/fresh/labels, same format as dev/labelled).
+>    Draft the labels with careful reasoning. Do NOT run the agent on these
+>    threads while labelling.
+> 2. STOP. Show me a table of all 30 draft labels (thread_id, intent,
+>    requested_slot, escalation, lead, one-line note) so I can verify them.
+>    Wait until I say "labels approved".
+> 3. Then run the Phase A rules-only agent on dev/fresh ONCE â†’
+>    eval/reports/phaseA-fresh.md (the overfitting baseline).
+> 4. STOP. Show me: dev score vs fresh score, and the top mismatch types.
+> 
+> STAGE 2: LLM integration (start only when I say "start stage 2")
+> 5. LLM layer, Gemini only (one key). LLM_MODEL = primary (Flash),
+>    LLM_FALLBACK_MODEL = Flash-Lite (same key, separate quota bucket).
+>    429 â†’ honour Retry-After if it fits the deadline â†’ backoff with full
+>    jitter â†’ fallback model â†’ rules-only. Minimum thinking; count thinking
+>    tokens in usage.
+> 6. ONE extraction call (structured output, enums from the schema, customer
+>    text datamarked as untrusted). The LLM extracts facts; code decides dates,
+>    urgency, slots, booking and escalation priority.
+> 7. Merge: the LLM wins intent/issue/mood/lead with rules as the safety net;
+>    escalation and injection = rules OR LLM.
+> 8. Tie-break: if rules and LLM disagree on intent or escalation, make ONE
+>    more call on the primary model with both candidates and the schema
+>    definitions. Don't set needs_human for disagreement.
+> 9. Code evaluator: schema-validate, check quotes are substrings, check dates
+>    parse â†’ ONE repair call only on failure.
+> 10. Tests with a fake LLM: bad JSON, 429, timeout, an injection inside a message.
+> 11. Run the eval on BOTH sets, no cache, default tool settings:
+>     - eval/reports/phaseB-dev.md   (labelled 60, contaminated)
+>     - eval/reports/phaseB-fresh.md (fresh 30, clean), with a 95% CI
+>     Do not overwrite the phaseA-* reports.
+> 12. STOP. Show me a comparison table: phaseA-dev / phaseA-fresh /
+>     phaseB-dev / phaseB-fresh, plus avg_llm_calls, avg_tokens, 429 count
+>     and the top remaining mismatches. Commit, then wait for me.
+> 
+> STAGE 3: Document the decisions (after I review stage 2)
+> 13. Update docs/02-architecture-plan.md (new section "Phase B decisions")
+>     and keep a running ai-logs/decisions-draft.md with: models chosen and
+>     the measured AI Studio limits; why Gemini only (one graders' key);
+>     the fallback/429 strategy; the workflow pattern (one extraction call +
+>     rule voter + conditional tie-break + code evaluator with repair) and
+>     which patterns were rejected and why (routing by intent, sectioning,
+>     orchestrator-workers, LLM judge); the merge policy per field; the
+>     fresh-set method and the overfitting gap (phaseA-dev vs phaseA-fresh);
+>     what was tried and dropped; where it still fails.
+>     DECISIONS.md (1 page max) is written from this draft at the end, in Phase E.
+> 
+> Rules: Don't tune prompts or rules on dev/fresh after the stage 1 baseline.
+> If tuning is needed, split fresh 15/15 and report only the untouched 15.
+> results.json uses the phaseB-fresh numbers.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 15:22 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Correction: D090 mood â†’ frustrated ("irritating hai" = annoyed but polite,
+> same as dev D009). Confirm D066 urgency = medium (21 Jan is 6 days from 15 Jan).
+> Everything else: labels approved.
+> In dev/fresh/README.md, also note that the labels were drafted by Claude and
+> human-reviewed, so they may share the rules' blind spots.
+> </pasted_content id="d2bd">
+> 
+>  and tell me with what name should i store the ai-logs and when
+
+### 2026-12-09 15:30 · session `a69d306f`
+
+> /log-session phase-b-stage1-fresh-set
+
+### 2026-12-09 15:34 · session `a69d306f`
+
+> Yes, commit everything done,  fresh set and the phaseA-fresh report now.
+> Then start stage 2. Fix the D082 rule as a general rule with your own unit test,
+> and record in the decisions draft that it was found on fresh(if not done).
+

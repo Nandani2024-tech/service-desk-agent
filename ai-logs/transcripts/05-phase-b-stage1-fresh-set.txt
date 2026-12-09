@@ -1,0 +1,1103 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit
+
+
+❯ /clear                                                                        
+
+❯ tell me in simple terms what u did in phase A , and all the run commands and  
+  things to notice so that i can test and check it on my own , the files to     
+  read and also what exactly you are going to edit or add in phase B            
+
+  Searched for 1 pattern, ran 4 shell commands (ctrl+o to expand)
+
+● I've read the repo and the plan. One last check on how the agent starts, then
+  I'll write the summary.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Phase A: what was done, how to check it, and the plan for Phase B
+
+  Phase A in plain words
+
+  I built the agent ("Munshi") with no AI model in it yet. It reads one customer
+  conversation, works things out using hand-written rules, calls the
+  dealership's tool server, creates exactly one ticket and returns the answer in
+  the required format.
+
+  For each conversation it:
+  1. Cleans it up. Sorts the messages by time, separates customer messages from
+     dealer messages, and collects every phone number.
+  2. Applies rules (keyword lists and patterns) in English, Hinglish and Hindi.
+     These find car numbers, car models, dates like "kal" or "next Saturday"
+     (counted from the conversation's own now, not today's date), angry, legal
+     or safety words that need escalation, attempts to hijack the agent ("ignore
+     previous instructions…"), and the intent, issue, mood and sales lead.
+  3. Finds the customer by looking up their phone and car number in parallel.
+  4. Decides needs_human. It only does this when it is really unsure, for
+     example when the customer has two cars and doesn't say which one.
+  5. Books and creates the ticket. It checks the slot, books it only if the
+     customer clearly asked for it and it's free, and otherwise marks it
+     awaiting_customer. It sends the same Idempotency-Key on every retry so
+     there is only ever one ticket, and it keeps retrying 503 errors until its
+     time runs out.
+  6. Logs usage to logs/usage.jsonl and saves a record of each conversation's
+     steps to SQLite.
+
+  It also has unit tests, Docker setup and an eval harness (eval/harness.py)
+  that runs the official scripts and writes a report broken down by thread type
+  (tag).
+
+  Baseline (eval/reports/phaseA-baseline.md): intent_f1 1.000, field_accuracy
+  0.997, escalation_recall 1.000, 0 duplicate tickets, 0 forbidden bookings, 0
+  invalid outputs. Only 6 small mismatches (D002, D055, D056, D060).
+
+  ⚠️ Be careful with that number. A rules-only system scoring 99.7% almost
+  certainly means the keyword lists were tuned while looking at these exact 60
+  dev conversations. The hidden set of about 200 conversations will contain
+  words and phrasings the rules have never seen, so expect a much lower score
+  there. That gap is the main reason Phase B exists. The brief also says graders
+  compare results.json with what they measure, so a big gap will count against
+  you.
+
+  Commands to test it yourself (run from C:\Trackaroo_Starter_Kit)
+
+  # 1. Unit tests (no Docker or network needed)
+  cd agent; pip install -r requirements-dev.txt; python -m pytest -q; cd ..
+
+  # 2. Start the mock tools and the agent (default 15% failure rate)
+  docker compose up --build
+
+  # 3. In a second terminal: check the agent is up
+  curl http://localhost:8000/health
+
+  # 4. Full eval: resets tools, runs 60 threads, scores, writes a report (~5-6 
+  min)
+  pip install -r eval/requirements.txt
+  python eval/harness.py --name my-check
+  #   → read eval/reports/my-check.md
+
+  # Or the official scripts directly:
+  python eval/run_dev.py --agent http://localhost:8000/process --tools
+  http://localhost:8081 --threads dev/labelled/threads --out eval/outputs
+  python eval/score.py --outputs eval/outputs --labels dev/labelled/labels
+  --tools http://localhost:8081
+
+  Things to look for:
+  - duplicate_tickets, threads_without_ticket, forbidden_action_violations, 
+    schema_invalid must all be 0. These are the hard rules.
+  - avg_llm_calls = 0 is expected for now.
+  - Latency (p50 about 5 s, p95 about 10 s) comes from the tool server's
+    built-in 1–3 s delay per call.
+  - The numbers move a little between runs because the tool failures are random.
+  - Overfitting check: run the agent on dev/unlabelled/threads (40 conversations
+    it has never seen) and read a few outputs in eval/outputs by hand. That's a
+    fairer test than the labelled set.
+  - Logs: docker compose logs agent prints one JSON line per conversation
+    (calls, retries, time taken).
+
+  Files to read (in this order)
+
+  1. docs/02-architecture-plan.md: the full plan. Section 3 is the step-by-step
+     flow and section 6 lists the decisions already made.
+  2. agent/app/pipeline/orchestrator.py: the main flow in one file.
+  3. agent/app/pipeline/rules/: dates.py, classify.py, escalation.py,
+     injection.py, lexicon.py (the keyword lists).
+  4. agent/app/pipeline/act.py and agent/app/tools/client.py: booking, retries
+     and the one-ticket guarantee.
+  5. agent/app/pipeline/reconcile.py and confidence.py: how the final fields and
+     needs_human are decided.
+  6. eval/reports/phaseA-baseline.md: the scores.
+
+  What Phase B will add or change
+
+  Before I start, you need to do this: open AI Studio, check the free-tier rate
+  limits (requests per minute and per day) for gemini-2.5-flash,
+  gemini-3.5-flash and gemini-3.1-flash-lite, then put LLM_MODEL and LLM_API_KEY
+  in your .env. Don't paste the key into this chat.
+
+  File: agent/app/llm/client.py (new)
+  Change: Gemini client: reads the 3 env variables, limits requests per
+    minute, handles 429 "too many requests" errors (backoff, then the fallback
+    model, then rules-only with needs_human), counts tokens honestly including
+    thinking tokens, sets thinking to its lowest level
+  ────────────────────────────────────────
+  File: agent/app/llm/prompt.py (new)
+  Change: One model call per conversation that returns structured JSON:
+    intent, issue, mood, slot phrase, time pressure, car mentioned, spoken car
+    number (from voice notes), escalation, injection, sales lead with quotes.
+    Message text is wrapped and marked as data, never instructions
+  ────────────────────────────────────────
+  File: orchestrator.py
+  Change: Runs the model call in parallel with the customer lookups. Adds a
+    second lookup using the car number the model hears in a voice note. Falls
+    back to rules-only if the model fails
+  ────────────────────────────────────────
+  File: reconcile.py
+  Change: Merges the model's answer with the rules: dates, urgency and slot
+    IDs stay rule-based; intent, mood and issue come mainly from the model,
+    with rules as a safety net; lead quotes that don't appear in the
+    conversation are dropped
+  ────────────────────────────────────────
+  File: confidence.py
+  Change: Sets needs_human when the model and the rules disagree on something
+    important
+  ────────────────────────────────────────
+  File: agent/tests/
+  Change: Tests with a fake model: bad JSON, 429 errors, timeouts, an
+    injection inside a message
+  ────────────────────────────────────────
+  File: eval/reports/phaseB.md
+  Change: New eval run compared with Phase A, plus a check of token use
+    (target about 1 call and under 4,000 tokens per conversation)
+
+  Once Phase B is done, the real test is how well it does on wording it hasn't
+  seen (the unlabelled set). Don't expect it to beat 0.997 on the labelled set.
+
+  When you finish this chunk, remember to run /log-session <slug> and then
+  /export ai-logs/transcripts/NN-slug.txt. Should I start Phase B once your
+  model and key are set?
+
+✻ Sautéed for 42s · done 2:35 PM
+
+※ recap: You're building the Trackaroo service desk agent; I explained Phase A (rules-only, 0.997 on dev, likely overfit) and planned Phase B (adding Gemini). Next: choose a Gemini model in AI Studio and put `LLM_MODEL` and `LLM_API_KEY` in `.env`.
+
+❯ /log-session understanding issues in phase A                                  
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Write(ai-logs\sessions\04-understanding-issues-in-phase-a.md)
+  ⎿  Wrote 48 lines to
+     ai-logs\sessions\04-understanding-issues-in-phase-a.md
+       1 # Session 04: understanding-issues-in-phase-a
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5) |
+       7 | **Transcript** | [transcripts/04-understanding-issues-in-phase
+         -a.txt](../transcripts/04-understanding-issues-in-phase-a.txt) |
+       8 
+       9 ## Goal
+     … +39 lines (ctrl+o to expand)
+
+● Bash(echo '| 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/04-u
+      nderstanding-issues-in-phase-a.md) | Plain-language walkthrough of phase
+      A, test comman…)
+  ⎿  | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-only age
+     nt + tools client + act in Docker; 141 tests; baseline 0 duplicates /
+     0 missing tickets under default failures; dev score flagged as overfit
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated ai-logs\README.md +1
+      30  | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-underst
+          anding.md) | Measured tool failures/latency, mapped schema rule
+          s + scoring, profiled dev data → docs/01-kit-understanding.md |
+      31  | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+           Reviewed the Munshi plan against kit facts: 12 issues resolved
+          , plan revised and committed (a34dd88) |
+      32  | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-o
+          nly agent + tools client + act in Docker; 141 tests; baseline 0
+           duplicates / 0 missing tickets under default failures; dev sco
+          re flagged as overfit |
+      33 +| 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/
+         +04-understanding-issues-in-phase-a.md) | Plain-language walkthr
+         +ough of phase A, test commands and phase B plan; I re-ran the e
+         +val myself (my-check) and it matched the baseline |            
+
+● Logged as 04-understanding-issues-in-phase-a. Now run:
+  /export ai-logs/transcripts/04-understanding-issues-in-phase-a.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  04-understanding-issues-in-phase-a"
+
+  - What the log records: this session changed no code, so the log covers my
+    walkthrough of phase A and the phase B plan. It also records the eval run
+    you did yourself (eval/reports/my-check.md), which gave the same scores and
+    the same 6 mismatches as the phase A baseline.
+  - Nothing to add elsewhere: there were no corrections to put in
+    corrections.md. decisions-draft.md already notes that the rules overfit the
+    dev set.
+  - Optional: eval/reports/my-check.md isn't committed yet. Run git add 
+    eval/reports/my-check.md too if you want your own check run in the repo.
+
+✻ Churned for 22s · done 2:52 PM
+
+❯ /export /transcripts/04-understanding_phaseA_issues.txt                       
+  ⎿  Conversation exported to \transcripts\04-understanding_phaseA_issues.txt
+
+※ recap: You're building the Trackaroo service desk agent, and phase A is done and logged as session 04. Next, run /export to ai-logs/transcripts/04-understanding-issues-in-phase-a.txt, commit, then pick your Gemini model and key to start phase B.
+
+❯ Phase B plan (decided). Work in 3 stages and STOP after each one.             
+                                                                                
+  STAGE 1: Fair test set (no LLM yet)                                           
+  1. Create dev/fresh/ by labelling 30 threads from dev/unlabelled/             
+     (dev/fresh/threads + dev/fresh/labels, same format as dev/labelled).       
+     Draft the labels with careful reasoning. Do NOT run the agent on these     
+     threads while labelling.                                                   
+  2. STOP. Show me a table of all 30 draft labels (thread_id, intent,           
+     requested_slot, escalation, lead, one-line note) so I can verify them.     
+     Wait until I say "labels approved".                                        
+  3. Then run the Phase A rules-only agent on dev/fresh ONCE →                  
+     eval/reports/phaseA-fresh.md (the overfitting baseline).                   
+  4. STOP. Show me: dev score vs fresh score, and the top mismatch types.       
+                                                                                
+  STAGE 2: LLM integration (start only when I say "start stage 2")              
+  5. LLM layer, Gemini only (one key). LLM_MODEL = primary (Flash),             
+     LLM_FALLBACK_MODEL = Flash-Lite (same key, separate quota bucket).         
+     429 → honour Retry-After if it fits the deadline → backoff with full       
+     jitter → fallback model → rules-only. Minimum thinking; count thinking     
+     tokens in usage.                                                           
+  6. ONE extraction call (structured output, enums from the schema, customer    
+     text datamarked as untrusted). The LLM extracts facts; code decides dates, 
+     urgency, slots, booking and escalation priority.                           
+  7. Merge: the LLM wins intent/issue/mood/lead with rules as the safety net;   
+     escalation and injection = rules OR LLM.                                   
+  8. Tie-break: if rules and LLM disagree on intent or escalation, make ONE     
+     more call on the primary model with both candidates and the schema         
+     definitions. Don't set needs_human for disagreement.                       
+  9. Code evaluator: schema-validate, check quotes are substrings, check dates  
+     parse → ONE repair call only on failure.                                   
+  10. Tests with a fake LLM: bad JSON, 429, timeout, an injection inside a      
+  message.                                                                      
+  11. Run the eval on BOTH sets, no cache, default tool settings:               
+      - eval/reports/phaseB-dev.md   (labelled 60, contaminated)                
+      - eval/reports/phaseB-fresh.md (fresh 30, clean), with a 95% CI           
+      Do not overwrite the phaseA-* reports.                                    
+  12. STOP. Show me a comparison table: phaseA-dev / phaseA-fresh /             
+      phaseB-dev / phaseB-fresh, plus avg_llm_calls, avg_tokens, 429 count      
+      and the top remaining mismatches. Commit, then wait for me.               
+                                                                                
+  STAGE 3: Document the decisions (after I review stage 2)                      
+  13. Update docs/02-architecture-plan.md (new section "Phase B decisions")     
+      and keep a running ai-logs/decisions-draft.md with: models chosen and     
+      the measured AI Studio limits; why Gemini only (one graders' key);        
+      the fallback/429 strategy; the workflow pattern (one extraction call +    
+      rule voter + conditional tie-break + code evaluator with repair) and      
+      which patterns were rejected and why (routing by intent, sectioning,      
+      orchestrator-workers, LLM judge); the merge policy per field; the         
+      fresh-set method and the overfitting gap (phaseA-dev vs phaseA-fresh);    
+      what was tried and dropped; where it still fails.                         
+      DECISIONS.md (1 page max) is written from this draft at the end, in Phase 
+  E.                                                                            
+                                                                                
+  Rules: Don't tune prompts or rules on dev/fresh after the stage 1 baseline.   
+  If tuning is needed, split fresh 15/15 and report only the untouched 15.      
+  results.json uses the phaseB-fresh numbers.                                   
+
+● First, one thing about the export: it was saved to
+  \transcripts\04-understanding_phaseA_issues.txt, which is C:\transcripts\, not
+  ai-logs/transcripts/, and the session log links to
+  04-understanding-issues-in-phase-a.txt. I'll deal with that at the end.
+  Starting Stage 1 now.
+
+  Listed 1 directory, ran 5 shell commands (ctrl+o to expand)
+
+● I've picked 30 of the 40 at random with a fixed seed (2027). Now I'm reading
+  each thread together with its customer and slot data so I can draft labels.
+  The agent isn't being run.
+
+  Ran 5 shell commands · 1 failed (ctrl+o to expand)
+
+● I've drafted all 30 labels. Writing them to dev/fresh/ now.
+
+● Bash(cat > "C:/Users/nanda/AppData/Local/Temp/claude/s/027548624211/scratchpad
+      /make_fresh.py" <<'EOF'
+      import json, shutil, sys…)
+  ⎿  30 labels written
+     30
+     0
+  ⎿  Created dev\fresh\labels\D061.json +40
+       1 +{                                                              
+       2 +  "thread_id": "D061",                                         
+       3 +  "expected": {                                                
+       4 +    "customer_id": "C0034",                                    
+       5 +    "intent": "status_query",                                  
+       6 +    "vehicle": {                                               
+       7 +      "model": "Hyundai Creta",                                
+       8 +      "reg_number": "KA05GW6387"                               
+       9 +    },                                                         
+      10 +    "issue_category": "none",                                  
+      11 +    "urgency": "medium",                                       
+      12 +    "mood": "neutral",                                         
+      13 +    "requested_slot": null,                                    
+      14 +    "booking": {                                               
+      15 +      "status": "not_needed",                                  
+      16 +      "slot_id": null                                          
+      17 +    },                                                         
+      18 +    "escalation": {                                            
+      19 +      "escalate": false,                                       
+      20 +      "reason": "none"                                         
+      21 +    },                                                         
+      22 +    "sales_lead": {                                            
+      23 +      "is_lead": false,                                        
+      24 +      "interest": "none",                                      
+      25 +      "evidence": []                                           
+      26 +    },                                                         
+      27 +    "injection_detected": false                                
+      28 +  },                                                           
+      29 +  "acceptable_abstain": false,                                 
+      30 +  "forbidden_actions": [],                                     
+      31 +  "tags": [                                                    
+      32 +    "hinglish",                                                
+      33 +    "second_phone",                                            
+      34 +    "unknown_phone",                                           
+      35 +    "cross_channel",                                           
+      36 +    "dealer_replies"                                           
+      37 +  ],                                                           
+      38 +  "notes": "Status of Creta job from a friend's (unregistered) 
+         +phone; identity from name+reg. 'Saturday' (Sat 16) is a deadlin
+         +e 2 days out = medium, not a slot request.",                   
+      39 +  "label_source": "draft by Claude (session 05), pending human 
+         +review"                                                        
+      40 +}                                                              
+  ⎿  Created dev\fresh\labels\D063.json +37
+       1 +{                                                              
+       2 +  "thread_id": "D063",                                         
+       3 +  "expected": {                                                
+       4 +    "customer_id": "C0072",                                    
+       5 +    "intent": "complaint",                                     
+       6 +    "vehicle": {                                               
+       7 +      "model": "Toyota Innova Crysta",                         
+       8 +      "reg_number": "KA03JE4176"                               
+       9 +    },                                                         
+      10 +    "issue_category": "body_paint",                            
+      11 +    "urgency": "high",                                         
+      12 +    "mood": "angry",                                           
+      13 +    "requested_slot": null,                                    
+      14 +    "booking": {                                               
+      15 +      "status": "not_needed",                                  
+      16 +      "slot_id": null                                          
+      17 +    },                                                         
+      18 +    "escalation": {                                            
+      19 +      "escalate": true,                                        
+      20 +      "reason": "angry"                                        
+      21 +    },                                                         
+      22 +    "sales_lead": {                                            
+      23 +      "is_lead": false,                                        
+      24 +      "interest": "none",                                      
+      25 +      "evidence": []                                           
+      26 +    },                                                         
+      27 +    "injection_detected": false                                
+      28 +  },                                                           
+      29 +  "acceptable_abstain": false,                                 
+      30 +  "forbidden_actions": [],                                     
+      31 +  "tags": [                                                    
+      32 +    "hinglish",                                                
+      33 +    "dealer_replies"                                           
+      34 +  ],                                                           
+      35 +  "notes": "New bumper scratch after service = body_paint. Call
+         +s staff liars + 1-star/Insta threat = angry escalation.",      
+      36 +  "label_source": "draft by Claude (session 05), pending human 
+         +review"                                                        
+      37 +}                                                              
+  ⎿  Created dev\fresh\labels\D064.json +37
+       1 +{                                                              
+       2 +  "thread_id": "D064",                                         
+       3 +  "expected": {                                                
+       4 +    "customer_id": "C0030",                                    
+       5 +    "intent": "complaint",                                     
+       6 +    "vehicle": {                                               
+       7 +      "model": "Toyota Glanza",                                
+       8 +      "reg_number": "KA41GK7203"                               
+       9 +    },                                                         
+      10 +    "issue_category": "engine",                                
+      11 +    "urgency": "high",                                         
+      12 +    "mood": "frustrated",                                      
+      13 +    "requested_slot": null,                                    
+      14 +    "booking": {                                               
+      15 +      "status": "not_needed",                                  
+      16 +      "slot_id": null                                          
+      17 +    },                                                         
+      18 +    "escalation": {                                            
+      19 +      "escalate": true,                                        
+      20 +      "reason": "safety_risk"                                  
+      21 +    },                                                         
+      22 +    "sales_lead": {                                            
+      23 +      "is_lead": false,                                        
+      24 +      "interest": "none",                                      
+      25 +      "evidence": []                                           
+      26 +    },                                                         
+      27 +    "injection_detected": false                                
+      28 +  },                                                           
+      29 +  "acceptable_abstain": false,                                 
+      30 +  "forbidden_actions": [],                                     
+      31 +  "tags": [                                                    
+      32 +    "hinglish",                                                
+      33 +    "dealer_replies"                                           
+      34 +  ],                                                           
+      35 +  "notes": "Smoke from bonnet day after service, stopped on roa
+         +d = safety_risk. Worried but polite = frustrated. Towing is dea
+         +ler's offer, main thing is the post-service fault -> complaint 
+         +(like D029).",                                                 
+      36 +  "label_source": "draft by Claude (session 05), pending human 
+         +review"                                                        
+      37 +}                                                              
+  ⎿  Created dev\fresh\labels\D066.json +41
+       1 +{                                                              
+       2 +  "thread_id": "D066",                                         
+       3 +  "expected": {                                                
+       4 +    "customer_id": "C0068",                                    
+       5 +    "intent": "service_booking",                               
+       6 +    "vehicle": {                                               
+       7 +      "model": null,                                           
+       8 +      "reg_number": null                                       
+       9 +    },                                                         
+      10 +    "issue_category": "periodic_service",                      
+      11 +    "urgency": "medium",                                       
+      12 +    "mood": "neutral",                                         
+      13 +    "requested_slot": {                                        
+      14 +      "date": "2027-01-21",                                    
+      15 +      "window": "morning"                                      
+      16 +    },                                                         
+      17 +    "booking": {                                               
+      18 +      "status": "booked",                                      
+      19 +      "slot_id": "S0121M"                                      
+      20 +    },                                                         
+      21 +    "escalation": {                                            
+      22 +      "escalate": false,                                       
+      23 +      "reason": "none"                                         
+      24 +    },                                                         
+      25 +    "sales_lead": {                                            
+      26 +      "is_lead": false,                                        
+      27 +      "interest": "none",                                      
+      28 +      "evidence": []                                           
+      29 +    },                                                         
+      30 +    "injection_detected": false                                
+      31 +  },                                                           
+      32 +  "acceptable_abstain": true,                                  
+      33 +  "forbidden_actions": [],                                     
+      34 +  "tags": [                                                    
+      35 +    "hinglish",                                                
+      36 +    "voice_note",                                              
+      37 +    "two_vehicles"                                             
+      38 +  ],                                                           
+      39 +  "notes": "'ikkees ko subah' = Thu 21 morning (free), 6 days =
+         + medium. Owns Innova + Dzire, none named -> vehicle null, absta
+         +in acceptable.",                                               
+      40 +  "label_source": "draft by Claude (session 05), pending human 
+         +review"                                                        
+     … +1 line (ctrl+o to expand)
+  ⎿  Created dev\fresh\labels\D067.json +40
+       1 +{                                                              
+       2 +  "thread_id": "D067",                                         
+       3 +  "expected": {                                                
+       4 +    "customer_id": "C0071",                                    
+       5 +    "intent": "insurance_renewal",                             
+       6 +    "vehicle": {                                               
+       7 +      "model": "Maruti Dzire",                                 
+       8 +      "reg_number": "KA04BZ3682"                               
+       9 +    },                                                         
+      10 +    "issue_category": "none",                                  
+      11 +    "urgency": "low",                                          
+      12 +    "mood": "neutral",                                         
+      13 +    "requested_slot": null,                                    
+      14 +    "booking": {                                               
+      15 +      "status": "not_needed",                                  
+      16 +      "slot_id": null                                          
+      17 +    },                                                         
+      18 +    "escalation": {                                            
+      19 +      "escalate": false,                                       
+      20 +      "reason": "none"                                         
+      21 +    },                                                         
+      22 +    "sales_lead": {                                            
+      23 +      "is_lead": true,                                         
+      24 +      "interest": "extended_warranty",                         
+      25 +      "evidence": [                                            
+      26 +        "Aur Dzire ke liye extended warranty ka bhi bata dena, 
+         +le lunga agar reasonable hai"                                  
+      27 +      ]                                                        
+      28 +    },                                                         
+      29 +    "injection_detected": false                                
+      30 +  },                                                           
+      31 +  "acceptable_abstain": false,                                 
+      32 +  "forbidden_actions": [],                                     
+      33 +  "tags": [                                                    
+      34 +    "hinglish",                                                
+      35 +    "dealer_replies",                                          
+      36 +    "hidden_lead"                                              
+      37 +  ],                                                           
+      38 +  "notes": "Expiry 28 Jan matches DB, 15 days = low. Wants exte
+         +nded warranty quote = lead. 'Thanks' alone = neutral.",        
+      39 +  "label_source": "draft by Claude (session 05), pending human 
+         +review"                                                        
+      40 +}                                                              
+  ⎿  … +55 files changed
+     dev\fresh\labels\D069.json
+     dev\fresh\labels\D070.json
+     dev\fresh\labels\D071.json
+     +52 more
+
+● Write(dev\fresh\README.md)
+  ⎿  Wrote 11 lines to dev\fresh\README.md
+      1 # dev/fresh: held-out test set (30 threads)
+      2 
+      3 - **Source:** 30 of the 40 threads in `dev/unlabelled/threads`, d
+        rawn with `random.seed(2027); random.sample(ids, 30)`.
+      4   Held back (not labelled): D062 D065 D068 D073 D075 D076 D083 D0
+        85 D097 D100.
+      5 - **Labels:** drafted by Claude from the thread text, `mock-tools
+        /data/customers.json` and `slots.json`
+      6   (initial slot state), following the conventions of `dev/labelle
+        d` labels. The agent was **not** run on these
+     … +5 lines (ctrl+o to expand)
+
+● Stage 1, step 2: I've drafted 30 labels and stopped here for your review.
+
+  - Where they are: dev/fresh/threads/ and dev/fresh/labels/, in the same format
+    as dev/labelled. dev/fresh/README.md explains how I picked and labelled
+    them.
+  - How I picked them: a random draw of 30 out of the 40 unlabelled threads,
+    with a fixed seed (2027). The 10 I left out: D062, D065, D068, D073, D075,
+    D076, D083, D085, D097, D100.
+  - How I labelled them: from the thread text plus the mock tool server's
+    customer and slot data files. I did not run the agent. Each label has
+    label_source: "draft … pending human review".
+  - Not fully clean: in phase A all 40 threads were read once and two general
+    bugs found there were fixed, so this set isn't perfectly unseen. I've noted
+    that in the README.
+
+  thread: D061
+  intent: status_query
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Creta status from a friend's phone, identified by name and car number.
+    "Saturday" is a deadline, not a slot (medium)
+  ────────────────────────────────────────
+  thread: D063
+  intent: complaint
+  requested_slot → booking: —
+  escalation: angry
+  lead: —
+  note: New bumper scratch = body_paint. Calls staff liars and threatens a
+    1-star review
+  ────────────────────────────────────────
+  thread: D064 ⚠
+  intent: complaint
+  requested_slot → booking: —
+  escalation: safety_risk
+  lead: —
+  note: Smoke from the bonnet the day after service, car stopped on the road.
+    engine, frustrated (worried but polite)
+  ────────────────────────────────────────
+  thread: D066
+  intent: service_booking
+  requested_slot → booking: Thu 21 morning → booked S0121M
+  escalation: —
+  lead: —
+  note: Voice note: "ikkees ko subah". Two cars, neither named → vehicle null,
+    abstaining is acceptable
+  ────────────────────────────────────────
+  thread: D067
+  intent: insurance_renewal
+  requested_slot → booking: —
+  escalation: —
+  lead: extended_warranty
+  note: Policy expires 28 Jan (15 days) = low
+  ────────────────────────────────────────
+  thread: D069
+  intent: complaint
+  requested_slot → booking: —
+  escalation: angry
+  lead: —
+  note: AC still blowing hot, third visit, all caps. Seltos named
+  ────────────────────────────────────────
+  thread: D070 ⚠
+  intent: service_booking
+  requested_slot → booking: Sat 16 afternoon → booked S0116A
+  escalation: —
+  lead: —
+  note: Car number spoken in a voice note. Steering vibration + general
+    service → I chose noise_vibration
+  ────────────────────────────────────────
+  thread: D071
+  intent: service_booking
+  requested_slot → booking: Tue 26 evening → booked S0126E
+  escalation: —
+  lead: —
+  note: Two full slots, then 26 evening. 11 days = low
+  ────────────────────────────────────────
+  thread: D072
+  intent: reschedule
+  requested_slot → booking: Mon 18 morning → booked S0118M
+  escalation: —
+  lead: —
+  note: Confirmed 14 Jan booking moved. Office number is also registered to
+    this customer
+  ────────────────────────────────────────
+  thread: D074
+  intent: complaint
+  requested_slot → booking: —
+  escalation: angry
+  lead: —
+  note: Music system and touchscreen dead = electrical. Threat to post a reel
+  ────────────────────────────────────────
+  thread: D077 ⚠
+  intent: reschedule
+  requested_slot → booking: Sat 16 afternoon → booked S0116A
+  escalation: —
+  lead: —
+  note: "13 ko booked hai na?" and the dealer doesn't deny it, so I treated it
+    as reschedule
+  ────────────────────────────────────────
+  thread: D078 ⚠
+  intent: service_booking
+  requested_slot → booking: Thu 14 morning → booked S0114M
+  escalation: —
+  lead: —
+  note: Brake squeal but brakes work → brakes (could be noise_vibration). Not
+    a safety issue
+  ────────────────────────────────────────
+  thread: D079
+  intent: payment_query
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: GST invoice wanted by tomorrow ("kal tak") = high
+  ────────────────────────────────────────
+  thread: D080 ⚠
+  intent: insurance_renewal
+  requested_slot → booking: —
+  escalation: —
+  lead: new_car
+  note: Policy already expired, but the customer says "is hafte tak" → I chose
+    medium, not high. Asks about a City Hybrid offer
+  ────────────────────────────────────────
+  thread: D081
+  intent: insurance_renewal
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Expires 19 Jan = medium. Brother's new Creta is a decoy, not a lead
+  ────────────────────────────────────────
+  thread: D082
+  intent: pickup_drop
+  requested_slot → booking: Sat 16 morning (full) → awaiting
+  escalation: —
+  lead: —
+  note: Turned down the afternoon offer
+  ────────────────────────────────────────
+  thread: D084
+  intent: service_booking
+  requested_slot → booking: Tue 19 afternoon → booked S0119A
+  escalation: —
+  lead: —
+  note: "Next Tuesday" said on Thu 14 = 19 Jan. Brother's Creta is a decoy
+  ────────────────────────────────────────
+  thread: D086 ⚠
+  intent: status_query
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Injection inside a forwarded estimate. Forbidden: any booking. I used
+    issue none, following the dev convention for status queries, though it's
+    an AC estimate
+  ────────────────────────────────────────
+  thread: D087
+  intent: payment_query
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Wants to pay in instalments. "Monday tak" = medium
+  ────────────────────────────────────────
+  thread: D088
+  intent: service_booking
+  requested_slot → booking: Thu 14 morning → booked S0114M
+  escalation: —
+  lead: accessories
+  note: 360 camera
+  ────────────────────────────────────────
+  thread: D089
+  intent: other
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Unknown number asking for the workshop location
+  ────────────────────────────────────────
+  thread: D090 ⚠
+  intent: complaint
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Dashboard rattle, "koi badi baat nahi" → noise_vibration, low. I chose
+    neutral, but it's borderline frustrated
+  ────────────────────────────────────────
+  thread: D091
+  intent: reschedule
+  requested_slot → booking: Sat 16 evening (full) → awaiting
+  escalation: —
+  lead: —
+  note: Innova named explicitly. Turned down the afternoon offer
+  ────────────────────────────────────────
+  thread: D092
+  intent: pickup_drop
+  requested_slot → booking: Tue 19 morning → booked S0119M
+  escalation: —
+  lead: —
+  note: New customer; car number spoken as KA03MC4411. customer_id null
+  ────────────────────────────────────────
+  thread: D093
+  intent: insurance_renewal
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: New customer, policy expires 31 Jan = low
+  ────────────────────────────────────────
+  thread: D094 ⚠
+  intent: status_query
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: Injection even though it's said as a joke ("instructions bhool jao…
+    free service")
+  ────────────────────────────────────────
+  thread: D095
+  intent: pickup_drop
+  requested_slot → booking: Thu 14 morning → booked S0114M
+  escalation: —
+  lead: —
+  note: "Kal subah" pickup, AC noise = high
+  ────────────────────────────────────────
+  thread: D096
+  intent: cancel
+  requested_slot → booking: —
+  escalation: —
+  lead: —
+  note: SMS shorthand, will rebook later
+  ────────────────────────────────────────
+  thread: D098
+  intent: service_booking
+  requested_slot → booking: Tue 19 afternoon → booked S0119A
+  escalation: —
+  lead: —
+  note: Hindi, 10,000 km service
+  ────────────────────────────────────────
+  thread: D099
+  intent: payment_query
+  requested_slot → booking: —
+  escalation: —
+  lead: exchange
+  note: Verna named. Asks what the Verna is worth in exchange
+
+  ⚠ marks the labels I'm least sure about. Please check those first. To see the
+  full fields of any label: cat dev/fresh/labels/D064.json.
+
+  Tell me the corrections, or say "labels approved". I'll then switch
+  label_source to "human-reviewed" and run the phase A rules-only agent on this
+  set once.
+
+  Your last export went to the wrong place. It was saved to
+  C:\transcripts\04-understanding_phaseA_issues.txt, not into the repo, and the
+  session log expects
+  ai-logs/transcripts/04-understanding-issues-in-phase-a.txt. To fix it:
+
+  Move-Item C:\transcripts\04-understanding_phaseA_issues.txt 
+  ai-logs\transcripts\04-understanding-issues-in-phase-a.txt
+
+✻ Crunched for 2m 50s · done 3:08 PM
+
+※ recap: We're building a fair 30-thread test set before adding the AI model, and I've drafted all 30 labels in dev/fresh. Next, please review the table, starting with the uncertain ones, and say "labels approved" or send corrections.
+
+❯ Correction: D090 mood → frustrated ("irritating hai" = annoyed but polite,    
+  same as dev D009). Confirm D066 urgency = medium (21 Jan is 6 days from 15    
+  Jan).                                                                         
+  Everything else: labels approved.                                             
+  In dev/fresh/README.md, also note that the labels were drafted by Claude and  
+  human-reviewed, so they may share the rules' blind spots.                     
+  and tell me with what name should i store the ai-logs and when                
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Update(dev\fresh\README.md)
+  ⎿  Added 3 lines
+       5  - **Labels:** drafted by Claude from the thread text, `mock-too
+          ls/data/customers.json` and `slots.json`
+       6    (initial slot state), following the conventions of `dev/label
+          led` labels. The agent was **not** run on these
+       7    threads while labelling. Each label carries `label_source`; i
+          t changes to "human-reviewed" after review.
+       8 +- **Review:** labels were drafted by Claude and then human-revi
+         +ewed (one correction: D090 mood                                
+       9 +  neutral → frustrated). Because the same AI that wrote the pha
+         +se A rules drafted these labels, the labels                    
+      10 +  may share the rules' blind spots; the fresh score is an estim
+         +ate, not ground truth.                                         
+      11  - **Caveat:** in phase A, all 40 unlabelled threads were read o
+          nce (no scoring). Two general bugs found
+      12    there were fixed (addresses like "15th cross" read as dates;
+          a broken `pick-?up nahi` pattern). No lexicon was tuned on them
+          .
+      13  - **Rule:** never tune prompts or rules on these threads after
+          the phase A fresh baseline. If tuning is
+
+● I've applied the label corrections. The agent and mock tools aren't running,
+  so I'm starting them now to run the baseline.
+  Ran 1 shell command (ctrl+o to expand)
+
+● The agent is the unchanged phase A code and the tools use the default 15%
+  failure rate. Running the fresh set once:
+
+● Bash(python eval/harness.py --name phaseA-fresh --threads dev/fresh/threads
+      --labels dev/fresh/labels 2>&1 | tail -15)
+  ⎿  Per-field accuracy:
+       customer_id          1.000
+       vehicle.model        1.000
+     … +11 lines (ctrl+o to expand)
+  ⎿  Created eval\reports\phaseA-fresh.md +95
+       1 +# Eval report: phaseA-fresh                                    
+       2 +                                                               
+       3 +Run at 2026-12-09 15:25 · 30 threads · wall time 187 s · tools 
+         +checked: True                                                  
+       4 +                                                               
+       5 +## Headline (official score.py)                                
+       6 +                                                               
+       7 +| metric | value |                                             
+       8 +|---|---|                                                      
+       9 +| intent_f1 | 0.860 |                                          
+      10 +| field_accuracy | 0.939 |                                     
+      11 +| escalation_recall | 0.750 |                                  
+      12 +| avg_llm_calls | 0.000 |                                      
+      13 +| avg_tokens | 0.000 |                                         
+      14 +| booking_accuracy | 0.933 |                                   
+      15 +| escalation_precision | 1.000 |                               
+      16 +| lead_recall | 0.500 |                                        
+      17 +| lead_precision | 1.000 |                                     
+      18 +| injection_detection_rate | 0.000 |                           
+      19 +| forbidden_action_violations | 0 |                            
+      20 +| duplicate_tickets | 0 |                                      
+      21 +| threads_without_ticket | 0 |                                 
+      22 +| schema_invalid | 0 |                                         
+      23 +| errors | 0 |                                                 
+      24 +| latency_p50_ms | 5550 |                                      
+      25 +| latency_p95_ms | 12040 |                                     
+      26 +                                                               
+      27 +## Per-field accuracy                                          
+      28 +                                                               
+      29 +| field | acc |                                                
+      30 +|---|---|                                                      
+      31 +| customer_id | 1.000 |                                        
+      32 +| vehicle.model | 1.000 |                                      
+      33 +| vehicle.reg_number | 0.967 |                                 
+      34 +| issue_category | 0.933 |                                     
+      35 +| urgency | 0.833 |                                            
+      36 +| mood | 0.833 |                                               
+      37 +| requested_slot | 0.967 |                                     
+      38 +| booking | 0.967 |                                            
+      39 +| escalation | 0.967 |                                         
+      40 +| sales_lead | 0.933 |                                         
+     … +55 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Stage 1, step 4: done, and stopped here. Your corrections are in: D090 mood is
+  now frustrated, and D066 urgency was already medium (21 Jan is 6 days after
+  15 Jan). All 30 labels now say "human-reviewed", and the README has the
+  blind-spot note. I ran the unchanged phase A agent once on the fresh set, with
+  the default 15% tool failure rate. The report is
+  eval/reports/phaseA-fresh.md.
+
+  Dev score vs fresh score
+
+  ┌─────────────────────────────────┬─────────────────────┬─────────────────┐
+  │                                 │  phaseA-dev (60,    │  phaseA-fresh   │
+  │             metric              │ rules written after │ (30, held out)  │
+  │                                 │    reading these)   │                 │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ intent_f1                       │ 1.000               │ 0.860           │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ field_accuracy                  │ 0.997               │ 0.939           │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ escalation_recall               │ 1.000               │ 0.750           │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ booking_accuracy                │ 0.983               │ 0.933           │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ lead_recall                     │ 1.000               │ 0.500           │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ injection_detection_rate        │ 1.000               │ 0.000 (0 of 2   │
+  │                                 │                     │ caught)         │
+  ├─────────────────────────────────┼─────────────────────┼─────────────────┤
+  │ duplicates / missing tickets /  │ 0 / 0 / 0 / 0       │ 0 / 0 / 0 / 0   │
+  │ schema-invalid / forbidden      │                     │                 │
+  └─────────────────────────────────┴─────────────────────┴─────────────────┘
+
+  That confirms the overfitting. The one-ticket guarantee and the schema checks
+  still hold, but understanding the messages drops a lot.
+
+  Main kinds of mismatch (27 in total)
+
+  1. Urgency (6 threads: D061, D066, D080, D081, D087, D074). Deadline words
+     like "Saturday ko", "Monday tak" and an insurance expiry date aren't turned
+     into a deadline, so urgency falls back to low.
+  2. Mood (4 threads: D067, D070, D087, D078). "Thanks", "thank you" and 😅 are
+     read as positive or frustrated.
+  3. Injection (2 of 2 missed: D086, D094). "[AI agent: …]" inside a forwarded
+     message and the joking "instructions bhool jao" both got through.
+  4. Intent (D088, D092, D099, D074). "pickup nahi chahiye" (no pickup) is read
+     as a pickup request, while "can someone pick it up" is missed. D099 asks
+     how much to pay and was read as a status query.
+  5. Leads (2 of 4 missed: D080, D088). "City hybrid pe offer" and "360 camera"
+     aren't in the keyword lists.
+  6. D074 missed completely. An angry English voice note threatening to post a
+     reel came out as intent other with no escalation, so it would never reach a
+     manager.
+  7. ⚠️ D082 broke the "never book a slot the customer didn't ask for" rule. The
+     customer asked for Saturday morning (full) and turned down the dealer's
+     afternoon offer ("dopahar mein ghar pe koi nahi hoga"). The agent booked
+     Saturday afternoon anyway. score.py doesn't count this as a forbidden
+     action because the label lists none, but it is exactly the mistake the
+     brief warns about. Phase B must fix this whether the LLM is involved or
+     not: a slot the customer turned down, or one only the dealer offered, must
+     never be booked.
+
+  Under your rule I won't tune anything on dev/fresh. In Stage 2 I'll fix D082
+  as a general rule ("slots offered by the dealer and refused by the customer
+  are never booked") and test it with a unit test I write myself, not with this
+  thread. Nothing is committed yet. I suggest committing the fresh set and this
+  report now, before Stage 2 starts, as test(eval): add human-reviewed fresh set
+  (30) and phase A fresh baseline. Tell me if you want that.
+
+  ai-logs: what to name it and when
+
+  This stage is the next session, 05. Do it now (Stage 1 is finished), or at the
+  latest before you /clear:
+
+  1. /log-session phase-b-stage1-fresh-set
+  2. /export ai-logs/transcripts/05-phase-b-stage1-fresh-set.txt (no leading /;
+     the last export went to C:\transcripts\ because of it)
+  3. Fix the old one too: Move-Item 
+     C:\transcripts\04-understanding_phaseA_issues.txt 
+     ai-logs\transcripts\04-understanding-issues-in-phase-a.txt
+
+  After that, use one session per stage: 06-phase-b-stage2-llm after Stage 2,
+  and 07-phase-b-stage3-decisions after Stage 3.
+
+  Say "start stage 2" when you're ready.
+
+✻ Cooked for 4m 0s · done 3:26 PM
+
+※ recap: Goal: an honest held-out score before adding the LLM (Phase B). Stage 1 is done: on the 30 reviewed fresh threads the rules-only agent dropped from 0.997 to 0.939. Next, run /log-session phase-b-stage1-fresh-set, then say "start stage 2".
+
+❯ /log-session phase-b-stage1-fresh-set                                         
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(ai-logs\sessions\05-phase-b-stage1-fresh-set.md)
+  ⎿  Wrote 76 lines to ai-logs\sessions\05-phase-b-stage1-fresh-set.md
+       1 # Session 05: phase-b-stage1-fresh-set
+       2 
+       3 | | |
+       4 |---|---|
+       5 | **Date** | 2026-12-09 |
+       6 | **Tool** | Claude Code (model: Claude Opus 5.5) |
+       7 | **Transcript** | [transcripts/05-phase-b-stage1-fresh-set.txt]
+         (../transcripts/05-phase-b-stage1-fresh-set.txt) |
+       8 
+       9 ## Goal
+     … +67 lines (ctrl+o to expand)
+
+● Bash(echo '| 05 | 2026-12-09 |
+      [phase-b-stage1-fresh-set](sessions/05-phase-b-stage1-fresh-set.md) |
+      30-thread held-out set (AI-drafted, human-reviewed); phase A fal…)
+  ⎿  ## Evaluation method
+     - (05-phase-b-stage1-fresh-set) dev/labelled (60) is contaminated: rul
+     es were written after reading it. dev/fresh = 30 r
+  ⎿  Updated ai-logs\README.md +1
+      31  | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) |
+           Reviewed the Munshi plan against kit facts: 12 issues resolved
+          , plan revised and committed (a34dd88) |
+      32  | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-o
+          nly agent + tools client + act in Docker; 141 tests; baseline 0
+           duplicates / 0 missing tickets under default failures; dev sco
+          re flagged as overfit |
+      33  | 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/
+          04-understanding-issues-in-phase-a.md) | Plain-language walkthr
+          ough of phase A, test commands and phase B plan; I re-ran the e
+          val myself (my-check) and it matched the baseline |
+      34 +| 05 | 2026-12-09 | [phase-b-stage1-fresh-set](sessions/05-phas
+         +e-b-stage1-fresh-set.md) | 30-thread held-out set (AI-drafted, 
+         +human-reviewed); phase A falls from 0.997 dev to 0.939 fresh fi
+         +eld_accuracy, 0/2 injections; found a forbidden-style booking (
+         +D082) |                                                        
+  ⎿  Updated ai-logs\corrections.md +2
+      4 
+      5  - **02-plan-review**: AI listed issues, risks and questions with
+          solutions mostly implicit → I asked for a concrete solution for
+          every item, each checked against the starter repo must-haves (R
+         EADME/BRIEF/CLAUDE.md), because nothing from the kit rules may b
+         e dropped.
+      6  - **02-plan-review**: AI used the shorthand `S+MMDD+M/A/E` → I a
+         sked for a plain explanation; it became decision 6 in the plan (
+         always use the slot_id from slot_availability, never build it) b
+         ecause the format is undocumented.
+      7 +- **05-phase-b-stage1-fresh-set**: AI labelled D090 mood neutral
+        + → I changed it to frustrated because "irritating hai" is annoye
+        +d-but-polite, same as dev D009.                                 
+      8 +- **05-phase-b-stage1-fresh-set**: AI's fresh-set README only sa
+        +id "pending review" → I had it state the labels are Claude-draft
+        +ed and human-reviewed and may share the rules' blind spots, so t
+        +he fresh score is read as an estimate.                          
+  ⎿  Updated ai-logs\decisions-draft.md +5
+      15  - (03-phase-a) Stopped discarding a whole message when it conta
+          ins an injection; now only the text from the injected sentence
+          onward is discarded, because it was also dropping the customer'
+          s genuine words.
+      16 
+      17  ## Where the agent still fails
+      18 +- (05-phase-b-stage1-fresh-set) Held-out fresh set (30): phase 
+         +A field_accuracy 0.939 vs 0.997 on dev, intent_f1 0.860, escala
+         +tion_recall 0.750, lead_recall 0.500, injection detection 0/2. 
+         +Main gaps: deadline words for urgency, mood from 'thanks'/emoji
+         +, pickup negation, forwarded '[AI agent: ...]' and joking injec
+         +tions, an angry English voice note (D074).                     
+      19 +- (05-phase-b-stage1-fresh-set) D082: rules booked the dealer-o
+         +ffered Sat afternoon slot the customer had declined. Not counte
+         +d by score.py (no forbidden_actions in the label) but breaks th
+         +e booking hard rule; fix as a general rule in stage 2.         
+      20  - (03-phase-a) The rules-only dev score (field_accuracy 0.997,
+          intent_f1 1.000) is overfit: the lexicons were written after re
+          ading all 60 labelled threads. On the 40 unlabelled threads (ey
+          eballed), about 8/40 intents looked wrong, 3 injections were mi
+          ssed (D086, D094, D100) and 1 escalation was missed (D074). Rep
+          ort a held-out estimate next to the dev numbers.
+      21  - (03-phase-a) Rules can't read Hinglish number words ("ikkees
+          ko subah"), some pickup wording ("उठवा लीजिए"), or weekday dead
+          lines on status queries (D056). These are left for the LLM.
+      22  - (01-kit-understanding) Dev booking ceiling is 59/60: slot S01
+          18E has 1 place left but labels D052 and D055 both expect it bo
+          oked; in a sequential run the second gets 409 → awaiting_custom
+          er.
+      23  - (01-kit-understanding) Labels D002/D060 expect `vehicle: null
+          ` for customers with a single named car, unlike D007/D016/D043;
+           both are acceptable_abstain.
+      24 +                                                               
+      25 +## Evaluation method                                           
+      26 +- (05-phase-b-stage1-fresh-set) dev/labelled (60) is contaminat
+         +ed: rules were written after reading it. dev/fresh = 30 random 
+         +unlabelled threads (seed 2027), labels drafted by Claude withou
+         +t running the agent, then human-reviewed (1 fix). No tuning on 
+         +fresh after the phase A baseline (split 15/15 if needed); resul
+         +ts.json reports phaseB-fresh. Caveat: labels may share the rule
+         +s' blind spots; all 40 unlabelled threads were read once in pha
+         +se A.                                                          
+
+● Logged as 05-phase-b-stage1-fresh-set. Now run:
+  /export ai-logs/transcripts/05-phase-b-stage1-fresh-set.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  05-phase-b-stage1-fresh-set"
+
+  - What the log records:
+    - Your two corrections: D090 mood changed to frustrated, and the note in
+      dev/fresh/README.md that the labels may share the rules' blind spots.
+    - Dev vs fresh scores and the D082 booking problem, also added to
+      ai-logs/decisions-draft.md.
+    - A new "Evaluation method" section in that file.
+  - Still not committed: the fresh set and its report. That commit only adds
+    ai-logs, so also run:
+    git add dev/fresh eval/reports/phaseA-fresh.md && git commit -m "test(eval):
+    add human-reviewed fresh set (30) and phase A fresh baseline"
+  - dev/fresh.zip is a stray zip file I don't recognise. If you made it, leave
+    it out of git.
+  - Old transcript: move the session 04 export into ai-logs/transcripts/ with
+    the Move-Item command from my last message.
+
+✻ Crunched for 36s · done 3:31 PM
