@@ -11,6 +11,9 @@
       queueTitle: "What needs you", loading: "Loading the Munshi desk…", banner: "Sample data from test runs, Sharma Motors (demo)", undo: "Undo",
       gRed: "Call now", gBuyer: "Possible car buyers", gAmber: "Needs your decision", gBlue: "To do", gGreen: "Done by Munshi",
       fAll: "All messages", fBuyer: "Possible car buyers", interestedIn: "Interested in", newCustomer: "New customer",
+      show: "Show:", searchPh: "Search name, phone or number plate", noMatch: "Nothing matches. Try another word or show all messages.",
+      f: { all: "All messages", red: "Call now", amber: "Needs your decision", buyer: "Possible car buyers",
+        trick: "Trick messages (ignored)", waiting: "Waiting for customer", booked: "Booked", newcust: "New customers", done: "Done by me" },
       interest: { new_car: "a new car", exchange: "exchange of their car", accessories: "accessories", extended_warranty: "extended warranty" },
       tryBtn: "+ Try a live message", tryHead: "Try a live message", tryWho: "Who is writing?", tryNew: "New customer (number not on file)",
       tryMsg: "Customer's message (English, Hinglish or Hindi)", tryMore: "+ Add another message", tryExamples: "Or start from an example:",
@@ -64,6 +67,9 @@
       queueTitle: "आपके लिए काम", loading: "मुंशी डेस्क लोड हो रहा है…", banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वापस लें",
       gRed: "अभी कॉल करें", gBuyer: "संभावित गाड़ी खरीदार", gAmber: "आपका फ़ैसला चाहिए", gBlue: "करना है", gGreen: "मुंशी ने संभाल लिया",
       fAll: "सभी संदेश", fBuyer: "संभावित गाड़ी खरीदार", interestedIn: "रुचि", newCustomer: "नया ग्राहक",
+      show: "दिखाएँ:", searchPh: "नाम, फ़ोन या नंबर प्लेट खोजें", noMatch: "कुछ नहीं मिला। कोई और शब्द आज़माएँ या सभी संदेश दिखाएँ।",
+      f: { all: "सभी संदेश", red: "अभी कॉल करें", amber: "आपका फ़ैसला चाहिए", buyer: "संभावित गाड़ी खरीदार",
+        trick: "चालाकी वाले संदेश (अनदेखे)", waiting: "ग्राहक का इंतज़ार", booked: "बुक हो गए", newcust: "नए ग्राहक", done: "मेरे द्वारा पूरे" },
       interest: { new_car: "नई गाड़ी", exchange: "गाड़ी का एक्सचेंज", accessories: "एक्सेसरी", extended_warranty: "एक्सटेंडेड वारंटी" },
       tryBtn: "+ लाइव संदेश आज़माएँ", tryHead: "लाइव संदेश आज़माएँ", tryWho: "कौन लिख रहा है?", tryNew: "नया ग्राहक (नंबर रिकॉर्ड में नहीं)",
       tryMsg: "ग्राहक का संदेश (अंग्रेज़ी, हिंग्लिश या हिंदी)", tryMore: "+ एक और संदेश जोड़ें", tryExamples: "या किसी उदाहरण से शुरू करें:",
@@ -200,7 +206,19 @@
   const whenOf = r => (r.thread && r.thread.now) ? new Date(r.thread.now).getTime() : r.created_at * 1000;
   const fmtWhen = ms => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const ICON = { red: "!", buyer: "₹", amber: "?", blue: "→", green: "✓" };
-  let filter = "all";
+  let filter = "all", query = "";
+  // "Show:" choices. Each counts the messages that match; "Done by me" counts handled ones.
+  const SHOW = {
+    all: v => true, red: v => v.color === "red", amber: v => v.color === "amber", buyer: v => v.lead,
+    trick: v => v.k.injection_detected, waiting: v => v.k.booking.status === "awaiting_customer",
+    booked: v => v.k.booking.status === "booked", newcust: v => !v.k.customer_id, done: v => !!v.done,
+  };
+  const flat = s => String(s || "").toLowerCase().replace(/[\s\-]/g, "");
+  function matchesQuery(v) {
+    if (!query) return true;
+    const q = flat(query);
+    return [v.name, v.phone, v.k.vehicle.reg_number, v.k.customer_id].some(x => flat(x).includes(q));
+  }
 
   // ------------------------------------------------------------------ render
   function render() {
@@ -208,13 +226,15 @@
     document.querySelectorAll("[data-i18n]").forEach(el => { const v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
     $("#lang-en").setAttribute("aria-pressed", lang === "en"); $("#lang-hi").setAttribute("aria-pressed", lang === "hi");
     const views = rows.map(view);
-    const shown = filter === "buyer" ? views.filter(v => v.lead) : views;
-    const open = shown.filter(v => !v.done).sort((a, b) => a.rank - b.rank || whenOf(b.r) - whenOf(a.r));
+    const pick = SHOW[filter] || SHOW.all;
+    const shown = views.filter(v => pick(v) && matchesQuery(v));
+    const open = filter === "done" ? [] : shown.filter(v => !v.done).sort((a, b) => a.rank - b.rank || whenOf(b.r) - whenOf(a.r));
     const handled = shown.filter(v => v.done).sort((a, b) => b.done.at - a.done.at);
-    const nLeads = views.filter(v => v.lead && !v.done).length;
-    $("#filters").innerHTML = [["all", t().fAll], ["buyer", `₹ ${t().fBuyer} (${nLeads})`]].map(([f, s]) =>
-      `<button class="chip${f === "buyer" ? " chip-buyer" : ""}" data-f="${f}" aria-pressed="${filter === f}">${esc(s)}</button>`).join("");
-    document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; selected = null; render(); }));
+    const count = f => views.filter(v => SHOW[f](v) && (f === "done" || !v.done)).length;
+    $("#show-l").textContent = t().show;
+    $("#show").innerHTML = Object.keys(SHOW).map(f =>
+      `<option value="${f}"${f === filter ? " selected" : ""}>${esc(t().f[f])} (${count(f)})</option>`).join("");
+    $("#search").placeholder = t().searchPh; $("#search").setAttribute("aria-label", t().searchPh);
     order = open.concat(handled);
     $("#qcount").textContent = `${open.filter(v => v.color !== "green").length} / ${views.length}`;
     let html = "";
@@ -224,7 +244,8 @@
       html += `<div class="ghead c-${c}"><span class="ico c-${c}" aria-hidden="true">${ICON[c]}</span>${esc(t()["g" + c[0].toUpperCase() + c.slice(1)])} (${g.length})</div><ul class="group">${g.map(itemHtml).join("")}</ul>`;
     }
     if (handled.length) html += `<details class="handled"><summary>${esc(t().handled(handled.length))}</summary><ul class="group">${handled.map(itemHtml).join("")}</ul></details>`;
-    $("#groups").innerHTML = html || `<p class="empty" style="padding:16px">${esc(t().loading)}</p>`;
+    if (filter === "done" && handled.length) html = `<ul class="group">${handled.map(itemHtml).join("")}</ul>`;
+    $("#groups").innerHTML = html || `<p class="empty" style="padding:16px">${esc(rows.length ? t().noMatch : t().loading)}</p>`;
     document.querySelectorAll(".item").forEach(el => el.addEventListener("click", () => select(el.dataset.key)));
     if ((!selected || !order.some(x => keyOf(x.r) === selected)) && open.length) selected = keyOf(open[0].r);
     renderDetail();
@@ -327,6 +348,8 @@
   $("#tab-queue").addEventListener("click", () => showTab("queue"));
   $("#tab-health").addEventListener("click", () => showTab("health"));
   const setLang = l => { lang = l; localStorage.setItem("munshi.lang", l); render(); if (!$("#view-health").hidden) renderHealth(); };
+  $("#show").addEventListener("change", e => { filter = e.target.value; selected = null; render(); });
+  $("#search").addEventListener("input", e => { query = e.target.value.trim(); selected = null; render(); });
   $("#lang-en").addEventListener("click", () => setLang("en"));
   $("#lang-hi").addEventListener("click", () => setLang("hi"));
 
@@ -411,7 +434,7 @@
       if (res.status === 429) { status.textContent = t().tryRate; $("#c-send").disabled = false; return; }
       if (!res.ok) { status.textContent = t().tryFail; $("#c-send").disabled = false; return; }
       const capped = res.headers.get("X-Munshi-Mode") === "daily_cap";
-      filter = "all"; await load();
+      filter = "all"; query = ""; $("#search").value = ""; await load();
       const row = rows.find(r => r.thread_id === id);
       if (row) select(keyOf(row));
       closeComposer();

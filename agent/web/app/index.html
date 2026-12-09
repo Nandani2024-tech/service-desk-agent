@@ -27,7 +27,8 @@
   <section class="queue" aria-label="Queue">
     <div class="trybar"><button class="trybtn" id="try-open" data-i18n="tryBtn">+ Try a live message</button></div>
     <div class="qhead"><h2 data-i18n="queueTitle">What needs you</h2><span class="qcount" id="qcount"></span></div>
-    <div class="filters" id="filters" role="group" aria-label="Filter"></div>
+    <div class="showbar"><label id="show-l" for="show">Show:</label><select id="show"></select></div>
+    <div class="searchbar"><input id="search" type="search" placeholder="Search name, phone or number plate" autocomplete="off"></div>
     <div id="groups"></div>
   </section>
   <section class="chat" aria-label="Conversation" id="chat"><p class="empty" data-i18n="loading">Loading the Munshi desk…</p></section>

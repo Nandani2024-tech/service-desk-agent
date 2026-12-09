@@ -152,3 +152,11 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .mact { display: flex; gap: 10px; }
 .mact .secondary { margin: 0; width: 40%; }
 .mact .primary { width: 60%; }
+
+/* show + search */
+.showbar { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; }
+.showbar label { font-weight: 700; }
+.showbar select { flex: 1; font: inherit; font-size: .95rem; padding: 7px 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff; }
+.searchbar { padding: 0 16px 10px; }
+.searchbar input { width: 100%; font: inherit; font-size: .95rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; }
+.showbar select:focus-visible, .searchbar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

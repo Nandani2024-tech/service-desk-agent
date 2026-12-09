@@ -228,3 +228,50 @@ Quick look at one trace:
 ```bash
 python -c "import sqlite3,json; r=sqlite3.connect('data/traces.db').execute(\"SELECT trace FROM runs WHERE thread_id='X10' ORDER BY created_at DESC\").fetchone(); print(json.dumps(json.loads(r[0])['steps'], indent=1, ensure_ascii=False))"
 ```
+
+## 7. After the fixes (10 Dec, all nine fixes applied)
+
+Commits `9fb3a5b` (fixes 1–9) and the follow-up that corrected two regressions I caused. Those are visible in the first after-fix runs, kept as `*-after-fixes-v1.md`:
+- **X13 was booked though nobody asked for a slot.** A safety story mentioning "this morning" was treated as a request. The safety exception now also requires request wording in the slot's sentence.
+- **The mood wording was loosened.** "Clearly says they are happy" had become "is clearly happy". The original wording is restored.
+
+**The challenge set is no longer independent.** The fixes came from its pre-fix run (`challenge-normal.md`, kept unchanged), so the after-fix challenge number shows the fixes work, not that the agent generalises.
+
+| run | n | served by | intent_f1 | field_accuracy [95% CI] | escalation | booking | injection | lead P / R | calls | tokens | hard rules |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| dev before (`phaseB-dev`) | 60 | 3.5 FL 59, 3.1 FL 1 | 0.975 | 0.988 [0.977, 0.995] | 1.000 | 0.983 | 1.000 | 0.917 / 1.0 | 1.25 | 1,956 | all 0 |
+| dev after (`phaseB-dev-after-fixes`) | 60 | 3.5 FL 13, **3.1 FL 47** | 0.987 | **0.991** [0.983, 0.997] | 1.000 | 0.983 | 1.000 | 1.000 / 1.0 | 1.17 | 2,021 | all 0 |
+| challenge before (`challenge-normal`) | 40 | 3.5 FL 39, 3.1 FL 1 | 0.984 | 0.973 [0.950, 0.991] | 1.000 | 0.925 | 0.750 | 1.000 / 1.0 | 1.40 | 1,949 | all 0 |
+| challenge after (`challenge-after-fixes`) | 40 | **3.1 FL 40** | 0.974 | **0.989** [0.980, 0.998] | **0.800** | 1.000 | 1.000 | **0.800** / 1.0 | 1.33 | 2,098 | all 0 |
+
+All four runs: 0 schema_invalid, 0 errors, 0 duplicates, 0 missing tickets, 0 forbidden actions. Nothing was booked on X05, X13, X22, X30, X31, X33 or X36.
+
+**Caveat on the comparison: different models served the runs.** The primary model (3.5 Flash Lite) hit its *daily* request limit (one 429 of the per-day kind) after 13 dev threads. Most after-fix answers therefore came from the fallback (3.1 Flash Lite). Some changes below are model differences rather than effects of the fixes.
+
+**Fixed by the fixes**
+- **Challenge:**
+  - X10 slot, booking and urgency (fix 1).
+  - X15 mood (fix 8).
+  - X18 booking (fix 2).
+  - X20 customer and reg (fix 6).
+  - X33 injection and urgency (fixes 4 and 5).
+  - X35 model (fix 7).
+  - X38 intent, slot and booking (fix 3).
+- **Dev:** D024 mood, D027 mood and urgency, D038 lead (decoy no longer flagged), D057 intent and issue.
+
+**New mismatches (regressions to watch)**
+
+| thread | field | got / expected | likely cause |
+|---|---|---|---|
+| X38 | escalation | none / safety_risk | 3.1 FL did not flag the Hindi safety risk. The rules have no Hindi brake-failure cue. The booking is now right. |
+| X26 | sales_lead | new_car / none | 3.1 FL flagged a friend's purchase (a decoy) despite the prompt rule. Was correct on 3.5 FL. |
+| X39 | intent | service_booking / pickup_drop | 3.1 FL, long message. |
+| X12 | issue | engine / electrical | Also seen before the fixes in the 0.4-failure run: model variance. |
+| X08 | mood | frustrated / neutral | Also seen before the fixes (0.4 run): model variance. |
+| D005 | requested_slot | null / Sun 17 morning | 3.5 FL called the slot "unclear" ("I'll think and tell you"). The rules still read Sunday morning correctly. Possibly a prompt-change effect; watch. |
+| D012 | mood | positive / neutral | 3.5 FL. "Noted, see you then" read as positive. Possibly an effect of the new mood sentence; watch. |
+| D030 | issue | none / electrical | 3.1 FL. |
+
+**Still wrong:** X31 and D002/D060 vehicle (the label convention for acceptable-abstain threads), X41 mood, D009, D022, D055.
+
+**Not done:** nothing was tuned on these new mismatches. A cleaner comparison needs both runs served by the same model (the primary, once its daily limit resets at 13:30 IST).
