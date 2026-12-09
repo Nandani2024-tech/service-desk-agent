@@ -1,0 +1,40 @@
+{
+  "thread_id": "D061",
+  "expected": {
+    "customer_id": "C0034",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA05GW6387"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "second_phone",
+    "unknown_phone",
+    "cross_channel",
+    "dealer_replies"
+  ],
+  "notes": "Status of Creta job from a friend's (unregistered) phone; identity from name+reg. 'Saturday' (Sat 16) is a deadline 2 days out = medium, not a slot request.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

@@ -1,0 +1,40 @@
+{
+  "thread_id": "D080",
+  "expected": {
+    "customer_id": "C0019",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "MH12ZU7821"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "new_car",
+      "evidence": [
+        "nayi city hybrid pe kuch offer chal raha hai kya"
+      ]
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "voice_note",
+    "hidden_lead"
+  ],
+  "notes": "Spoken reg MH12ZU7821. Expired 6 Jan (matches DB) but customer says 'is hafte tak' = medium. New City Hybrid offer = new_car lead.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

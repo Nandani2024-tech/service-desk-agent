@@ -1,0 +1,43 @@
+{
+  "thread_id": "D077",
+  "expected": {
+    "customer_id": "C0037",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": "Kia Seltos",
+      "reg_number": "KA02AU4276"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-16",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0116A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "slot_change",
+    "full_slot",
+    "two_vehicles",
+    "dealer_replies"
+  ],
+  "notes": "Existing booking on 13 (dealer doesn't deny) -> 15 -> 16 M (full) -> Sat 16 afternoon (free). City = other car, later.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

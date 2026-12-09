@@ -1,0 +1,37 @@
+{
+  "thread_id": "D064",
+  "expected": {
+    "customer_id": "C0030",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "KA41GK7203"
+    },
+    "issue_category": "engine",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "safety_risk"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies"
+  ],
+  "notes": "Smoke from bonnet day after service, stopped on road = safety_risk. Worried but polite = frustrated. Towing is dealer's offer, main thing is the post-service fault -> complaint (like D029).",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

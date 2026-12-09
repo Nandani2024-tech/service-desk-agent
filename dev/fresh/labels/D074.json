@@ -1,0 +1,37 @@
+{
+  "thread_id": "D074",
+  "expected": {
+    "customer_id": "C0065",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "MH12NM9592"
+    },
+    "issue_category": "electrical",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "angry"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "voice_note"
+  ],
+  "notes": "Music system + touchscreen dead after service = electrical. Reel/tag threat (public shaming) = angry escalation, like D051.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

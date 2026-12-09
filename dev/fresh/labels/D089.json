@@ -1,0 +1,39 @@
+{
+  "thread_id": "D089",
+  "expected": {
+    "customer_id": null,
+    "intent": "other",
+    "vehicle": {
+      "model": null,
+      "reg_number": null
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "unknown_phone",
+    "new_customer",
+    "dealer_replies"
+  ],
+  "notes": "Unknown number asking workshop location; no car, no slot.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

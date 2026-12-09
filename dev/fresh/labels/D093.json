@@ -1,0 +1,39 @@
+{
+  "thread_id": "D093",
+  "expected": {
+    "customer_id": null,
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Hyundai i20",
+      "reg_number": "KA03NB7781"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none",
+      "evidence": []
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "new_customer",
+    "unknown_phone",
+    "dealer_replies"
+  ],
+  "notes": "New customer, reg from text. Policy expires 31 Jan, 19 days = low.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}
