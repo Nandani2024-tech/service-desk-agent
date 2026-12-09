@@ -9,15 +9,21 @@ services:
       MAX_DELAY_MS: "3000"
       # SEED: "42"   # reproducible failures
 
-  # Example: add your own agent service. Must expose POST /process on port 8000.
-  # agent:
-  #   build: ./agent
-  #   ports:
-  #     - "8000:8000"
-  #   environment:
-  #     - MOCK_TOOLS_URL=http://mock-tools:8081
-  #     - LLM_PROVIDER=${LLM_PROVIDER}
-  #     - LLM_MODEL=${LLM_MODEL}
-  #     - LLM_API_KEY=${LLM_API_KEY}
-  #   depends_on:
-  #     - mock-tools
+  # Munshi agent: POST /process on port 8000.
+  # Only LLM_PROVIDER, LLM_MODEL and LLM_API_KEY come from your environment / .env;
+  # everything else has a safe default, so the stack starts without an .env file.
+  agent:
+    build: ./agent
+    ports:
+      - "8000:8000"
+    environment:
+      MOCK_TOOLS_URL: http://mock-tools:8081
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+      LLM_RPM: ${LLM_RPM:-10}
+      LLM_CACHE: ${LLM_CACHE:-0}
+      THREAD_DEADLINE_S: ${THREAD_DEADLINE_S:-100}
+    depends_on:
+      - mock-tools

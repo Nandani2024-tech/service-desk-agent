@@ -6,3 +6,6 @@ eval/outputs/
 node_modules/
 ai-logs/raw/
 venv
+data/
+logs/
+.pytest_cache/
