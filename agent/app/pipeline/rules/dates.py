@@ -12,6 +12,9 @@ Rules (checked against dev labels, see docs/01 §2.3):
 - Windows: subah/morning/9am -> morning; dopahar/afternoon/around 2/2pm -> afternoon;
   shaam/evening/after 5 -> evening. "same time" keeps the previous window.
 - Within a message the LAST mention wins; across messages the latest message wins.
+- A mention the customer turns down in the same clause ("dopahar mein ghar pe koi nahi hoga",
+  "afternoon nahi ho payega", "Saturday won't work") is NOT a request: it is dropped, so a slot the
+  dealer offered and the customer refused can never become the booked slot (found on dev/fresh D082).
 """
 from __future__ import annotations
 
@@ -66,6 +69,25 @@ _NEXT_WEEK_ALONE = compile_any(r"next\s+week", r"agle\s+hafte", r"अगले\s
 THIS_WEEK = compile_any(r"this\s+week", r"is\s+hafte", r"इस\s+हफ्ते", r"weekend", r"वीकेंड", r"is\s+week")
 TODAY_TOMORROW = compile_any(word(r"today|tomorrow|tmrw|aaj|kal|आज|कल"))
 NO_RUSH = compile_any(r"koi\s+jaldi\s+nahi", r"कोई\s+जल्दी\s+नहीं", r"no\s+rush", r"no\s+hurry", r"jaldi\s+nahi\s+hai")
+
+
+# Refusal words AFTER a date/window in the same clause. Negation BEFORE the mention is a reply to the
+# dealer ("nahi, subah hi chahiye") and keeps the mention.
+_REFUSAL = compile_any(
+    r"nahi\s+(?:ho\s+pa\w*|hoga|hogi|chalega|chalegi|ho\s+sak\w*|banega|jamega|possible|aa\s+pa\w*)",
+    r"nahin\s+(?:ho\s+pa\w*|hoga|chalega)", r"koi\s+nahi\s+hoga", r"meeting\s+hai", r"\bbusy\b",
+    r"नहीं\s+(?:हो\s+पा\w*|होगा|चलेगा|आ\s+पा\w*)", r"कोई\s+नहीं\s+होगा",
+    r"(?:won'?t|doesn'?t|does\s+not|will\s+not|wouldn'?t)\s+work", r"not\s+(?:possible|convenient|free|okay|ok)\b",
+    r"can'?t\s+(?:make|come|do)", r"cannot\s+(?:make|come|do)", r"\bnot\s+(?:that|this)\s+(?:day|time|slot)")
+_CLAUSE_END = re.compile(r"[.,;!?\u0964\n]|(?<![\wऀ-ॿ])(?:but|lekin|magar|however)(?![\wऀ-ॿ])", re.IGNORECASE)
+_REFUSAL_REACH = 45  # chars after the mention
+
+
+def refused(text: str, pos: int) -> bool:
+    """True if the customer turns down the date/window mentioned at `pos` in the same clause."""
+    tail = text[pos:pos + _REFUSAL_REACH]
+    end = _CLAUSE_END.search(tail, 1)
+    return bool(_REFUSAL.search(tail[:end.start()] if end else tail))
 
 
 @dataclass
@@ -145,7 +167,8 @@ def resolve_slot(messages: Iterable[tuple[str, str]], today: date) -> SlotState:
     """messages: (message_id, text) of trusted customer messages, oldest first."""
     st = SlotState()
     for mid, text in messages:
-        dates, windows = find_dates(text, today), find_windows(text)
+        dates = [m for m in find_dates(text, today) if not refused(text, m.pos)]
+        windows = [m for m in find_windows(text) if not refused(text, m.pos)]
         vague = bool(_VAGUE.search(text)) or (bool(_NEXT_WEEK_ALONE.search(text)) and not dates)
         if vague and not windows:
             # "next week kabhi bhi shift kar do": the customer wants a change but gave no usable slot.

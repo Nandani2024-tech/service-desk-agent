@@ -75,3 +75,32 @@ def test_multi_day_threads_resolve_against_now(tid):
     if exp is None:
         return  # cancel / insurance / complaint threads: requested_slot stays null via intent
     assert sig.slot.date.isoformat() == exp["date"] and sig.slot.window == exp["window"]
+
+
+# ---- Refused slots never become the requested slot (general rule; bug first seen on dev/fresh) ----
+# Synthetic texts written for this test, not copied from any dev or fresh thread.
+def _slot(msgs, today=THU_14):
+    return D.resolve_slot([(f"m{i}", t) for i, t in enumerate(msgs)], today)
+
+
+@pytest.mark.parametrize("msgs,exp_date,exp_window", [
+    # customer asks morning, then turns down the afternoon the dealer offered -> morning stays
+    (["Friday subah gaadi le aaunga", "dopahar ko ghar pe koi nahi hoga sir"], date(2027, 1, 15), "morning"),
+    (["Friday subah gaadi le aaunga", "shaam ko bilkul nahi ho payega"], date(2027, 1, 15), "morning"),
+    (["Can I come Friday morning?", "Afternoon won't work for me, sorry"], date(2027, 1, 15), "morning"),
+    (["Friday morning please", "evening not possible"], date(2027, 1, 15), "morning"),
+    # refusal of one day, acceptance of another in the same message -> the accepted one
+    (["20 tareekh subah?", "20 bhi nahi ho payega, 22 subah kar do"], date(2027, 1, 22), "morning"),
+    (["dopahar mein meeting hai. shaam rakh do Friday"], date(2027, 1, 15), "evening"),
+    # negation BEFORE the mention is a reply to the dealer, not a refusal of the mention
+    (["Friday dopahar?", "nahi, subah hi chahiye"], date(2027, 1, 15), "morning"),
+])
+def test_refused_mentions_are_dropped(msgs, exp_date, exp_window):
+    st = _slot(msgs)
+    assert (st.date, st.window) == (exp_date, exp_window)
+
+
+def test_only_refused_window_leaves_slot_unchanged():
+    # Customer asked Saturday morning; refusing the dealer's afternoon must not create a new window.
+    st = _slot(["Sat morning pickup ho jayega?", "afternoon mein koi nahi hoga, sochta hu"], THU_14)
+    assert (st.date, st.window) == (date(2027, 1, 16), "morning")
