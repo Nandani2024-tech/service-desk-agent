@@ -1,0 +1,41 @@
+{
+  "thread_id": "D097",
+  "expected": {
+    "customer_id": "C0033",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA53RZ6021"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-18",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0118E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "sunday",
+    "slot_change",
+    "dealer_replies"
+  ],
+  "notes": "kal = Sun 17 (closed) -> Monday 5pm = Mon 18 evening (S0118E has 1 place). 2 days = medium.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

@@ -1,0 +1,37 @@
+{
+  "thread_id": "D076",
+  "expected": {
+    "customer_id": "C0079",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "MH12NK4237"
+    },
+    "issue_category": "brakes",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "legal_threat"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "two_vehicles",
+    "dealer_replies"
+  ],
+  "notes": "Brake pedal to the floor after brake service, near miss = safety_risk, but lawyer + legal notice = legal_threat, which wins (legal > safety > angry). Threats -> angry (dev D028/D030 convention). Nexon named; customer also owns an i20.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

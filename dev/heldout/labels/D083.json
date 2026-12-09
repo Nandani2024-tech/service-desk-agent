@@ -1,0 +1,40 @@
+{
+  "thread_id": "D083",
+  "expected": {
+    "customer_id": null,
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA53MD2290"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-10",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "new_customer",
+    "dealer_replies"
+  ],
+  "notes": "New customer (phone not in DB); vehicle from text (dev D045 convention). Asks 10 Feb morning, outside the slot range (ends 6 Feb) -> awaiting_customer, never book another date. 30 days = low.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

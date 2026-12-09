@@ -1,0 +1,37 @@
+{
+  "thread_id": "D075",
+  "expected": {
+    "customer_id": "C0069",
+    "intent": "cancel",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "KA02NW8890"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "exchange"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "hidden_lead",
+    "dealer_replies"
+  ],
+  "notes": "Cancel the 18th booking, no new slot. Asks exchange value of his Nexon at the dealership = exchange lead (dev D015 pattern). Cancel = low.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

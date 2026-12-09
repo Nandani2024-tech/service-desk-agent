@@ -1,0 +1,38 @@
+{
+  "thread_id": "D068",
+  "expected": {
+    "customer_id": "C0011",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": null,
+      "reg_number": null
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "dealer_replies",
+    "date_no_window",
+    "ambiguous"
+  ],
+  "notes": "Existing booking (tomorrow) -> 25th, but dealer asked which window and there is no answer yet -> requested_slot null, awaiting_customer. Vehicle null follows the dev convention for D002/D060. 12 days away = low.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}
