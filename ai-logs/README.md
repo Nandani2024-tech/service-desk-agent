@@ -1,0 +1,29 @@
+# AI logs
+
+How I used AI to build this project. Start here.
+
+## Tools used
+| Tool | Used for |
+|---|---|
+| Claude Code (CLI) | All implementation: agent, eval harness, cockpit, landing page |
+| Claude (claude.ai) | Planning: reading the brief, repo setup, this logging system ([00-planning-chat.md](00-planning-chat.md)) |
+
+## How to read this folder
+| Path | What it is | How it's made |
+|---|---|---|
+| `sessions/NN-slug.md` | One structured summary per session: goal, prompts, output, **corrections**, verification | `/log-session` skill at the end of each session |
+| `transcripts/NN-slug.txt` | Full readable transcript of that session | `/export` in Claude Code |
+| `corrections.md` | Every place I rejected or fixed the AI's output, across all sessions | `/log-session` |
+| `decisions-draft.md` | Running notes that became `DECISIONS.md` | `/log-session` |
+| `prompts.md` | Every prompt I typed, timestamped | Automatic hook (`.claude/hooks/log_prompt.py`) |
+| `raw/*.jsonl` | Raw Claude Code session files, API keys redacted. Safety net in case an export was missed | Automatic hook on session end (`.claude/hooks/archive_transcript.py`) |
+
+## How I directed the AI
+- Project rules live in [`CLAUDE.md`](../CLAUDE.md), so every session starts with the same constraints.
+- One session per chunk of work, logged when it ends.
+- I verified with the official `eval/score.py` before trusting any change.
+
+## Sessions
+| # | Date | Session | Outcome |
+|---|---|---|---|
+| 00 | 2026-12-09 | [planning-chat](00-planning-chat.md) | Read the brief, set up repo and this logging system |
