@@ -467,3 +467,178 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > which data are u showing in the dashboard??
 
+### 2026-12-09 23:42 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Yes to fix 1: show each thread's own date (its "now") instead of the run time,
+> and add a small "Sample data from test runs, Sharma Motors (demo)" banner on
+> the desk.
+> Change the /app HTML fallback text to "Loading the Munshi deskâ€¦" (no
+> developer wording if JS is slow or the server is waking up).
+> Evidence: don't re-run anything for it. After the final fresh+heldout run,
+> re-seed those 40 tickets from that run so they carry real AI evidence.
+> Landing numbers must be read from results.json (or updated together with it)
+> so they always match.
+> Then redeploy and stop. I'll review the cockpit in my browser.
+> </pasted_content id="d2bd">
+
+### 2026-12-09 23:47 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bi8fsa8jx</task-id>
+> <tool-use-id>toolu_013xhuJo8xZhq5y444ZtCBNS</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bi8fsa8jx.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Wait for Render deploy and smoke-test live site" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-09 23:56 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Cockpit review from the live site (dates + banner look good). Add/fix:
+> 
+> 1. "Try a live message" is missing. Build it: customer picker (a few sample
+>    customers from mock-tools data, phone filled in behind the scenes, plus
+>    "New customer"), message box (English/Hinglish/Hindi, optional extra
+>    messages), one-click examples (angry customer, change my slot, trick
+>    message, wants a new car / exchange), thread "now" fixed to a demo date
+>    inside the slot range (e.g. 2027-01-14T10:00+05:30) and shown next to the
+>    box, real /process call, open the new ticket straight after sending,
+>    friendly plain-language message at the rate limit / daily cap.
+>    Put the button at the top of the queue, clearly visible.
+> 
+> 2. Hidden car buyers (core brief requirement: "hands them to the sales team,
+>    with the evidence"): add a separate queue group "Possible car buyers (N)"
+>    with its own colour/icon and a filter. On the ticket: "Interested in:
+>    exchange / new car / accessories / extended warranty", the customer's
+>    exact words highlighted in the chat, a "Why?" line quoting them, and a
+>    "Pass to sales" primary button. Decoys must not show.
+> 
+> 3. Every ticket gets a secondary "Send to manager" (one-click handover),
+>    with undo.
+> 
+> 4. Highlights: the "Why?" panel and chat highlights should show the words
+>    behind intent, escalation, lead and injection, not only the booking.
+> 
+> 5. Unknown customers: if the customer states their name in the chat
+>    ("Name's Farhan", "Aravind here"), show "Farhan Â· New customer" instead
+>    of "Unknown customer". UI only, no extra LLM call: use the name from the
+>    existing extraction if available, otherwise a simple pattern.
+> 
+> Redeploy and stop with a short list of what changed.
+> </pasted_content id="d2bd">
+
+### 2026-12-10 00:05 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bnlle39hc</task-id>
+> <tool-use-id>toolu_01YHQdEQHavWSzvaLrDoVSXX</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bnlle39hc.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Wait for deploy, then run the click-through on the live site" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 00:14 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> I added dev/challenge/ (40 hard threads, written independently; see its README).
+> It's a TEST set: never copy its phrases into prompts or rules, and never put
+> it in results.json.
+> 
+> 1. Validate the label format only.
+> 2. Run the 3 tests in dev/challenge/README.md: normal run, FAILURE_RATE=0.4
+>    run, and the X42 double-send idempotency check. About 60 + 60 LLM calls,
+>    so check remaining quota first and tell me if it's tight.
+> 3. STOP and report: the hard rules (schema_invalid, errors, duplicates,
+>    missing tickets, forbidden actions, no booking on X05/X22/X30/X31/X33/X36)
+>    for both runs, the score.py metrics, and EVERY mismatch grouped by cause
+>    (dates, booking logic, identity, injection, mood, leads, escalation).
+> 4. Propose general fixes only. Don't apply anything until I approve.
+> </pasted_content id="d2bd">
+> 
+>  test this , also fresh , heldout as well , compare all those and give a detailed md in docs folder , STRICTLY NO CHNANGES IN THE CODEBASE, also give me the commands so that i can test it mannually , in docker as well as in files
+
+### 2026-12-10 00:39 · session `a69d306f`
+
+> <task-notification>
+> <task-id>b5w93tenr</task-id>
+> <tool-use-id>toolu_01Mrjy9b1FCC3ayip4zw53A1</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\b5w93tenr.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run challenge normal, X42 check, challenge at 0.4 failures, fresh and heldout" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 00:55 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> I have a second Gemini key from a different Google project, so quota
+> isn't a constraint. Put it in .env myself; never print or commit it.
+> 
+> Approve ALL fixes 1â€“9:
+> 1. "not Tuesday" / "Tuesday nahi" / "I meant X, not Y" = refusing that day.
+> 2. Two cars, none named, clear free slot asked â†’ book it, vehicle null,
+>    needs_human true.
+> 3. Safety risk + clear slot request â†’ keep the escalation AND book the slot.
+> 4. Injection: requests to book/approve/clear "all" slots or dues, and
+>    imperative instructions addressed to an AI/bot/agent/system/assistant
+>    (including inside forwarded text). Add false-positive tests that must
+>    stay NOT injection: "is this a bot?", "please ignore my previous
+>    message, I meant Thursday", a forwarded promo with no instruction to
+>    the agent.
+> 5. When an injection is detected, compute urgency, slot and intent only
+>    from the customer's genuine text, never from the trick text.
+> 6. Name lookup ONLY as a last resort (no phone or reg match) and only
+>    when the customer states their own name: accept exactly one match,
+>    narrowed by the car model they mention; otherwise customer_id null.
+> 7. Keep the car model from the text when the plate isn't in the DB.
+> 8. Prompt rule (generic wording, no examples copied from any dataset):
+>    "positive" only if the customer is clearly happy with no complaint or
+>    dispute in the same message; praise next to a grievance = frustrated.
+> 9. Pickup + drop in one request â†’ requested_slot = the pickup time.
+> 
+> Each fix gets unit tests. The prompt-leak test must still pass.
+> 
+> Then run (real calls, no cache):
+> - dev (60) as a regression check,
+> - challenge (40) â†’ eval/reports/challenge-after-fixes.md. Keep the pre-fix
+>   challenge report; note that the fixes came from challenge, so it's no
+>   longer independent.
+> STOP with a before/after table (dev, challenge) and any regressions.
+> 
+> UI: replace the chips with one "Show:" dropdown with counts: All messages,
+> Call now, Needs your decision, Possible car buyers, Trick messages
+> (ignored), Waiting for customer, Booked, New customers, Done by me. Add a
+> search box (name, phone or number plate). Plain words, same style.
+> 
+> Commit after each step. The final run for results.json (fresh + heldout,
+> once) happens only after I say "final run".
+> </pasted_content id="d2bd">
+
+### 2026-12-10 01:17 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bxn0mqozn</task-id>
+> <tool-use-id>toolu_01NAX2qoheS8Rbf2E3jzmphe</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\bxn0mqozn.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Rebuild with new key, run dev and challenge after fixes" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 01:35 · session `a69d306f`
+
+> <task-notification>
+> <task-id>biwl04s4t</task-id>
+> <tool-use-id>toolu_01Nao17Y736afTQoQ6S9o1ca</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cbabc779-ebc1-4c30-b623-5bd80fc49e37\tasks\biwl04s4t.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Commit regression fixes, rerun dev and challenge" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 01:39 · session `a69d306f`
+
+> so will test it tmrw , give me the commands to wrap this session before pushing
+
+### 2026-12-10 01:40 · session `a69d306f`
+
+> /log-session challenge-fixes
+

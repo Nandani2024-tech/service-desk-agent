@@ -18,3 +18,9 @@ Every place I rejected, fixed or redirected the AI's output, across all sessions
 - **08-phase-c-ui**: The AI could have labelled the held-back threads itself. I labelled them in a separate chat that never saw the code, and forbade using them for tuning, so there is one truly independent check.
 - **08-phase-c-ui**: The AI recommended pooled n=40 for results.json. I took it only as a placeholder until after the UI.
 - **08-phase-c-ui**: I kept the heldout urgency finding (D068/D100) as a note. It may be fixed only if dev shows the same pattern, so heldout stays clean.
+- **09-challenge-fixes**: "Received" showed the eval run time and the desk didn't say the data was sample data. I had the AI switch to each thread's own date and add a demo banner, so reviewers aren't misled.
+- **09-challenge-fixes**: The AI typed the landing-page numbers in by hand. I required them to be read from results.json, so the page and the report always match.
+- **09-challenge-fixes**: The AI put "Try a live message" in the System health tab and car buyers as a badge in the blue group. I made the composer a visible button at the top of the queue and buyers a separate group with interest, evidence and "Pass to sales", because the brief's hidden-buyer handover is a core requirement.
+- **09-challenge-fixes**: I ordered an evaluation with strictly no code changes first, then approved each fix with exact rules and false-positive cases, so the fixes stay general and every change is a decision I made.
+- **09-challenge-fixes**: I kept the challenge set out of results.json and had the after-fix report marked as no longer independent, because the fixes were derived from it.
+- **09-challenge-fixes**: I replaced the AI's two filter chips with a single "Show:" dropdown with counts plus a search box, which is simpler for a non-technical advisor.
