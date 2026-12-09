@@ -315,3 +315,7 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 > <summary>Background command "Wait until both phase B eval reports exist" completed (exit code 0)</summary>
 > </task-notification>
 
+### 2026-12-09 17:42 · session `a69d306f`
+
+> /log-session phase-b-stage2-llm
+
