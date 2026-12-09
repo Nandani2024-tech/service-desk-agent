@@ -5,7 +5,6 @@ return a plain page instead of failing.
 """
 from __future__ import annotations
 
-import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,7 +18,7 @@ from app.llm.client import LLMClient
 from app.store.traces import get_store
 from app.tools.client import ToolsClient
 
-WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[1] / "web_dist"))
+WEB_DIST = Path(get_settings().web_dir)
 
 
 @asynccontextmanager

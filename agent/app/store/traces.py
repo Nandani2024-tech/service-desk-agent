@@ -69,9 +69,11 @@ class TraceStore:
             return c.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
 
     def load_seed(self, seed_dir: str) -> int:
-        """Load committed real eval runs (agent/seed/*.jsonl) once; the host disk is wiped on restart."""
-        if not self._ok or self.count("seed") > 0:
+        """(Re)load the committed real eval runs (agent/seed/*.jsonl) at startup; live rows are kept."""
+        if not self._ok:
             return 0
+        with self._lock, self._connect() as c:
+            c.execute("DELETE FROM runs WHERE source = 'seed'")
         n = 0
         for f in sorted(Path(seed_dir).glob("*.jsonl")) if Path(seed_dir).is_dir() else []:
             for line in f.read_text(encoding="utf-8").splitlines():

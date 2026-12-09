@@ -5,6 +5,8 @@ Everything else is optional and has a safe default, so graders only need the fou
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import os
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -41,6 +43,7 @@ class Settings:
     process_rate_per_min: int = 0  # per-IP /process limit; 0 = off (graders). Live site: 5
     seed_dir: str = "seed"
     data_dir: str = "data"
+    web_dir: str = "web"
     log_dir: str = "logs"
 
     @property
@@ -74,5 +77,6 @@ def get_settings() -> Settings:
         process_rate_per_min=int(_float("PROCESS_RATE_PER_MIN", 0)),
         seed_dir=_str("SEED_DIR", "seed"),
         data_dir=_str("DATA_DIR", "data"),
+        web_dir=_str("WEB_DIR", str(Path(__file__).resolve().parents[1] / "web")),
         log_dir=_str("LOG_DIR", "logs"),
     )

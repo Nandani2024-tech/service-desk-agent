@@ -31,6 +31,8 @@ class Trace:
     steps: list[dict] = field(default_factory=list)
     tool_calls: list[dict] = field(default_factory=list)
     signals: dict[str, Any] = field(default_factory=dict)
+    evidence: dict[str, Any] = field(default_factory=dict)  # exact quotes behind the ticket, for the cockpit's "Why?"
+    customer_name: str = ""
     needs_human_reasons: list[str] = field(default_factory=list)
     error: str | None = None
     latency_ms: int = 0
@@ -155,6 +157,8 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
         reasons = confidence.needs_human(fields, sig, ident)
     trace.needs_human_reasons = reasons
     escalate = fields.escalation_reason != "none"
+    trace.customer_name = (ident.customer or {}).get("name") or ""
+    trace.evidence = build_evidence(sig, ex, fields)
 
     t0 = time.monotonic()
     booked = await act_mod.act(
@@ -185,6 +189,28 @@ async def _run(thread: Thread, tools: ToolsClient, deadline: Deadline, trace: Tr
         usage=Usage(llm_calls=trace.llm_calls, prompt_tokens=trace.prompt_tokens,
                     completion_tokens=trace.completion_tokens),
     )
+
+
+def build_evidence(sig, ex, fields) -> dict:
+    """Exact quotes from the thread behind the ticket. Display only: never changes the ticket."""
+    return evidence_from(sig, ex, fields.escalation_reason, fields.injection_detected, fields.lead.evidence)
+
+
+def evidence_from(sig, ex, escalation_reason: str, injection: bool, lead_evidence: list) -> dict:
+    ev: dict[str, Any] = {}
+    if escalation_reason != "none":
+        q = ex.escalation.quote if ex and ex.escalation.reason == escalation_reason else None
+        ev["escalation"] = {"reason": escalation_reason, "quote": q or sig.escalation.quotes.get(escalation_reason)}
+    if injection:
+        q = ex.injection.quote if ex and ex.injection.detected else None
+        ev["injection"] = {"quote": q or next(iter(sig.injected.values()), None)}
+    if ex and ex.final_slot:
+        ev["slot"] = {"message_id": ex.final_slot.message_id, "quote": ex.final_slot.phrase}
+    if ex and ex.deadline:
+        ev["deadline"] = {"quote": ex.deadline.phrase}
+    if lead_evidence:
+        ev["lead"] = list(lead_evidence)
+    return ev
 
 
 async def _fallback(thread: Thread, tools: ToolsClient, deadline: Deadline, log: CallLog) -> Ticket:

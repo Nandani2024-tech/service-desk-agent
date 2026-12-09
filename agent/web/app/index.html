@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munshi · Service desk</title>
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2313294b'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23f29d12' font-family='sans-serif' font-weight='800'>M</text></svg>">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">Mun<span>shi</span></a>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-queue" aria-selected="true" data-i18n="tabQueue">Customer messages</button>
+    <button class="tab" role="tab" id="tab-health" aria-selected="false" data-i18n="tabHealth">System health</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="who" data-i18n="dealer">Sharma Motors Service, Bengaluru</span>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="lang-en" aria-pressed="true">English</button>
+    <button id="lang-hi" aria-pressed="false">हिंदी</button>
+  </div>
+</header>
+
+<main id="view-queue" class="screen">
+  <section class="queue" aria-label="Queue">
+    <div class="qhead"><h2 data-i18n="queueTitle">What needs you</h2><span class="qcount" id="qcount"></span></div>
+    <div id="groups"></div>
+  </section>
+  <section class="chat" aria-label="Conversation" id="chat"><p class="empty" data-i18n="loading">Loading…</p></section>
+  <section class="side" aria-label="Next step" id="side"></section>
+</main>
+
+<main id="view-health" class="health" hidden>
+  <h2 data-i18n="healthTitle">System health</h2>
+  <p class="sub" data-i18n="healthSub">For the owner or IT person. Advisors can ignore this tab.</p>
+  <div class="cards" id="hcards"></div>
+  <table class="tbl" id="hchain"></table>
+  <div class="try">
+    <h3 data-i18n="tryTitle">Try a live message</h3>
+    <p class="sub" data-i18n="trySub">Send a sample conversation through Munshi right now (real AI call, real booking system). It appears in the queue as "Live".</p>
+    <select id="try-pick" aria-label="Sample conversation"></select>
+    <button id="try-go" data-i18n="tryGo">Process it</button>
+    <pre id="try-out" hidden></pre>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo" data-i18n="undo">Undo</button></div>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munshi · The service desk that reads every message</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2313294b'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23f29d12' font-family='sans-serif' font-weight='800'>M</text></svg>">
+<style>
+  :root { --brand: #13294b; --accent: #f29d12; --ink: #14181f; --muted: #4a5361; --red: #b3261e; --amber: #8a5300; --blue: #1f4fa8; --green: #1e6b34; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif; color: var(--ink); font-size: 18px; line-height: 1.5; background: #fff; }
+  a { color: inherit; }
+  .hero { background: var(--brand); color: #fff; padding: 28px 24px 72px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  nav { display: flex; align-items: center; gap: 16px; margin-bottom: 64px; }
+  .logo { font-weight: 900; font-size: 1.5rem; text-decoration: none; }
+  .logo span { color: var(--accent); }
+  .sp { flex: 1; }
+  .lang button { background: none; border: 2px solid #7f93b8; color: #fff; font: inherit; font-size: .9rem; padding: 4px 12px; border-radius: 8px; cursor: pointer; }
+  h1 { font-size: clamp(2.3rem, 6vw, 4.2rem); line-height: 1.05; margin: 0 0 20px; max-width: 900px; letter-spacing: -1px; }
+  h1 em { color: var(--accent); font-style: normal; }
+  .lead { font-size: 1.3rem; max-width: 720px; color: #dfe6f3; margin: 0 0 34px; }
+  .cta { display: inline-block; background: var(--accent); color: #13294b; font-weight: 900; font-size: 1.25rem; padding: 18px 30px; border-radius: 14px; text-decoration: none; }
+  .cta:hover { filter: brightness(1.06); }
+  .cta:focus-visible, .lang button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .note { margin-top: 14px; color: #b8c4da; font-size: .95rem; }
+  section { padding: 64px 24px; }
+  h2 { font-size: 2rem; margin: 0 0 28px; }
+  .colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .c { border-radius: 16px; padding: 20px; border: 2px solid; }
+  .c b { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
+  .c i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 900; }
+  .c p { margin: 8px 0 0; color: var(--muted); }
+  .r { border-color: var(--red); } .r i { background: var(--red); } .r b { color: var(--red); }
+  .a { border-color: var(--amber); } .a i { background: var(--amber); } .a b { color: var(--amber); }
+  .bl { border-color: var(--blue); } .bl i { background: var(--blue); } .bl b { color: var(--blue); }
+  .g { border-color: var(--green); } .g i { background: var(--green); } .g b { color: var(--green); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; counter-reset: s; }
+  .steps div { counter-increment: s; }
+  .steps div::before { content: counter(s); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--brand); color: var(--accent); font-weight: 900; font-size: 1.3rem; margin-bottom: 12px; }
+  .steps h3 { margin: 0 0 6px; }
+  .steps p { margin: 0; color: var(--muted); }
+  .alt { background: #f4f5f7; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .num { background: #fff; border-radius: 16px; padding: 20px; border: 1px solid #d5d9e0; }
+  .num b { display: block; font-size: 2.2rem; color: var(--brand); }
+  .num span { color: var(--muted); }
+  .small { color: var(--muted); font-size: .9rem; margin-top: 18px; }
+  footer { padding: 28px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid #d5d9e0; }
+  footer a { color: var(--blue); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav><a class="logo" href="/">Mun<span>shi</span></a><div class="sp"></div>
+      <span class="lang"><button id="lang" aria-label="Switch language">हिंदी</button></span></nav>
+    <h1 data-t="h1">Every customer message, <em>read and sorted</em> before you open WhatsApp.</h1>
+    <p class="lead" data-t="lead">Munshi reads WhatsApp, SMS and voice notes from your service customers, books the slot they asked for, and tells you who to call first, in plain words.</p>
+    <a class="cta" href="/app" data-t="cta">Open today's messages →</a>
+    <p class="note" data-t="note">Demo with sample messages for Sharma Motors Service, Bengaluru. No login needed.</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 data-t="h2a">One look tells you what to do</h2>
+    <div class="colors">
+      <div class="c r"><b><i>!</i><span data-t="r">Call now</span></b><p data-t="rp">Angry customer, a safety problem or a legal threat.</p></div>
+      <div class="c a"><b><i>?</i><span data-t="a">Needs your decision</span></b><p data-t="ap">The time asked for is full, or Munshi is not sure.</p></div>
+      <div class="c bl"><b><i>→</i><span data-t="b">To do</span></b><p data-t="bp">Questions to answer, or a possible car buyer for sales.</p></div>
+      <div class="c g"><b><i>✓</i><span data-t="g">Done by Munshi</span></b><p data-t="gp">Booked, cancelled or simply noted. Nothing to do.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 data-t="h2b">How it works</h2>
+    <div class="steps">
+      <div><h3 data-t="s1">It reads</h3><p data-t="s1p">English, Hinglish or Hindi. "Kal subah", "parso shaam", voice notes, forwarded messages.</p></div>
+      <div><h3 data-t="s2">It acts carefully</h3><p data-t="s2p">Books only the exact slot the customer asked for, and only if it is free. Never guesses.</p></div>
+      <div><h3 data-t="s3">It shows why</h3><p data-t="s3p">The customer's own words are highlighted, so you can trust it or overrule it in one click.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 data-t="h2c">Tested on real-style conversations</h2>
+    <div class="nums">
+      <div class="num"><b>97%</b><span data-t="n1">of ticket details correct</span></div>
+      <div class="num"><b>100%</b><span data-t="n2">of angry or risky customers flagged</span></div>
+      <div class="num"><b>0</b><span data-t="n3">bookings the customer did not ask for</span></div>
+      <div class="num"><b>~1.5</b><span data-t="n4">AI calls per message</span></div>
+    </div>
+    <p class="small" data-t="small">Measured on 40 test conversations set aside for testing (not the 60 practice ones it was built on). Full numbers are in the System health tab and the project report.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Munshi · <a href="/app">Open the desk</a> · <a href="/health">Health</a> · <a href="/docs">API</a></div></footer>
+
+<script>
+(() => {
+  const HI = {
+    h1: 'हर ग्राहक संदेश, WhatsApp खोलने से पहले <em>पढ़ा और छाँटा हुआ</em>।',
+    lead: 'मुंशी आपके सर्विस ग्राहकों के WhatsApp, SMS और वॉइस नोट पढ़ता है, माँगा गया स्लॉट बुक करता है, और आसान शब्दों में बताता है कि पहले किसे कॉल करना है।',
+    cta: 'आज के संदेश खोलें →', note: 'शर्मा मोटर्स सर्विस, बेंगलुरु के नमूना संदेशों वाला डेमो। लॉगिन की ज़रूरत नहीं।',
+    h2a: 'एक नज़र में पता चले क्या करना है', r: 'अभी कॉल करें', rp: 'नाराज़ ग्राहक, सुरक्षा की समस्या या कानूनी धमकी।',
+    a: 'आपका फ़ैसला चाहिए', ap: 'माँगा गया समय भरा है, या मुंशी को पक्का भरोसा नहीं।', b: 'करना है', bp: 'जवाब देने वाले सवाल, या सेल्स के लिए संभावित खरीदार।',
+    g: 'मुंशी ने संभाल लिया', gp: 'बुक, रद्द या बस दर्ज। कुछ करना नहीं।', h2b: 'यह कैसे काम करता है',
+    s1: 'यह पढ़ता है', s1p: 'अंग्रेज़ी, हिंग्लिश या हिंदी। "कल सुबह", "परसों शाम", वॉइस नोट, फ़ॉरवर्ड किए संदेश।',
+    s2: 'यह सावधानी से काम करता है', s2p: 'सिर्फ़ वही स्लॉट बुक करता है जो ग्राहक ने माँगा, और तभी जब खाली हो। अंदाज़ा नहीं लगाता।',
+    s3: 'यह कारण दिखाता है', s3p: 'ग्राहक के अपने शब्द हाइलाइट होते हैं, ताकि आप एक क्लिक में मानें या बदलें।',
+    h2c: 'असली जैसी बातचीत पर जाँचा गया', n1: 'टिकट की जानकारी सही', n2: 'नाराज़ या जोखिम वाले ग्राहक पकड़े गए',
+    n3: 'बिना माँगे की गई बुकिंग', n4: 'प्रति संदेश AI कॉल',
+    small: '40 अलग रखी गई टेस्ट बातचीत पर मापा गया (मुंशी बनाने वाली 60 अभ्यास बातचीत नहीं)। पूरे आँकड़े सिस्टम की स्थिति टैब और प्रोजेक्ट रिपोर्ट में हैं।',
+  };
+  const EN = {}; document.querySelectorAll('[data-t]').forEach(el => EN[el.dataset.t] = el.innerHTML);
+  const apply = l => {
+    const d = l === 'hi' ? HI : EN;
+    document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = d[el.dataset.t]; });
+    document.documentElement.lang = l; document.getElementById('lang').textContent = l === 'hi' ? 'English' : 'हिंदी';
+    localStorage.setItem('munshi.lang', l);
+  };
+  let l = localStorage.getItem('munshi.lang') === 'hi' ? 'hi' : 'en';
+  if (l === 'hi') apply('hi');
+  document.getElementById('lang').addEventListener('click', () => { l = l === 'hi' ? 'en' : 'hi'; apply(l); });
+})();
+</script>
+</body>
+</html>

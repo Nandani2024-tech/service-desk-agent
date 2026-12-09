@@ -13,7 +13,7 @@ def test_per_ip_rate_limit():
     assert rate_ok("9.9.9.9", 0)  # 0 = off (graders)
 
 
-def test_seed_loads_once(tmp_path):
+def test_seed_reloads_without_duplicates_and_keeps_live(tmp_path):
     seed = tmp_path / "seed"
     seed.mkdir()
     rec = {"thread": {"thread_id": "D001", "messages": []}, "ticket": {"thread_id": "D001", "intent": "other"},
@@ -21,6 +21,8 @@ def test_seed_loads_once(tmp_path):
     (seed / "run.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
     st = TraceStore(str(tmp_path / "data"))
     assert st.load_seed(str(seed)) == 1
-    assert st.load_seed(str(seed)) == 0  # already loaded
+    st.save({"thread_id": "L1", "intent": "other"}, {}, source="live", created_at=0.5)
+    assert st.load_seed(str(seed)) == 1  # reload on restart: replaces seed rows, keeps live ones
+    assert st.count("seed") == 1 and st.count("live") == 1
     row = st.latest()[0]
     assert row["source"] == "seed" and row["thread"]["thread_id"] == "D001" and row["trace"]["run"] == "phaseB-dev"
