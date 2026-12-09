@@ -1,0 +1,171 @@
+"""Dates and windows from Hinglish / Hindi / English text, resolved against the thread's `now`.
+
+Rules (checked against dev labels, see docs/01 §2.3):
+- aaj/today = +0, kal/tomorrow/tmrw = +1, parso = +2 (all against `now`, never the wall clock).
+- A weekday alone ("Saturday", "this fri") = the coming one (1..7 days ahead).
+- "next <weekday>" / "agle hafte <weekday>" = that weekday in the NEXT calendar week (Mon-Sun):
+  next Monday said on Thu 14 = 18; next fri said on Tue 12 = 22.
+- A bare day number with a date cue ("19th", "25 ko", "20 tareekh", "21 kar do") = that day in
+  now's month, or next month if the day has already passed.
+- "se" (from) is NOT a date cue ("phase 1 se" is a place), and a bare "9 baje" is NOT a window
+  (it could be night): only explicit am/pm or window words count.
+- Windows: subah/morning/9am -> morning; dopahar/afternoon/around 2/2pm -> afternoon;
+  shaam/evening/after 5 -> evening. "same time" keeps the previous window.
+- Within a message the LAST mention wins; across messages the latest message wins.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Iterable, Optional
+
+from app.pipeline.rules.lexicon import compile_any, word
+
+WEEKDAYS: dict[int, list[str]] = {
+    0: ["monday", "mon", "somvar", "somwar", "सोमवार"],
+    1: ["tuesday", "tues", "tue", "mangalvar", "mangalwar", "मंगलवार"],
+    2: ["wednesday", "weds", "wed", "budhvar", "budhwar", "बुधवार"],
+    3: ["thursday", "thurs", "thur", "thu", "guruvar", "guruwar", "brihaspativar", "गुरुवार", "बृहस्पतिवार"],
+    4: ["friday", "fri", "shukravar", "shukrawar", "शुक्रवार"],
+    5: ["saturday", "sat", "shanivar", "shaniwar", "शनिवार"],
+    6: ["sunday", "sun", "ravivar", "raviwar", "itwar", "itvaar", "रविवार", "इतवार"],
+}
+_WD_LOOKUP = {alias: wd for wd, aliases in WEEKDAYS.items() for alias in aliases}
+_WD_RE = re.compile(word("|".join(sorted(_WD_LOOKUP, key=len, reverse=True))), re.IGNORECASE)
+_NOT_WEEKDAY_AFTER = re.compile(r"^\s+(?:sri|shri)\b", re.IGNORECASE)  # "Sat sri akal"
+_NEXT_BEFORE = re.compile(r"(?:next|agle\s+hafte|agle\s+week|agle|अगले\s+हफ्ते|अगले)\s*$", re.IGNORECASE)
+
+_RELATIVE = [
+    (re.compile(word(r"day\s+after\s+tomorrow|parso|parson|परसों|परसो"), re.IGNORECASE), 2),
+    (re.compile(word(r"tomorrow|tmrw|tmr|tomorow|kal|कल"), re.IGNORECASE), 1),
+    (re.compile(word(r"today|aaj|aj|आज"), re.IGNORECASE), 0),
+]
+
+_MONTHS = r"jan(?:uary)?|feb(?:ruary)?|जनवरी|फरवरी"
+_WINDOW_WORDS = r"subah|morning|dopahar|afternoon|shaam|sham|evening|सुबह|दोपहर|शाम"
+_ORDINAL_OR_CUE = re.compile(
+    rf"^(?:st|nd|rd|th)|^\s*(?:-|\s)?(?:{_MONTHS})|^\s+(?:ko|tareekh|tarikh|तारीख|wala|wali|kar\s+do|kar\s+dena|karo|"
+    rf"{_WINDOW_WORDS})(?![\wऀ-ॿ])|^\s+(?:को|तारीख)",
+    re.IGNORECASE)
+_THE_BEFORE = re.compile(r"(?:\bthe|\bon)\s+$", re.IGNORECASE)
+# "15th cross", "27th main", "5th block", "6th फेज़": Bengaluru addresses, not dates.
+_ADDRESS_AFTER = re.compile(
+    r"^(?:st|nd|rd|th)?\s*(?:cross|main|block|phase|stage|sector|floor|road|street|avenue|lane|layout|"
+    r"क्रॉस|मेन|ब्लॉक|फेज़|फेज|सेक्टर|मंजिल|रोड)", re.IGNORECASE)
+
+_WINDOWS = [
+    ("morning", re.compile(word(r"morning|subah|subha|सुबह|\d{1,2}\s*(?:am|a\.m\.)"), re.IGNORECASE)),
+    ("afternoon", re.compile(word(r"afternoon|dopahar|dopehar|दोपहर|noon|(?:12|1|2|3|4)\s*(?:pm|p\.m\.)|around\s+[1-4]"),
+                             re.IGNORECASE)),
+    ("evening", re.compile(word(r"evening|shaam|sham|शाम|(?:5|6|7|8)\s*(?:pm|p\.m\.)|after\s+[5-7]"), re.IGNORECASE)),
+]
+_VAGUE = compile_any(r"kabhi\s+bhi", r"any\s*(?:day|time)\s+next\s+week", r"next\s+week\s+(?:any|some)",
+                     r"agle\s+hafte\s+kabhi", r"koi\s+bhi\s+din", r"कभी\s+भी", r"whenever", r"jab\s+bhi")
+_NEXT_WEEK_ALONE = compile_any(r"next\s+week", r"agle\s+hafte", r"अगले\s+हफ्ते")
+THIS_WEEK = compile_any(r"this\s+week", r"is\s+hafte", r"इस\s+हफ्ते", r"weekend", r"वीकेंड", r"is\s+week")
+TODAY_TOMORROW = compile_any(word(r"today|tomorrow|tmrw|aaj|kal|आज|कल"))
+NO_RUSH = compile_any(r"koi\s+jaldi\s+nahi", r"कोई\s+जल्दी\s+नहीं", r"no\s+rush", r"no\s+hurry", r"jaldi\s+nahi\s+hai")
+
+
+@dataclass
+class Mention:
+    pos: int
+    kind: str  # "date" | "window"
+    value: object
+
+
+@dataclass
+class SlotState:
+    date: Optional[date] = None
+    window: Optional[str] = None
+    vague: bool = False
+    source_msg: Optional[str] = None  # id of the message that last changed the slot
+
+    @property
+    def complete(self) -> bool:
+        return self.date is not None and self.window is not None
+
+
+def coming_weekday(today: date, wd: int) -> date:
+    delta = (wd - today.weekday()) % 7
+    return today + timedelta(days=delta or 7)
+
+
+def next_week_weekday(today: date, wd: int) -> date:
+    next_monday = today + timedelta(days=7 - today.weekday())
+    return next_monday + timedelta(days=wd)
+
+
+def day_number_to_date(today: date, day: int) -> Optional[date]:
+    year, month = today.year, today.month
+    if day < today.day:
+        month += 1
+        if month == 13:
+            year, month = year + 1, 1
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def find_dates(text: str, today: date) -> list[Mention]:
+    out: list[Mention] = []
+    for m in _WD_RE.finditer(text):
+        if _NOT_WEEKDAY_AFTER.match(text[m.end():]):
+            continue
+        wd = _WD_LOOKUP[m.group(0).lower()]
+        before = text[max(0, m.start() - 14):m.start()]
+        d = next_week_weekday(today, wd) if _NEXT_BEFORE.search(before) else coming_weekday(today, wd)
+        out.append(Mention(m.start(), "date", d))
+    for rx, offset in _RELATIVE:
+        for m in rx.finditer(text):
+            out.append(Mention(m.start(), "date", today + timedelta(days=offset)))
+    for m in re.finditer(r"(?<![\d\w.,:/₹])(\d{1,2})(?![\d])", text):
+        day = int(m.group(1))
+        if not 1 <= day <= 31:
+            continue
+        after, before = text[m.end():m.end() + 16], text[max(0, m.start() - 5):m.start()]
+        if _ADDRESS_AFTER.match(after):
+            continue
+        if not (_ORDINAL_OR_CUE.match(after) or _THE_BEFORE.search(before)):
+            continue
+        d = day_number_to_date(today, day)
+        if d:
+            out.append(Mention(m.start(), "date", d))
+    return sorted(out, key=lambda x: x.pos)
+
+
+def find_windows(text: str) -> list[Mention]:
+    out = [Mention(m.start(), "window", name) for name, rx in _WINDOWS for m in rx.finditer(text)]
+    return sorted(out, key=lambda x: x.pos)
+
+
+def resolve_slot(messages: Iterable[tuple[str, str]], today: date) -> SlotState:
+    """messages: (message_id, text) of trusted customer messages, oldest first."""
+    st = SlotState()
+    for mid, text in messages:
+        dates, windows = find_dates(text, today), find_windows(text)
+        vague = bool(_VAGUE.search(text)) or (bool(_NEXT_WEEK_ALONE.search(text)) and not dates)
+        if vague and not windows:
+            # "next week kabhi bhi shift kar do": the customer wants a change but gave no usable slot.
+            last_date_pos = dates[-1].pos if dates else -1
+            vague_pos = (_VAGUE.search(text) or _NEXT_WEEK_ALONE.search(text)).start()
+            if vague_pos > last_date_pos:
+                st = SlotState(vague=True, source_msg=mid)
+                continue
+        if dates:
+            st.date = dates[-1].value
+            st.vague = False
+            st.source_msg = mid
+            if windows:
+                st.window = windows[-1].value
+            # No window in this message ("same time", or only the day moved): keep the earlier window.
+        elif windows:
+            st.window = windows[-1].value
+            st.source_msg = mid
+    return st
+
+
+def days_until(d: date, today: date) -> int:
+    return (d - today).days
