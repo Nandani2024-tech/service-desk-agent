@@ -319,3 +319,43 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > /log-session phase-b-stage2-llm
 
+### 2026-12-09 22:13 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> Stage 2 approved. Next, in this order, with STOPs:
+> 
+> 1. Stage 3 docs (keep it short): the "Phase B decisions" section in
+>    docs/02-architecture-plan.md + decisions draft. Commit.
+> 
+> 2. Phase D NOW (deploy before the UI, to catch deploy problems early):
+>    Dockerfile.deploy + start.sh on Hugging Face Spaces (Docker) as planned,
+>    key as a Space secret, seed = the phaseB-dev + phaseB-fresh runs,
+>    per-IP limit + a daily cap of 50 LLM-backed /process calls.
+>    / and /app can be simple placeholders for now.
+>    STOP and give me the live URL plus a checklist I can click
+>    (/health, /, /app, one live /process with a real Gemini call).
+> 
+> 3. Then Phase C, the UI. Update from the organisers: the cockpit user is a
+>    non-technical service advisor in a tier-2/3 city, on a laptop all day.
+>    Simple, easy to read, plain words, obvious next step. So:
+>    - No technical terms on the main screen (no intent/needs_human/JSON).
+>      Plain sentences: "Wants service Â· Sat 16 Jan, afternoon Â· Booked",
+>      "Angry customer, call now", "Needs your decision", "Possible car buyer",
+>      "Suspicious message, ignored".
+>    - The queue is sorted by what needs action: red call-now â†’ amber
+>      needs-decision/waiting â†’ green done. Icon + colour, never colour alone.
+>    - Chat in the middle with the evidence words highlighted; a "Why?" line
+>      in plain language ("Customer wrote 'consumer court'").
+>    - ONE big primary next-step button per ticket (Call customer / Confirm new
+>      time / Pass to sales / Mark done) + undo.
+>    - 16â€“18 px text, high contrast, lightweight page (slow internet).
+>    - English / à¤¹à¤¿à¤‚à¤¦à¥€ toggle for the UI labels (static strings, no LLM).
+>    - LLM calls/latency/model mix only in a small "System health" tab.
+>    - Mouse-first; J/K/E shortcuts as an optional hint.
+>    Landing page at /: bold and polished, sells "Munshi" to dealership owners.
+>    STOP after a first version is deployed so I can review it on the live URL.
+> 
+> Quota: about 310 left on 3.5 Flash Lite today. Don't run a full eval again
+> unless the agent code changes.
+> </pasted_content id="d2bd">
+
