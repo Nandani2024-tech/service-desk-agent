@@ -96,3 +96,11 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > /log-session 03-phase-a
 
+### 2026-12-09 14:34 · session `a69d306f`
+
+> tell me in simple terms what u did in phase A , and all the run commands and things to notice so that i can test and check it on my own , the files to read and also what exactly you are going to edit or add in phase B
+
+### 2026-12-09 14:52 · session `a69d306f`
+
+> /log-session understanding issues in phase A
+

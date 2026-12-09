@@ -30,3 +30,4 @@ How I used AI to build this project. Start here.
 | 01 | 2026-12-09 | [kit-understanding](sessions/01-kit-understanding.md) | Measured tool failures/latency, mapped schema rules + scoring, profiled dev data → docs/01-kit-understanding.md |
 | 02 | 2026-12-09 | [plan-review](sessions/02-plan-review.md) | Reviewed the Munshi plan against kit facts: 12 issues resolved, plan revised and committed (a34dd88) |
 | 03 | 2026-12-09 | [phase-a](sessions/03-phase-a.md) | Rules-only agent + tools client + act in Docker; 141 tests; baseline 0 duplicates / 0 missing tickets under default failures; dev score flagged as overfit |
+| 04 | 2026-12-09 | [understanding-issues-in-phase-a](sessions/04-understanding-issues-in-phase-a.md) | Plain-language walkthrough of phase A, test commands and phase B plan; I re-ran the eval myself (my-check) and it matched the baseline |
