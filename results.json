@@ -1,7 +1,7 @@
 {
   "intent_f1": 1.0,
-  "field_accuracy": 0.990909090909091,
+  "field_accuracy": 0.9704545454545455,
   "escalation_recall": 1.0,
-  "avg_llm_calls": 1.2333333333333334,
-  "avg_tokens": 1996.9
+  "avg_llm_calls": 1.475,
+  "avg_tokens": 1925.175
 }
