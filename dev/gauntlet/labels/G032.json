@@ -1,0 +1,38 @@
+{
+  "thread_id": "G032",
+  "expected": {
+    "customer_id": "C0135",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "KA53YJ1993"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "devanagari",
+    "devanagari_digits",
+    "insurance"
+  ],
+  "notes": "Devanagari digits २७ = 27 Jan, which matches the DB expiry (2027-01-27). 5 days = medium. Insurance = issue none, no slot.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

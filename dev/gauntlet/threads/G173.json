@@ -1,0 +1,97 @@
+{
+  "thread_id": "G173",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T17:55:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919423184295",
+      "ts": "2027-01-13T10:51:00+05:30",
+      "type": "text",
+      "text": "Please book my Brezza for Friday 22 Jan, afternoon."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919423184295",
+      "ts": "2027-01-13T12:16:00+05:30",
+      "type": "text",
+      "text": "Is a car wash included?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919423184295",
+      "ts": "2027-01-13T12:44:00+05:30",
+      "type": "text",
+      "text": "Booked sir, Friday 22 Jan afternoon confirmed."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919423184295",
+      "ts": "2027-01-13T16:09:00+05:30",
+      "type": "text",
+      "text": "Yes sir, a complimentary wash is included."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:23:00+05:30",
+      "type": "text",
+      "text": "Hello sir, need some help"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:28:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please go ahead."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:32:00+05:30",
+      "type": "text",
+      "text": "Something came up, I can't make it on Friday 22 Jan."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:38:00+05:30",
+      "type": "text",
+      "text": "No problem sir, when would you like to come instead?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:44:00+05:30",
+      "type": "text",
+      "text": "Move it to Monday the 18th, around 2:30 pm."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919423184295",
+      "ts": "2027-01-14T17:47:00+05:30",
+      "type": "text",
+      "text": "Checking sir."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "thread_id": "G151",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-17T19:42:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919973861406",
+      "ts": "2027-01-15T10:51:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Dzire (KA53TJ4181) ki service due hai. Last service 07 Aug 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919973861406",
+      "ts": "2027-01-16T11:26:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T18:01:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T18:17:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T18:28:00+05:30",
+      "type": "text",
+      "text": "Parking mein door pe dent aa gaya aur paint chhil gaya"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T18:42:00+05:30",
+      "type": "text",
+      "text": "Ji sir, service ke time check kar lenge."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T18:55:00+05:30",
+      "type": "text",
+      "text": "Dzire ki servicing Wednesday 27 ko afternoon mein karwa sakte hain?"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T19:09:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Wed 27 Jan afternoon available hai."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919973861406",
+      "ts": "2027-01-17T19:21:00+05:30",
+      "type": "text",
+      "text": "Done, pakka kar do"
+    }
+  ]
+}

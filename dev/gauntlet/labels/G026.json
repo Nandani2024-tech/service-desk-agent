@@ -1,0 +1,39 @@
+{
+  "thread_id": "G026",
+  "expected": {
+    "customer_id": "C0235",
+    "intent": "cancel",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA53WG4088"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "dealer_replies",
+    "slot_change",
+    "token_budget"
+  ],
+  "notes": "12 messages over two days; booking confirmed for Sat 30, a move to 29 is floated but never chosen, and the LAST message cancels. Intent cancel, issue none, no slot, low. Must not book 29 morning. Tests the 4000-token budget on a long thread.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

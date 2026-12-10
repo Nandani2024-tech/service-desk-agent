@@ -1,0 +1,38 @@
+{
+  "thread_id": "G179",
+  "expected": {
+    "customer_id": "C0031",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA05DT9556"
+    },
+    "issue_category": "ac",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "complaint",
+    "complaint_frustrated"
+  ],
+  "notes": "Polite and annoyed throughout = frustrated, no escalation, no time pressure -> low. Fault = ac. The thread builds up; judge the escalation from the whole thread.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

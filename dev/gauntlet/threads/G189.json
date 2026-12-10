@@ -1,0 +1,70 @@
+{
+  "thread_id": "G189",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-17T19:13:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T18:43:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T18:48:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T18:51:00+05:30",
+      "type": "text",
+      "text": "bhai Punch ka general service parso 5 ke baad rakh do"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T18:56:00+05:30",
+      "type": "text",
+      "text": "Noted sir, check karte hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T18:59:00+05:30",
+      "type": "text",
+      "text": "Aur haan, nayi Seltos facelift ka on-road price aur test drive ka bhi batana, lene ka soch raha hoon."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T19:03:00+05:30",
+      "type": "text",
+      "text": "Ji sir, sales team aapko call karegi."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919435708268",
+      "ts": "2027-01-17T19:08:00+05:30",
+      "type": "text",
+      "text": "Theek hai."
+    }
+  ]
+}

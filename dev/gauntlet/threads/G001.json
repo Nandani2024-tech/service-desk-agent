@@ -1,0 +1,16 @@
+{
+  "thread_id": "G001",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-12T10:05:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918881010101",
+      "ts": "2027-01-12T10:02:00+05:30",
+      "type": "text",
+      "text": "Hello, this is Prakash Sharma. I switched to a new number last week so your records may not have it. My Kia Sonet is due for its regular service. Could I get Monday the 18th, in the morning?"
+    }
+  ]
+}

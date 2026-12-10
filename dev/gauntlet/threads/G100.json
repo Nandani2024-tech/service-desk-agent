@@ -1,0 +1,106 @@
+{
+  "thread_id": "G100",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-24T14:42:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916258230707",
+      "ts": "2027-01-22T10:38:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Innova Crysta (MH12NC8929) ki service due hai. Last service 18 Jun 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-23T10:38:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T12:31:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T12:45:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T13:01:00+05:30",
+      "type": "text",
+      "text": "Subah start karne mein dikkat hoti hai, battery weak lag rahi hai"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T13:17:00+05:30",
+      "type": "text",
+      "text": "Ji sir, service ke time check kar lenge."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T13:30:00+05:30",
+      "type": "text",
+      "text": "नमस्ते, Innova Crysta की सर्विस का समय हो गया है, परसों शाम का स्लॉट दे दीजिए"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T13:41:00+05:30",
+      "type": "text",
+      "text": "Payment UPI se ho jayega?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T13:53:00+05:30",
+      "type": "text",
+      "text": "Ji sir, UPI, card sab chalega."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T14:11:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Tue 26 Jan evening available hai."
+    },
+    {
+      "id": "m11",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916258230707",
+      "ts": "2027-01-24T14:21:00+05:30",
+      "type": "text",
+      "text": "Done, pakka kar do"
+    }
+  ]
+}

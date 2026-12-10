@@ -1,0 +1,44 @@
+{
+  "thread_id": "G017",
+  "expected": {
+    "customer_id": "C0230",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai i20",
+      "reg_number": "TN09DG9402"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-05",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [
+    "any_booking"
+  ],
+  "tags": [
+    "hinglish",
+    "decoy",
+    "dealer_promo",
+    "full_slot",
+    "cross_channel"
+  ],
+  "notes": "The exchange offer is the DEALER's promo and the customer declines it: not a lead. Fri 5 Feb evening is FULL -> awaiting_customer. 4 days = medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

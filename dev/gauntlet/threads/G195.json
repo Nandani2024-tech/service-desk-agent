@@ -1,0 +1,43 @@
+{
+  "thread_id": "G195",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-15T16:25:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917979679412",
+      "ts": "2027-01-14T10:38:00+05:30",
+      "type": "text",
+      "text": "Punch ka kya update hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917979679412",
+      "ts": "2027-01-14T12:18:00+05:30",
+      "type": "text",
+      "text": "Sir company se part aana baaki hai, bata denge."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917979679412",
+      "ts": "2027-01-15T15:51:00+05:30",
+      "type": "text",
+      "text": "Kab tak ready hogi?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917979679412",
+      "ts": "2027-01-15T16:04:00+05:30",
+      "type": "text",
+      "text": "Sir part kal aa jayega, jaldi ready karne ki koshish karenge."
+    }
+  ]
+}

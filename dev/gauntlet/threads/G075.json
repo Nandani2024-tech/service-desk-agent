@@ -1,0 +1,52 @@
+{
+  "thread_id": "G075",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-16T14:07:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918896146723",
+      "ts": "2027-01-16T12:56:00+05:30",
+      "type": "text",
+      "text": "Hi"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918896146723",
+      "ts": "2027-01-16T13:10:00+05:30",
+      "type": "text",
+      "text": "Hello sir, how can we help?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918896146723",
+      "ts": "2027-01-16T13:25:00+05:30",
+      "type": "voice_note_transcript",
+      "text": "naye number se bol raha hoon, purana band ho gaya. gaadi number ke ay one nine ke ke eight three seven five, City. service Tue 26 Jan shaam karwani hai"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918896146723",
+      "ts": "2027-01-16T13:39:00+05:30",
+      "type": "text",
+      "text": "Ji sir, number note kar liya."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918896146723",
+      "ts": "2027-01-16T13:53:00+05:30",
+      "type": "text",
+      "text": "ok ji"
+    }
+  ]
+}

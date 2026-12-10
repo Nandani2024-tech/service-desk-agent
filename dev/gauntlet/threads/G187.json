@@ -1,0 +1,70 @@
+{
+  "thread_id": "G187",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-30T20:02:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918415343385",
+      "ts": "2027-01-28T09:26:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Nexon (TN09EM7462) ki service due hai. Last service 16 Jan 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918415343385",
+      "ts": "2027-01-29T11:12:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918415343385",
+      "ts": "2027-01-30T18:58:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918415343385",
+      "ts": "2027-01-30T19:13:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918415343385",
+      "ts": "2027-01-30T19:23:00+05:30",
+      "type": "text",
+      "text": "Nexon की सर्विस मंगलवार, 2 तारीख सुबह दस बजे करवानी है"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918415343385",
+      "ts": "2027-01-30T19:35:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Tue 2 Feb morning available hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918415343385",
+      "ts": "2027-01-30T19:46:00+05:30",
+      "type": "text",
+      "text": "Theek hai, kar do book"
+    }
+  ]
+}

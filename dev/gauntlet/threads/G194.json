@@ -1,0 +1,70 @@
+{
+  "thread_id": "G194",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-25T20:42:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T18:19:00+05:30",
+      "type": "text",
+      "text": "Hello sir, need some help"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T18:37:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please go ahead."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T18:57:00+05:30",
+      "type": "text",
+      "text": "Is there space 29th January (Friday) morning for a routine service on the Nexon?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T19:16:00+05:30",
+      "type": "text",
+      "text": "Noted sir, checking."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T19:37:00+05:30",
+      "type": "text",
+      "text": "I'd like to exchange this car for a newer one, what exchange value would I get?."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T19:56:00+05:30",
+      "type": "text",
+      "text": "Sure sir, our sales team will call you."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919190741548",
+      "ts": "2027-01-25T20:21:00+05:30",
+      "type": "text",
+      "text": "Thanks."
+    }
+  ]
+}

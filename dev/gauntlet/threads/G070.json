@@ -1,0 +1,70 @@
+{
+  "thread_id": "G070",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T16:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917188300178",
+      "ts": "2027-01-17T11:12:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki City (KA02XT6444) ki service due hai. Last service 27 Feb 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917188300178",
+      "ts": "2027-01-18T11:26:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917188300178",
+      "ts": "2027-01-20T16:15:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917188300178",
+      "ts": "2027-01-20T16:23:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917188300178",
+      "ts": "2027-01-20T16:27:00+05:30",
+      "type": "text",
+      "text": "bhai City ka general service Wednesday 3 ko afternoon mein rakh do"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917188300178",
+      "ts": "2027-01-20T16:34:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Wed 3 Feb afternoon available hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917188300178",
+      "ts": "2027-01-20T16:41:00+05:30",
+      "type": "text",
+      "text": "Done, pakka kar do"
+    }
+  ]
+}

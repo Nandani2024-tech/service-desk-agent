@@ -1,0 +1,88 @@
+{
+  "thread_id": "G192",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-02-02T18:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T17:44:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T17:50:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T17:55:00+05:30",
+      "type": "text",
+      "text": "Nexon ki service ke liye 5 tareekh (Friday) morning mein pickup ho jayega?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:05:00+05:30",
+      "type": "text",
+      "text": "Ji sir, address bhej dijiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:11:00+05:30",
+      "type": "text",
+      "text": "Indiranagar 12th main."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:19:00+05:30",
+      "type": "text",
+      "text": "Koi landmark sir?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:26:00+05:30",
+      "type": "text",
+      "text": "Bade mandir ke saamne, bus stop ke paas."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:32:00+05:30",
+      "type": "text",
+      "text": "Sir pickup ka Rs 300 charge lagega."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919167416719",
+      "ts": "2027-02-02T18:39:00+05:30",
+      "type": "text",
+      "text": "Acha phir pickup rehne do, main khud le aaunga usi time."
+    }
+  ]
+}

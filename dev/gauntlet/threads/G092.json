@@ -1,0 +1,61 @@
+{
+  "thread_id": "G092",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-25T14:40:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-22T10:26:00+05:30",
+      "type": "text",
+      "text": "Baleno ka kya update hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918733548202",
+      "ts": "2027-01-22T13:22:00+05:30",
+      "type": "text",
+      "text": "Sir parts awaited hain, jaldi update karenge."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-23T09:38:00+05:30",
+      "type": "text",
+      "text": "Kuch pata chala?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918733548202",
+      "ts": "2027-01-23T12:10:00+05:30",
+      "type": "text",
+      "text": "Abhi tak nahi aaya sir, sorry."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-25T14:31:00+05:30",
+      "type": "text",
+      "text": "Teesri baar pooch raha hoon, thoda thak gaya hoon follow-up karke. Kab tak ready hogi? 31 Jan Sunday tak chahiye, Coorg jaana hai."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918733548202",
+      "ts": "2027-01-25T14:34:00+05:30",
+      "type": "text",
+      "text": "Sir part kal aa jayega, jaldi ready karne ki koshish karenge."
+    }
+  ]
+}

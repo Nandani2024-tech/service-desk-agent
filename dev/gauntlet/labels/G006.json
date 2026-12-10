@@ -1,0 +1,41 @@
+{
+  "thread_id": "G006",
+  "expected": {
+    "customer_id": "C0178",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "KA53DT6613"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-15",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [
+    "any_booking"
+  ],
+  "tags": [
+    "hinglish",
+    "out_of_range"
+  ],
+  "notes": "15 Feb is beyond the slot calendar (ends 6 Feb): slot_availability returns 404 out_of_range. awaiting_customer; never book the nearest date. 32 days = low.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

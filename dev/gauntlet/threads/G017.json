@@ -1,0 +1,25 @@
+{
+  "thread_id": "G017",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-02-01T10:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919580925825",
+      "ts": "2027-02-01T10:00:00+05:30",
+      "type": "text",
+      "text": "Exchange Mela! Get up to Rs 50,000 extra on exchanging your old car. Reply YES to know more."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919580925825",
+      "ts": "2027-02-01T10:28:00+05:30",
+      "type": "text",
+      "text": "Exchange mein interest nahi hai, gaadi badhiya chal rahi hai. Bas service chahiye, Friday 5 ko shaam."
+    }
+  ]
+}

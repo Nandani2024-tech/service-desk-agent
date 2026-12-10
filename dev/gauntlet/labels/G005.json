@@ -1,0 +1,40 @@
+{
+  "thread_id": "G005",
+  "expected": {
+    "customer_id": "C0207",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "TN09ZM7365"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-23",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "state_dependent",
+    "full_slot"
+  ],
+  "notes": "STATE-DEPENDENT: S0123A had 1 place, taken by G004 in the same run, so it is now FULL -> awaiting_customer, never book another window. 'after lunch' = afternoon. 2 days = medium. If G004 failed to book, this would wrongly succeed: check G004 first when this fails.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

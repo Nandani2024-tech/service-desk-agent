@@ -1,0 +1,61 @@
+{
+  "thread_id": "G044",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-26T12:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918728884667",
+      "ts": "2027-01-24T10:26:00+05:30",
+      "type": "text",
+      "text": "Reminder: aapki Sonet (AP28MU7114) ki insurance policy 07 Feb 2027 ko expire ho rahi hai. Renew ke liye reply karein."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918728884667",
+      "ts": "2027-01-26T11:00:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918728884667",
+      "ts": "2027-01-26T11:14:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918728884667",
+      "ts": "2027-01-26T11:24:00+05:30",
+      "type": "text",
+      "text": "Insurance renew karwana hai. Premium kitna hoga?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918728884667",
+      "ts": "2027-01-26T11:42:00+05:30",
+      "type": "text",
+      "text": "Sir comprehensive ka approx Rs 18900."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918728884667",
+      "ts": "2027-01-26T11:53:00+05:30",
+      "type": "text",
+      "text": "Zero dep add karke final quote bhej do."
+    }
+  ]
+}

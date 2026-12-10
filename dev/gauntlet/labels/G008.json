@@ -1,0 +1,41 @@
+{
+  "thread_id": "G008",
+  "expected": {
+    "customer_id": "C0181",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Dzire",
+      "reg_number": "KA01GH9950"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-03",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0203A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "date_format_ddmm",
+    "24h_time",
+    "sms"
+  ],
+  "notes": "03/02 in Indian dd/mm = Wed 3 Feb (mm/dd would be 2 Mar, outside the calendar). 14:30 = afternoon. 16 days = low. S0203A free.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

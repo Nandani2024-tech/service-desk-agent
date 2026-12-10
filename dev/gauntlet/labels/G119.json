@@ -1,0 +1,41 @@
+{
+  "thread_id": "G119",
+  "expected": {
+    "customer_id": "C0114",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA03SE8480"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-22",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0122A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "pickup",
+    "not_pickup"
+  ],
+  "notes": "Starts as a pickup, but the customer finally says he'll bring it himself -> service_booking (schema). 2027-01-22 afternoon free; 6 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

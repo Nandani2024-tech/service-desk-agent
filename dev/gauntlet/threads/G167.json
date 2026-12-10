@@ -1,0 +1,88 @@
+{
+  "thread_id": "G167",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-24T19:34:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917632480227",
+      "ts": "2027-01-23T09:51:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Hector (KA41YW4857) ki service due hai. Last service 23 Oct 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917632480227",
+      "ts": "2027-01-23T11:25:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T18:30:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T18:36:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T18:48:00+05:30",
+      "type": "text",
+      "text": "Hector की सर्विस बुधवार, 3 तारीख दोपहर करवानी है"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T18:54:00+05:30",
+      "type": "text",
+      "text": "Waiting lounge mein baith sakta hoon na?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T19:06:00+05:30",
+      "type": "text",
+      "text": "Ji sir, lounge mein chai-coffee bhi hai."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T19:14:00+05:30",
+      "type": "text",
+      "text": "Sir Wed 3 Feb afternoon full hai. morning mein jagah hai, kar du?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917632480227",
+      "ts": "2027-01-24T19:23:00+05:30",
+      "type": "text",
+      "text": "Theek hai wahi kar do"
+    }
+  ]
+}

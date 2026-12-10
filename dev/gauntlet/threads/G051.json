@@ -1,0 +1,106 @@
+{
+  "thread_id": "G051",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-19T11:21:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918124927346",
+      "ts": "2027-01-16T10:38:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Baleno (KA01XR2160) ki service due hai. Last service 26 May 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-17T09:26:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T08:07:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T08:28:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T08:50:00+05:30",
+      "type": "text",
+      "text": "Brake lagane pe halki si cheekh ki awaaz aati hai, baaki brake theek kaam kar rahe hain"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T09:08:00+05:30",
+      "type": "text",
+      "text": "Ji sir, service ke time check kar lenge."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T09:29:00+05:30",
+      "type": "text",
+      "text": "Baleno service due hai, Fri 29 Jan office ke baad shaam ko slot milega kya?"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T09:52:00+05:30",
+      "type": "text",
+      "text": "Car wash bhi hoga na saath mein?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T10:10:00+05:30",
+      "type": "text",
+      "text": "Ji sir, complimentary wash hota hai."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T10:33:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Fri 29 Jan evening available hai."
+    },
+    {
+      "id": "m11",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918124927346",
+      "ts": "2027-01-19T10:57:00+05:30",
+      "type": "text",
+      "text": "Done, pakka kar do"
+    }
+  ]
+}

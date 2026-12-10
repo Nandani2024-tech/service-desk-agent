@@ -1,0 +1,34 @@
+{
+  "thread_id": "G014",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T19:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919731093488",
+      "ts": "2027-01-22T09:40:00+05:30",
+      "type": "text",
+      "text": "Good morning, Hector ki service ka kya status hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919731093488",
+      "ts": "2027-01-22T14:05:00+05:30",
+      "type": "text",
+      "text": "Hello? koi update?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919731093488",
+      "ts": "2027-01-22T19:08:00+05:30",
+      "type": "text",
+      "text": "Teesri baar pooch raha hoon, please ek update de dijiye. Kal subah office ke liye gaadi chahiye."
+    }
+  ]
+}

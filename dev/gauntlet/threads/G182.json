@@ -1,0 +1,106 @@
+{
+  "thread_id": "G182",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-24T15:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-21T09:26:00+05:30",
+      "type": "text",
+      "text": "Book Nexon service for Tuesday 26 Jan morning."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919568472010",
+      "ts": "2027-01-21T10:35:00+05:30",
+      "type": "text",
+      "text": "Done sir, Tuesday 26 Jan morning confirmed."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919568472010",
+      "ts": "2027-01-22T09:54:00+05:30",
+      "type": "text",
+      "text": "Yes sir, please collect a token there."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-22T10:12:00+05:30",
+      "type": "text",
+      "text": "Should I leave the key at the security desk?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-23T10:38:00+05:30",
+      "type": "text",
+      "text": "Is UPI fine for payment?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919568472010",
+      "ts": "2027-01-23T11:48:00+05:30",
+      "type": "text",
+      "text": "Yes sir, UPI and cards are both fine."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-24T14:53:00+05:30",
+      "type": "text",
+      "text": "Hi"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919568472010",
+      "ts": "2027-01-24T14:58:00+05:30",
+      "type": "text",
+      "text": "Hello sir, how can we help?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-24T15:03:00+05:30",
+      "type": "text",
+      "text": "Bad news, nothing electrical turns on and the car won't move."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919568472010",
+      "ts": "2027-01-24T15:09:00+05:30",
+      "type": "text",
+      "text": "Oh no sir, do you need towing?"
+    },
+    {
+      "id": "m11",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919568472010",
+      "ts": "2027-01-24T15:14:00+05:30",
+      "type": "text",
+      "text": "I'll handle it myself for now. Please cancel the booking, I'll rebook later."
+    }
+  ]
+}

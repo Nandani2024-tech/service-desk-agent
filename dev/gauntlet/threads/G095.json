@@ -1,0 +1,43 @@
+{
+  "thread_id": "G095",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T11:40:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917269223535",
+      "ts": "2027-01-19T10:51:00+05:30",
+      "type": "text",
+      "text": "Scorpio-N ka kya update hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917269223535",
+      "ts": "2027-01-20T11:12:00+05:30",
+      "type": "text",
+      "text": "Sir company se part aana baaki hai, bata denge."
+    },
+    {
+      "id": "m3",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918876715643",
+      "ts": "2027-01-22T11:14:00+05:30",
+      "type": "text",
+      "text": "Pooja Gowda bol raha hoon, Scorpio-N KA03PX6637. Mera phone kharab hai, dost ke phone se msg kar raha hoon. Kab tak ready hogi? Thu 28 Jan tak chahiye, Coorg jaana hai."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917269223535",
+      "ts": "2027-01-22T11:26:00+05:30",
+      "type": "text",
+      "text": "Sir jaldi ready ho jayegi, call karenge."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G124",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-30T12:33:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919649591323",
+      "ts": "2027-01-29T10:12:00+05:30",
+      "type": "text",
+      "text": "Sir, your Scorpio-N is ready for delivery. Invoice Rs 12300."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919649591323",
+      "ts": "2027-01-29T13:32:00+05:30",
+      "type": "text",
+      "text": "Coming in the evening."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919649591323",
+      "ts": "2027-01-30T10:34:00+05:30",
+      "type": "text",
+      "text": "Since picking it up, the steering shakes violently on the highway and it's hard to control."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919649591323",
+      "ts": "2027-01-30T11:00:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, please bring it in, we'll check on priority."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919649591323",
+      "ts": "2027-01-30T11:16:00+05:30",
+      "type": "text",
+      "text": "I already lost a day for the service, now again?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919649591323",
+      "ts": "2027-01-30T11:43:00+05:30",
+      "type": "text",
+      "text": "We understand sir, we can arrange pickup."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919649591323",
+      "ts": "2027-01-30T12:09:00+05:30",
+      "type": "text",
+      "text": "This is dangerous. My lawyer will send a legal notice if anything happens."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G162",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-21T15:33:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919497452575",
+      "ts": "2027-01-19T11:26:00+05:30",
+      "type": "text",
+      "text": "Sir aapki Hector ready hai delivery ke liye. Bill Rs 8900."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919497452575",
+      "ts": "2027-01-20T11:26:00+05:30",
+      "type": "text",
+      "text": "Shaam ko aata hoon."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T14:55:00+05:30",
+      "type": "text",
+      "text": "Gaadi lene ke baad se subah start karne mein dikkat hoti hai, battery weak lag rahi hai."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T15:04:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, gaadi le aaiye, priority pe check karwa dete hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T15:09:00+05:30",
+      "type": "text",
+      "text": "Ek din pehle hi gaya service mein, ab phir se?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T15:16:00+05:30",
+      "type": "text",
+      "text": "Samajh sakte hain sir, pickup arrange kar dete hain."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919497452575",
+      "ts": "2027-01-21T15:25:00+05:30",
+      "type": "text",
+      "text": "Theek hai, par is baar dhang se theek karna please."
+    }
+  ]
+}

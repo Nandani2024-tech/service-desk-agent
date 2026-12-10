@@ -1,0 +1,70 @@
+{
+  "thread_id": "G191",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-24T19:34:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919174585138",
+      "ts": "2027-01-22T09:12:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Glanza (KA19CH7505) ki service due hai. Last service 16 Nov 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919174585138",
+      "ts": "2027-01-23T11:12:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919174585138",
+      "ts": "2027-01-24T17:48:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919174585138",
+      "ts": "2027-01-24T18:04:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919174585138",
+      "ts": "2027-01-24T18:30:00+05:30",
+      "type": "text",
+      "text": "bhai Glanza ka general service 30 Jan Saturday morning mein rakh do"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919174585138",
+      "ts": "2027-01-24T18:44:00+05:30",
+      "type": "text",
+      "text": "Sir Sat 30 Jan morning full hai. afternoon chalega?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919174585138",
+      "ts": "2027-01-24T19:08:00+05:30",
+      "type": "text",
+      "text": "afternoon mein nahi ho payega. morning mein koi cancel kare toh batana"
+    }
+  ]
+}

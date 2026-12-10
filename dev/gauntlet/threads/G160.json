@@ -1,0 +1,52 @@
+{
+  "thread_id": "G160",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-18T11:02:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918156959032",
+      "ts": "2027-01-18T09:55:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918156959032",
+      "ts": "2027-01-18T10:07:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918156959032",
+      "ts": "2027-01-18T10:21:00+05:30",
+      "type": "voice_note_transcript",
+      "text": "haan ji namaste, main bol raha hoon wo Venue wala, actually kya hai na pichle hafte se soch raha tha ki service karwa loon kyunki odometer bhi bata raha hai aur bachche ki school trip bhi hai toh gaadi theek honi chahiye, waise koi badi problem nahi hai bas normal service, toh agar ho sake toh Thursday 21 ko lunch ke baad rakh lijiye, main time pe aa jaunga, aur haan bill WhatsApp pe hi bhej dena, theek hai, chalo"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918156959032",
+      "ts": "2027-01-18T10:32:00+05:30",
+      "type": "text",
+      "text": "Ji sir, noted. Confirm karke batate hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918156959032",
+      "ts": "2027-01-18T10:48:00+05:30",
+      "type": "text",
+      "text": "👍"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "thread_id": "G109",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T17:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916389506155",
+      "ts": "2027-01-17T11:38:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Swift (KA01AF8371) ki service due hai. Last service 26 Mar 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916389506155",
+      "ts": "2027-01-18T10:04:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T16:58:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:02:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:09:00+05:30",
+      "type": "text",
+      "text": "3 tareekh (Wednesday) shaam free ho toh Swift ki service book kar dena"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:19:00+05:30",
+      "type": "text",
+      "text": "Car wash bhi hoga na saath mein?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:25:00+05:30",
+      "type": "text",
+      "text": "Ji sir, complimentary wash hota hai."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:33:00+05:30",
+      "type": "text",
+      "text": "Sir Wed 3 Feb evening full hai. morning mein jagah hai, kar du?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916389506155",
+      "ts": "2027-01-20T17:40:00+05:30",
+      "type": "text",
+      "text": "Chalo morning hi kar do"
+    }
+  ]
+}

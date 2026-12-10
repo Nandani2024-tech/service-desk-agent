@@ -1,0 +1,70 @@
+{
+  "thread_id": "G134",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T15:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916942153467",
+      "ts": "2027-01-21T10:51:00+05:30",
+      "type": "text",
+      "text": "Reminder: the insurance policy for your Sonet (KA19YK9213) expires on 26 Jan 2027. Reply to renew."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T14:39:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T14:42:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T14:49:00+05:30",
+      "type": "text",
+      "text": "I'd like to renew the insurance. What's the premium?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T14:54:00+05:30",
+      "type": "text",
+      "text": "Sir, approx Rs 22400 for comprehensive."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T14:58:00+05:30",
+      "type": "text",
+      "text": "Please add zero depreciation and send the final quote."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916942153467",
+      "ts": "2027-01-22T15:04:00+05:30",
+      "type": "text",
+      "text": "Also, my warranty ends soon. I want the extended warranty too, send details."
+    }
+  ]
+}

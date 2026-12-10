@@ -1,0 +1,41 @@
+{
+  "thread_id": "G198",
+  "expected": {
+    "customer_id": "C0117",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA04HC3310"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-16",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0116A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "reschedule",
+    "dealer_replies"
+  ],
+  "notes": "Confirmed booking Saturday 23 Jan evening is moved to 2027-01-16 afternoon (free). Reschedule = issue none. 3 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

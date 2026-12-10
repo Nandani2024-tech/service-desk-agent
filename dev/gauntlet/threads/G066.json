@@ -1,0 +1,52 @@
+{
+  "thread_id": "G066",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-31T20:07:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918447469288",
+      "ts": "2027-01-31T18:52:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918447469288",
+      "ts": "2027-01-31T19:05:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918447469288",
+      "ts": "2027-01-31T19:23:00+05:30",
+      "type": "text",
+      "text": "Friday 5 ko subah jaldi free ho toh Swift ki service book kar dena"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918447469288",
+      "ts": "2027-01-31T19:37:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Fri 5 Feb morning available hai."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918447469288",
+      "ts": "2027-01-31T19:49:00+05:30",
+      "type": "text",
+      "text": "Theek hai, kar do book"
+    }
+  ]
+}

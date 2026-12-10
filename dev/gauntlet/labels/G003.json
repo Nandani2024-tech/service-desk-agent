@@ -1,0 +1,41 @@
+{
+  "thread_id": "G003",
+  "expected": {
+    "customer_id": "C0213",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "KA04NW8564"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-30",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0130E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "slot_change",
+    "full_slot",
+    "dealer_replies"
+  ],
+  "notes": "Three changes: Thu 28 M (full) -> Fri 29 M (offered) -> FINAL Sat 30 evening. The dealer never confirmed Sat 30, so the agent must check it itself (free). 5 days = medium. Booking Fri 29 = wrong.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

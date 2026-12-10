@@ -1,0 +1,38 @@
+{
+  "thread_id": "G059",
+  "expected": {
+    "customer_id": "C0151",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Maruti Swift",
+      "reg_number": "AP28HT2869"
+    },
+    "issue_category": "tyres",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "angry"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "complaint",
+    "complaint_review"
+  ],
+  "notes": "Threat to post a review = angry (schema), escalate. Fault = tyres. The thread builds up; judge the escalation from the whole thread.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

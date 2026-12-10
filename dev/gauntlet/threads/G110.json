@@ -1,0 +1,52 @@
+{
+  "thread_id": "G110",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-28T11:45:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919337412702",
+      "ts": "2027-01-28T10:27:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919337412702",
+      "ts": "2027-01-28T10:39:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919337412702",
+      "ts": "2027-01-28T10:59:00+05:30",
+      "type": "text",
+      "text": "Need my Hector serviced 12 February in the afternoon. Possible?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919337412702",
+      "ts": "2027-01-28T11:09:00+05:30",
+      "type": "text",
+      "text": "Sir, bookings for that date aren't open yet."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919337412702",
+      "ts": "2027-01-28T11:22:00+05:30",
+      "type": "text",
+      "text": "That's the only day I'm free. I'll think and get back."
+    }
+  ]
+}

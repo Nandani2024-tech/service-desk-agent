@@ -1,0 +1,61 @@
+{
+  "thread_id": "G180",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T12:40:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917136943986",
+      "ts": "2027-01-20T10:58:00+05:30",
+      "type": "text",
+      "text": "Sir parts awaited hain, jaldi update karenge."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917136943986",
+      "ts": "2027-01-20T11:38:00+05:30",
+      "type": "text",
+      "text": "Swift ka kya update hai?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917136943986",
+      "ts": "2027-01-21T10:51:00+05:30",
+      "type": "text",
+      "text": "Kuch pata chala?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917136943986",
+      "ts": "2027-01-21T11:37:00+05:30",
+      "type": "text",
+      "text": "Abhi tak nahi aaya sir, sorry."
+    },
+    {
+      "id": "m5",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918869325031",
+      "ts": "2027-01-22T12:16:00+05:30",
+      "type": "text",
+      "text": "Manoj Patel bol raha hoon, Swift KA04NW8576. Mera phone kharab hai, dost ke phone se msg kar raha hoon. Teesri baar pooch raha hoon, thoda thak gaya hoon follow-up karke. Kab tak ready hogi?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917136943986",
+      "ts": "2027-01-22T12:28:00+05:30",
+      "type": "text",
+      "text": "Sir jaldi ready ho jayegi, call karenge."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G148",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-24T19:34:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916172403342",
+      "ts": "2027-01-21T10:38:00+05:30",
+      "type": "text",
+      "text": "Dear customer, your Creta (KA53DK5286) is due for service. Last service: 25 Jun 2026, odometer 94380 km."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916172403342",
+      "ts": "2027-01-22T09:12:00+05:30",
+      "type": "text",
+      "text": "Thanks, will check my schedule and get back."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916172403342",
+      "ts": "2027-01-24T17:49:00+05:30",
+      "type": "text",
+      "text": "Hello sir, need some help"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916172403342",
+      "ts": "2027-01-24T18:16:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please go ahead."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916172403342",
+      "ts": "2027-01-24T18:29:00+05:30",
+      "type": "text",
+      "text": "Need my Creta serviced Fri 29 Jan in the evening. Possible?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916172403342",
+      "ts": "2027-01-24T18:49:00+05:30",
+      "type": "text",
+      "text": "Sir Fri 29 Jan evening is fully booked. Morning has space, shall I book that?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916172403342",
+      "ts": "2027-01-24T19:09:00+05:30",
+      "type": "text",
+      "text": "Ok, morning works."
+    }
+  ]
+}

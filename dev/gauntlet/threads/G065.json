@@ -1,0 +1,97 @@
+{
+  "thread_id": "G065",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-12T19:07:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919720681720",
+      "ts": "2027-01-09T09:26:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Punch (AP28RB2086) ki service due hai. Last service 04 Aug 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919720681720",
+      "ts": "2027-01-10T09:04:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T16:09:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T16:30:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T16:52:00+05:30",
+      "type": "text",
+      "text": "Ji, Punch ki routine servicing chahiye, 16 tareekh (Saturday) shaam 6 baje theek rahega"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T17:16:00+05:30",
+      "type": "text",
+      "text": "Waiting lounge mein baith sakta hoon na?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T17:36:00+05:30",
+      "type": "text",
+      "text": "Ji sir, lounge mein chai-coffee bhi hai."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T17:54:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, Sat 16 Jan evening full hai."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T18:17:00+05:30",
+      "type": "text",
+      "text": "Acha. Phir Friday 15 Jan dopahar?"
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919720681720",
+      "ts": "2027-01-12T18:41:00+05:30",
+      "type": "text",
+      "text": "Ek minute sir, check karta hoon."
+    }
+  ]
+}

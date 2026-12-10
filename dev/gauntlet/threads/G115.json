@@ -1,0 +1,70 @@
+{
+  "thread_id": "G115",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-29T21:47:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916831276686",
+      "ts": "2027-01-27T11:38:00+05:30",
+      "type": "text",
+      "text": "Sir, your Sonet is ready for delivery. Invoice Rs 8900."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916831276686",
+      "ts": "2027-01-28T09:38:00+05:30",
+      "type": "text",
+      "text": "Coming in the evening."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916831276686",
+      "ts": "2027-01-29T21:15:00+05:30",
+      "type": "text",
+      "text": "Since picking it up, sparks came from under the dashboard and it smells of burnt wiring."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916831276686",
+      "ts": "2027-01-29T21:21:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, please bring it in, we'll check on priority."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916831276686",
+      "ts": "2027-01-29T21:27:00+05:30",
+      "type": "text",
+      "text": "I already lost a day for the service, now again?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916831276686",
+      "ts": "2027-01-29T21:34:00+05:30",
+      "type": "text",
+      "text": "We understand sir, we can arrange pickup."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916831276686",
+      "ts": "2027-01-29T21:38:00+05:30",
+      "type": "text",
+      "text": "It honestly doesn't feel safe to drive. Please send someone today."
+    }
+  ]
+}

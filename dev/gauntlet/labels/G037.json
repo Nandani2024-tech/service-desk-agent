@@ -1,0 +1,37 @@
+{
+  "thread_id": "G037",
+  "expected": {
+    "customer_id": "C0169",
+    "intent": "payment_query",
+    "vehicle": {
+      "model": "Tata Nexon",
+      "reg_number": "AP28KJ4117"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "billing"
+  ],
+  "notes": "Bill vs estimate, no car fault -> payment_query, issue none, low. Calm = neutral.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

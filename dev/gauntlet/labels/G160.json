@@ -1,0 +1,41 @@
+{
+  "thread_id": "G160",
+  "expected": {
+    "customer_id": "C0120",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "KA19PV8391"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-21",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0121A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "voice_note",
+    "long_message"
+  ],
+  "notes": "Long voice-note ramble; the real ask is 2027-01-21 afternoon (free). 'koi badi problem nahi' = no fault. 👍 alone = neutral. 3 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

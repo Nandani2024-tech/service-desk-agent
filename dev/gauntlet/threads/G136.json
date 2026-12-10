@@ -1,0 +1,70 @@
+{
+  "thread_id": "G136",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-27T12:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918650294016",
+      "ts": "2027-01-26T09:12:00+05:30",
+      "type": "text",
+      "text": "Reminder: aapki Venue (TN09YB7155) ki insurance policy 01 Feb 2027 ko expire ho rahi hai. Renew ke liye reply karein."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T09:56:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T10:21:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T10:37:00+05:30",
+      "type": "text",
+      "text": "Insurance renew karwana hai. Premium kitna hoga?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T11:00:00+05:30",
+      "type": "text",
+      "text": "Sir comprehensive ka approx Rs 22400."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T11:18:00+05:30",
+      "type": "text",
+      "text": "Zero dep add karke final quote bhej do."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918650294016",
+      "ts": "2027-01-27T11:43:00+05:30",
+      "type": "text",
+      "text": "Aur warranty bhi khatam hone wali hai, extended warranty bhi lena hai, details bhejo."
+    }
+  ]
+}

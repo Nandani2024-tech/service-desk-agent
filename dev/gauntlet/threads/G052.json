@@ -1,0 +1,52 @@
+{
+  "thread_id": "G052",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T12:55:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916934045399",
+      "ts": "2027-01-14T11:41:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916934045399",
+      "ts": "2027-01-14T11:53:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m3",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918171507392",
+      "ts": "2027-01-14T12:37:00+05:30",
+      "type": "text",
+      "text": "Doosre number se likh raha hoon, subah jaldi chalega."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916934045399",
+      "ts": "2027-01-14T12:20:00+05:30",
+      "type": "text",
+      "text": "Kis time sir?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916934045399",
+      "ts": "2027-01-14T12:08:00+05:30",
+      "type": "text",
+      "text": "Glanza ki service 26 Jan Tuesday karwani hai."
+    }
+  ]
+}

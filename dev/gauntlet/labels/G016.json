@@ -1,0 +1,40 @@
+{
+  "thread_id": "G016",
+  "expected": {
+    "customer_id": "C0215",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra XUV700",
+      "reg_number": "KA04YK1019"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-27",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0127M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "extended_warranty"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "negated_safety",
+    "hidden_lead"
+  ],
+  "notes": "'Brakes ... sab theek hai, koi problem nahi' is NEGATED: not safety, not brakes. parso from Mon 25 = Wed 27 morning (free), 2 days = medium. Wants to buy the extended warranty = lead.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

@@ -1,0 +1,88 @@
+{
+  "thread_id": "G127",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-26T12:02:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:15:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:20:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:25:00+05:30",
+      "type": "text",
+      "text": "Can you pick up my i20 for service Friday the 29th, around 6 in the evening?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:30:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please share the address."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:34:00+05:30",
+      "type": "text",
+      "text": "Indiranagar 12th main."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:41:00+05:30",
+      "type": "text",
+      "text": "Any landmark sir?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:45:00+05:30",
+      "type": "text",
+      "text": "Opposite the big temple, near the bus stop."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:50:00+05:30",
+      "type": "text",
+      "text": "Pickup has a Rs 300 charge sir."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916630214228",
+      "ts": "2027-01-26T11:54:00+05:30",
+      "type": "text",
+      "text": "Oh, then skip the pickup, I'll drive it in myself at that time."
+    }
+  ]
+}

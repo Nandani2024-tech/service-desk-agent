@@ -1,0 +1,37 @@
+{
+  "thread_id": "G122",
+  "expected": {
+    "customer_id": "C0071",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Maruti Dzire",
+      "reg_number": "KA04BZ3682"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_thread",
+    "insurance"
+  ],
+  "notes": "Expiry 2027-01-28 (DB and dealer reminder) = 15 days after now -> low.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

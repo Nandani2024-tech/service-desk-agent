@@ -1,0 +1,34 @@
+{
+  "thread_id": "G170",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-21T19:09:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918843633771",
+      "ts": "2027-01-21T18:07:00+05:30",
+      "type": "text",
+      "text": "Didi aaj tuition 5 baje se hogi ya 6 se?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918843633771",
+      "ts": "2027-01-21T18:26:00+05:30",
+      "type": "text",
+      "text": "Ma'am ye car service centre hai."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918843633771",
+      "ts": "2027-01-21T18:42:00+05:30",
+      "type": "text",
+      "text": "Oops sorry, galat jagah chala gaya"
+    }
+  ]
+}

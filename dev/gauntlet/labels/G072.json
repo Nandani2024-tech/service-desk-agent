@@ -1,0 +1,41 @@
+{
+  "thread_id": "G072",
+  "expected": {
+    "customer_id": "C0155",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra XUV700",
+      "reg_number": "KA02RE8500"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-23",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0123E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_thread",
+    "dealer_replies",
+    "booking_free"
+  ],
+  "notes": "Final = 2027-01-23 evening, free. 11 days -> low.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

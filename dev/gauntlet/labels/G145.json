@@ -1,0 +1,41 @@
+{
+  "thread_id": "G145",
+  "expected": {
+    "customer_id": "C0208",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "AP28XD5956"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-29",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0129M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_thread",
+    "two_vehicles",
+    "vehicle_switch"
+  ],
+  "notes": "Customer first names the Hyundai Creta, then corrects to the Hyundai Venue (AP28XD5956). 2027-01-29 morning; 2 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

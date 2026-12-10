@@ -1,0 +1,42 @@
+{
+  "thread_id": "G051",
+  "expected": {
+    "customer_id": "C0156",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Baleno",
+      "reg_number": "KA01XR2160"
+    },
+    "issue_category": "brakes",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-29",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0129E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "dealer_replies",
+    "booking_issue",
+    "issue"
+  ],
+  "notes": "Final = 2027-01-29 evening, free. 10 days -> low. Fault = brakes.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

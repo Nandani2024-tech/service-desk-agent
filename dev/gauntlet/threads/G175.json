@@ -1,0 +1,70 @@
+{
+  "thread_id": "G175",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-19T20:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T19:02:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T19:10:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T19:25:00+05:30",
+      "type": "text",
+      "text": "bhai Verna ka general service 2 tareekh (Tuesday) office ke baad shaam ko rakh do"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T19:41:00+05:30",
+      "type": "text",
+      "text": "Noted sir, check karte hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T20:01:00+05:30",
+      "type": "text",
+      "text": "Saath mein alloy wheels aur dashcam lagwana hai, rate bhej dena."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T20:17:00+05:30",
+      "type": "text",
+      "text": "Ji sir, sales team aapko call karegi."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916556897103",
+      "ts": "2027-01-19T20:32:00+05:30",
+      "type": "text",
+      "text": "Theek hai."
+    }
+  ]
+}

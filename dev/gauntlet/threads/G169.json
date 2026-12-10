@@ -1,0 +1,70 @@
+{
+  "thread_id": "G169",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T13:03:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916988427365",
+      "ts": "2027-01-21T09:12:00+05:30",
+      "type": "text",
+      "text": "Sir, your Dzire is ready for delivery. Invoice Rs 12300."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916988427365",
+      "ts": "2027-01-21T10:52:00+05:30",
+      "type": "text",
+      "text": "Coming in the evening."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916988427365",
+      "ts": "2027-01-22T12:25:00+05:30",
+      "type": "text",
+      "text": "Since picking it up, the power windows stopped working."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916988427365",
+      "ts": "2027-01-22T12:34:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, please bring it in, we'll check on priority."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916988427365",
+      "ts": "2027-01-22T12:39:00+05:30",
+      "type": "text",
+      "text": "I already lost a day for the service, now again?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916988427365",
+      "ts": "2027-01-22T12:48:00+05:30",
+      "type": "text",
+      "text": "We understand sir, we can arrange pickup."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916988427365",
+      "ts": "2027-01-22T12:54:00+05:30",
+      "type": "text",
+      "text": "USELESS PEOPLE!!! You took my money and gave back a worse car. PATHETIC."
+    }
+  ]
+}

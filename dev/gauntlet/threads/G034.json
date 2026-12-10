@@ -1,0 +1,70 @@
+{
+  "thread_id": "G034",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-23T14:47:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918143720302",
+      "ts": "2027-01-22T09:26:00+05:30",
+      "type": "text",
+      "text": "Sir aapki Baleno ready hai delivery ke liye. Bill Rs 15750."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918143720302",
+      "ts": "2027-01-22T11:24:00+05:30",
+      "type": "text",
+      "text": "Shaam ko aata hoon."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918143720302",
+      "ts": "2027-01-23T14:20:00+05:30",
+      "type": "text",
+      "text": "Gaadi lene ke baad se highway pe steering achanak bahut zor se hilne lagta hai, control mushkil hai."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918143720302",
+      "ts": "2027-01-23T14:25:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, gaadi le aaiye, priority pe check karwa dete hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918143720302",
+      "ts": "2027-01-23T14:29:00+05:30",
+      "type": "text",
+      "text": "Ek din pehle hi gaya service mein, ab phir se?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918143720302",
+      "ts": "2027-01-23T14:36:00+05:30",
+      "type": "text",
+      "text": "Samajh sakte hain sir, pickup arrange kar dete hain."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918143720302",
+      "ts": "2027-01-23T14:40:00+05:30",
+      "type": "text",
+      "text": "Sach mein chalana safe nahi lag raha. Aaj hi kisi ko bhejo please."
+    }
+  ]
+}

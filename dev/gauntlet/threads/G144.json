@@ -1,0 +1,79 @@
+{
+  "thread_id": "G144",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-19T17:55:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T15:06:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T15:33:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T15:52:00+05:30",
+      "type": "text",
+      "text": "City ki service ke liye Fri 22 Jan morning mein pickup ho jayega?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T16:13:00+05:30",
+      "type": "text",
+      "text": "Ji sir, address bhej dijiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T16:30:00+05:30",
+      "type": "text",
+      "text": "HSR Layout sector 3."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T16:54:00+05:30",
+      "type": "text",
+      "text": "Koi landmark sir?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T17:14:00+05:30",
+      "type": "text",
+      "text": "Bade mandir ke saamne, bus stop ke paas."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918558758572",
+      "ts": "2027-01-19T17:26:00+05:30",
+      "type": "text",
+      "text": "Noted sir."
+    }
+  ]
+}

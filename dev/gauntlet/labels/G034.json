@@ -1,0 +1,38 @@
+{
+  "thread_id": "G034",
+  "expected": {
+    "customer_id": "C0108",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Maruti Baleno",
+      "reg_number": "TN09ET9019"
+    },
+    "issue_category": "noise_vibration",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "safety_risk"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "complaint",
+    "complaint_safety"
+  ],
+  "notes": "Unsafe to drive = safety_risk; worried but polite = frustrated. Fault = noise_vibration. The thread builds up; judge the escalation from the whole thread.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

@@ -1,0 +1,16 @@
+{
+  "thread_id": "G028",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-12T10:00:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916308441026",
+      "ts": "2027-01-12T09:57:00+05:30",
+      "type": "text",
+      "text": "City KA O3 AA 499O ki service aaj shaam ho sakti hai? Normal service."
+    }
+  ]
+}

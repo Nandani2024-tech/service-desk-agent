@@ -1,0 +1,52 @@
+{
+  "thread_id": "G036",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-23T14:45:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916741565396",
+      "ts": "2027-01-23T13:37:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916741565396",
+      "ts": "2027-01-23T13:49:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916741565396",
+      "ts": "2027-01-23T13:59:00+05:30",
+      "type": "text",
+      "text": "Punch service due hai, 9 February office ke baad shaam ko slot milega kya?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916741565396",
+      "ts": "2027-01-23T14:13:00+05:30",
+      "type": "text",
+      "text": "Sir us date ki booking abhi open nahi hui."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916741565396",
+      "ts": "2027-01-23T14:29:00+05:30",
+      "type": "text",
+      "text": "Mere paas wahi din free hai. Soch ke batata hoon."
+    }
+  ]
+}

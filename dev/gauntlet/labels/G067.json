@@ -1,0 +1,39 @@
+{
+  "thread_id": "G067",
+  "expected": {
+    "customer_id": "C0107",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "KA41PE3944"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "status",
+    "deadline_not_slot",
+    "frustrated_not_angry"
+  ],
+  "notes": "Deadline 1 days away = high; a deadline is not a slot request. Explicitly tired of chasing but polite = frustrated, no escalation.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

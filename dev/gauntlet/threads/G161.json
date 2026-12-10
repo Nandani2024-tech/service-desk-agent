@@ -1,0 +1,61 @@
+{
+  "thread_id": "G161",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-18T15:15:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918304596504",
+      "ts": "2027-01-15T10:04:00+05:30",
+      "type": "text",
+      "text": "Any update on my Verna?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918304596504",
+      "ts": "2027-01-15T10:34:00+05:30",
+      "type": "text",
+      "text": "Sir, waiting for the part from the company, will inform you."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918304596504",
+      "ts": "2027-01-16T09:26:00+05:30",
+      "type": "text",
+      "text": "Any news?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918304596504",
+      "ts": "2027-01-16T11:52:00+05:30",
+      "type": "text",
+      "text": "Still waiting sir, sorry for the delay."
+    },
+    {
+      "id": "m5",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918881860008",
+      "ts": "2027-01-18T14:38:00+05:30",
+      "type": "text",
+      "text": "Rohit Patel here, Verna TN09ZK5748. My phone is dead, using a friend's number. When will it be ready? I need it tomorrow, I'm driving to Coorg."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918304596504",
+      "ts": "2027-01-18T14:49:00+05:30",
+      "type": "text",
+      "text": "Sir, it should be ready soon, we'll call you."
+    }
+  ]
+}

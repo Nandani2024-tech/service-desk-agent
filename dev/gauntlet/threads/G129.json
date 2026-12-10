@@ -1,0 +1,43 @@
+{
+  "thread_id": "G129",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T13:25:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918192185462",
+      "ts": "2027-01-19T11:38:00+05:30",
+      "type": "text",
+      "text": "Verna ka kya update hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918192185462",
+      "ts": "2027-01-20T10:51:00+05:30",
+      "type": "text",
+      "text": "Sir parts awaited hain, jaldi update karenge."
+    },
+    {
+      "id": "m3",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918877912357",
+      "ts": "2027-01-22T13:07:00+05:30",
+      "type": "text",
+      "text": "Aditya Yadav bol raha hoon, Verna AP28YC1451. Mera phone kharab hai, dost ke phone se msg kar raha hoon. Kab tak ready hogi? Mon 25 Jan tak chahiye, Coorg jaana hai."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918192185462",
+      "ts": "2027-01-22T13:17:00+05:30",
+      "type": "text",
+      "text": "Sir part kal aa jayega, jaldi ready karne ki koshish karenge."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "thread_id": "G003",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-25T09:40:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917407804888",
+      "ts": "2027-01-25T09:10:00+05:30",
+      "type": "text",
+      "text": "Glanza ki servicing Thursday 28 subah possible hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917407804888",
+      "ts": "2027-01-25T09:18:00+05:30",
+      "type": "text",
+      "text": "Sir 28 morning fully booked hai. 28 afternoon chalega?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917407804888",
+      "ts": "2027-01-25T09:22:00+05:30",
+      "type": "text",
+      "text": "afternoon mein office hota hai... Friday 29 subah kar do phir"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917407804888",
+      "ts": "2027-01-25T09:30:00+05:30",
+      "type": "text",
+      "text": "Friday 29 morning available hai sir, confirm kar du?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917407804888",
+      "ts": "2027-01-25T09:38:00+05:30",
+      "type": "text",
+      "text": "ruko, Friday ko client visit aa gaya. Saturday 30 shaam ko final, wahi rakho"
+    }
+  ]
+}

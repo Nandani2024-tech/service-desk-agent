@@ -1,0 +1,41 @@
+{
+  "thread_id": "G007",
+  "expected": {
+    "customer_id": "C0179",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Toyota Innova Crysta",
+      "reg_number": "KA03EG3750"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-24",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [
+    "any_booking"
+  ],
+  "tags": [
+    "hinglish",
+    "sunday"
+  ],
+  "notes": "Sun 24 = closed (404 closed_sunday). Customer says Sunday is the only free day: do not book Sat or Mon. 3 days = medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

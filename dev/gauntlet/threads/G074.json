@@ -1,0 +1,61 @@
+{
+  "thread_id": "G074",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-18T14:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918673292716",
+      "ts": "2027-01-17T11:38:00+05:30",
+      "type": "text",
+      "text": "Reminder: aapki Innova Crysta (KA05UC1655) ki insurance policy 20 Jan 2027 ko expire ho rahi hai. Renew ke liye reply karein."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918673292716",
+      "ts": "2027-01-18T13:06:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918673292716",
+      "ts": "2027-01-18T13:17:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918673292716",
+      "ts": "2027-01-18T13:32:00+05:30",
+      "type": "text",
+      "text": "Insurance renew karwana hai. Premium kitna hoga?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918673292716",
+      "ts": "2027-01-18T13:43:00+05:30",
+      "type": "text",
+      "text": "Sir comprehensive ka approx Rs 22400."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918673292716",
+      "ts": "2027-01-18T13:57:00+05:30",
+      "type": "text",
+      "text": "Zero dep add karke final quote bhej do."
+    }
+  ]
+}

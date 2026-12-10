@@ -1,0 +1,41 @@
+{
+  "thread_id": "G135",
+  "expected": {
+    "customer_id": "C0067",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Maruti Swift",
+      "reg_number": "KA02NW8395"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-27",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0127M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "voice_note",
+    "long_message"
+  ],
+  "notes": "Long voice-note ramble; the real ask is 2027-01-27 morning (free). 'koi badi problem nahi' = no fault. 👍 alone = neutral. 4 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

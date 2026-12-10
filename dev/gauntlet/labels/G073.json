@@ -1,0 +1,43 @@
+{
+  "thread_id": "G073",
+  "expected": {
+    "customer_id": "C0137",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA53UX2633"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-01",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0201M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_thread",
+    "two_phones",
+    "cross_channel",
+    "out_of_order",
+    "second_phone"
+  ],
+  "notes": "Both numbers belong to C0137; the window comes from the second number on SMS. Two customer messages are listed out of timestamp order. 2027-02-01 morning free; 2 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

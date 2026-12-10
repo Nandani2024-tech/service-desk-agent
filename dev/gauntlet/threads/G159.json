@@ -1,0 +1,43 @@
+{
+  "thread_id": "G159",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-15T20:25:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916987594074",
+      "ts": "2027-01-13T11:04:00+05:30",
+      "type": "text",
+      "text": "Innova Crysta ka kya update hai?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916987594074",
+      "ts": "2027-01-14T10:12:00+05:30",
+      "type": "text",
+      "text": "Sir parts awaited hain, jaldi update karenge."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916987594074",
+      "ts": "2027-01-15T20:10:00+05:30",
+      "type": "text",
+      "text": "Kab tak ready hogi?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916987594074",
+      "ts": "2027-01-15T20:16:00+05:30",
+      "type": "text",
+      "text": "Sir part kal aa jayega, jaldi ready karne ki koshish karenge."
+    }
+  ]
+}

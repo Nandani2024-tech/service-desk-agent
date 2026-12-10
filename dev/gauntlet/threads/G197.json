@@ -1,0 +1,88 @@
+{
+  "thread_id": "G197",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-11T16:21:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917371546396",
+      "ts": "2027-01-10T10:12:00+05:30",
+      "type": "text",
+      "text": "Dear customer, your Nexon (KA19UN9977) is due for service. Last service: 10 Mar 2026, odometer 96802 km."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917371546396",
+      "ts": "2027-01-10T12:53:00+05:30",
+      "type": "text",
+      "text": "Thanks, will check my schedule and get back."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T14:38:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T14:54:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T15:04:00+05:30",
+      "type": "text",
+      "text": "Is there space 14/01 after 5 pm for a routine service on the Nexon?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T15:21:00+05:30",
+      "type": "text",
+      "text": "Is UPI fine for payment?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T15:35:00+05:30",
+      "type": "text",
+      "text": "Yes sir, UPI and cards are both fine."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T15:46:00+05:30",
+      "type": "text",
+      "text": "Checking sir... Thu 14 Jan evening is available."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917371546396",
+      "ts": "2027-01-11T16:00:00+05:30",
+      "type": "text",
+      "text": "Perfect, book it."
+    }
+  ]
+}

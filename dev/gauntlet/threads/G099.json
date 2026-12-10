@@ -1,0 +1,106 @@
+{
+  "thread_id": "G099",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-25T12:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-23T10:12:00+05:30",
+      "type": "text",
+      "text": "Dzire service Tuesday 26 Jan subah book kar do."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917983143738",
+      "ts": "2027-01-23T11:24:00+05:30",
+      "type": "text",
+      "text": "Done sir, Tuesday 26 Jan morning confirm."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-23T15:06:00+05:30",
+      "type": "text",
+      "text": "Service mein usually kitna time lagta hai?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-24T10:03:00+05:30",
+      "type": "text",
+      "text": "Advisor kaun hai is baar?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917983143738",
+      "ts": "2027-01-24T10:12:00+05:30",
+      "type": "text",
+      "text": "Normally 4-5 ghante sir."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917983143738",
+      "ts": "2027-01-24T12:54:00+05:30",
+      "type": "text",
+      "text": "Sir Ramesh ji aapke advisor rahenge."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-25T10:51:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917983143738",
+      "ts": "2027-01-25T11:09:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-25T11:28:00+05:30",
+      "type": "text",
+      "text": "Service mein brake fluid check bhi hoga na?"
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917983143738",
+      "ts": "2027-01-25T11:39:00+05:30",
+      "type": "text",
+      "text": "Ji sir, checklist mein hai."
+    },
+    {
+      "id": "m11",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917983143738",
+      "ts": "2027-01-25T12:02:00+05:30",
+      "type": "text",
+      "text": "Acha rehne do, bahar ja raha hoon. Booking cancel kar do, agle mahine aaunga."
+    }
+  ]
+}

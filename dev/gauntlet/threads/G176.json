@@ -1,0 +1,70 @@
+{
+  "thread_id": "G176",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-30T11:33:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916953243702",
+      "ts": "2027-01-27T11:38:00+05:30",
+      "type": "text",
+      "text": "Sir aapki Nexon ready hai delivery ke liye. Bill Rs 15750."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916953243702",
+      "ts": "2027-01-28T11:26:00+05:30",
+      "type": "text",
+      "text": "Shaam ko aata hoon."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916953243702",
+      "ts": "2027-01-30T09:39:00+05:30",
+      "type": "text",
+      "text": "Gaadi lene ke baad se parking mein door pe dent aa gaya aur paint chhil gaya."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916953243702",
+      "ts": "2027-01-30T09:59:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, gaadi le aaiye, priority pe check karwa dete hain."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916953243702",
+      "ts": "2027-01-30T10:26:00+05:30",
+      "type": "text",
+      "text": "Ek din pehle hi gaya service mein, ab phir se?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916953243702",
+      "ts": "2027-01-30T10:41:00+05:30",
+      "type": "text",
+      "text": "Samajh sakte hain sir, pickup arrange kar dete hain."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916953243702",
+      "ts": "2027-01-30T11:08:00+05:30",
+      "type": "text",
+      "text": "BEKAAR LOG HO TUM!!! paisa le liya aur gaadi aur kharab kar di. BAKWAAS."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "thread_id": "G147",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-17T14:02:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917301339211",
+      "ts": "2027-01-14T10:51:00+05:30",
+      "type": "text",
+      "text": "Please book my Creta for Tuesday 19 Jan, afternoon."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917301339211",
+      "ts": "2027-01-14T12:05:00+05:30",
+      "type": "text",
+      "text": "Booked sir, Tuesday 19 Jan afternoon confirmed."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917301339211",
+      "ts": "2027-01-15T09:12:00+05:30",
+      "type": "text",
+      "text": "How long does a regular service usually take?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917301339211",
+      "ts": "2027-01-15T13:22:00+05:30",
+      "type": "text",
+      "text": "Usually 4-5 hours, sir."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T12:17:00+05:30",
+      "type": "text",
+      "text": "Hello sir, need some help"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T12:34:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please go ahead."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T12:46:00+05:30",
+      "type": "text",
+      "text": "Something came up, I can't make it on Tuesday 19 Jan."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T13:03:00+05:30",
+      "type": "text",
+      "text": "No problem sir, when would you like to come instead?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T13:26:00+05:30",
+      "type": "text",
+      "text": "Move it to Wed 20 Jan, morning."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917301339211",
+      "ts": "2027-01-17T13:40:00+05:30",
+      "type": "text",
+      "text": "Checking sir."
+    }
+  ]
+}

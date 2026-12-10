@@ -1,0 +1,34 @@
+{
+  "thread_id": "G004",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T11:15:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916561215878",
+      "ts": "2027-01-20T11:00:00+05:30",
+      "type": "text",
+      "text": "नमस्ते, वेन्यू की सर्विस करवानी है, 23 तारीख सुबह"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916561215878",
+      "ts": "2027-01-20T11:08:00+05:30",
+      "type": "text",
+      "text": "Sir 23 morning full hai. 23 ko dopahar ka ek slot bacha hai, kar du?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916561215878",
+      "ts": "2027-01-20T11:14:00+05:30",
+      "type": "text",
+      "text": "ठीक है, दोपहर वाला ही कर दीजिए"
+    }
+  ]
+}

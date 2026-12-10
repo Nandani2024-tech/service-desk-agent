@@ -1,0 +1,38 @@
+{
+  "thread_id": "G136",
+  "expected": {
+    "customer_id": "C0124",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "TN09YB7155"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "extended_warranty"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "insurance",
+    "hidden_lead"
+  ],
+  "notes": "Expiry 2027-02-01 (DB and dealer reminder) = 5 days after now -> medium. Extended warranty purchase = lead.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

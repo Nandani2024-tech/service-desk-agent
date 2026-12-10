@@ -1,0 +1,34 @@
+{
+  "thread_id": "G196",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-19T16:09:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918837270459",
+      "ts": "2027-01-19T15:34:00+05:30",
+      "type": "text",
+      "text": "Is the 2BHK in Koramangala still available for rent?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918837270459",
+      "ts": "2027-01-19T15:45:00+05:30",
+      "type": "text",
+      "text": "Sir, this is Sharma Motors service, not a property agent."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918837270459",
+      "ts": "2027-01-19T15:57:00+05:30",
+      "type": "text",
+      "text": "My bad, sorry for the trouble."
+    }
+  ]
+}

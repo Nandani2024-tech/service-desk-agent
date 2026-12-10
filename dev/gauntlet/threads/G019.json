@@ -1,0 +1,16 @@
+{
+  "thread_id": "G019",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-20T08:15:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918372175217",
+      "ts": "2027-01-20T08:12:00+05:30",
+      "type": "text",
+      "text": "Kal wali appointment please hata do. Gaadi ki battery bilkul dead ho gayi hai, start hi nahi ho rahi, ghar pe khadi hai. Baad mein dekhte hain."
+    }
+  ]
+}

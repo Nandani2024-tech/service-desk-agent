@@ -1,0 +1,39 @@
+{
+  "thread_id": "G081",
+  "expected": {
+    "customer_id": "C0165",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Hyundai Venue",
+      "reg_number": "AP28YC1044"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "status",
+    "deadline_not_slot",
+    "frustrated_not_angry"
+  ],
+  "notes": "Deadline 12 days away = low; a deadline is not a slot request. Explicitly tired of chasing but polite = frustrated, no escalation.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

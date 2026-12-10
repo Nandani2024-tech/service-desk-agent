@@ -1,0 +1,70 @@
+{
+  "thread_id": "G138",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T12:35:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917966055287",
+      "ts": "2027-01-11T10:38:00+05:30",
+      "type": "text",
+      "text": "Sir Creta service ka estimate Rs 8800 hai."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917966055287",
+      "ts": "2027-01-12T10:51:00+05:30",
+      "type": "text",
+      "text": "Ok, kar do."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917966055287",
+      "ts": "2027-01-13T12:03:00+05:30",
+      "type": "text",
+      "text": "Final bill Rs 11900 aaya hai. Estimate se zyada kyun?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917966055287",
+      "ts": "2027-01-13T12:08:00+05:30",
+      "type": "text",
+      "text": "Sir kuch consumables aur filter change hue the."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917966055287",
+      "ts": "2027-01-13T12:14:00+05:30",
+      "type": "text",
+      "text": "Extra kaam se pehle kisi ne call nahi kiya."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917966055287",
+      "ts": "2027-01-13T12:20:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, details bhej dete hain."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917966055287",
+      "ts": "2027-01-13T12:26:00+05:30",
+      "type": "text",
+      "text": "Honestly not happy about this. Itemised breakup aur purane parts dikha dena please."
+    }
+  ]
+}

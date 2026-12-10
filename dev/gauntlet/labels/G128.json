@@ -1,0 +1,41 @@
+{
+  "thread_id": "G128",
+  "expected": {
+    "customer_id": "C0197",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "KA04ED1145"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-20",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0120E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "dealer_replies",
+    "booking_free"
+  ],
+  "notes": "Final = 2027-01-20 evening, free. 6 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

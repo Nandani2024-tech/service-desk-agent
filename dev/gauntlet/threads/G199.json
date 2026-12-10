@@ -1,0 +1,106 @@
+{
+  "thread_id": "G199",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-30T11:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-28T09:04:00+05:30",
+      "type": "text",
+      "text": "Book Nexon service for Monday 1 Feb morning."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916581722693",
+      "ts": "2027-01-28T12:42:00+05:30",
+      "type": "text",
+      "text": "Done sir, Monday 1 Feb morning confirmed."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-28T14:18:00+05:30",
+      "type": "text",
+      "text": "Should I leave the key at the security desk?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-29T10:02:00+05:30",
+      "type": "text",
+      "text": "Is UPI fine for payment?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916581722693",
+      "ts": "2027-01-29T10:38:00+05:30",
+      "type": "text",
+      "text": "Yes sir, please collect a token there."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916581722693",
+      "ts": "2027-01-29T11:00:00+05:30",
+      "type": "text",
+      "text": "Yes sir, UPI and cards are both fine."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-30T10:09:00+05:30",
+      "type": "text",
+      "text": "Hello sir, need some help"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916581722693",
+      "ts": "2027-01-30T10:27:00+05:30",
+      "type": "text",
+      "text": "Sure sir, please go ahead."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-30T10:36:00+05:30",
+      "type": "text",
+      "text": "Bad news, the engine stalled on the road and the car is stuck there."
+    },
+    {
+      "id": "m10",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916581722693",
+      "ts": "2027-01-30T10:53:00+05:30",
+      "type": "text",
+      "text": "Oh no sir, do you need towing?"
+    },
+    {
+      "id": "m11",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916581722693",
+      "ts": "2027-01-30T11:02:00+05:30",
+      "type": "text",
+      "text": "I'll handle it myself for now. Please cancel the booking, I'll rebook later."
+    }
+  ]
+}

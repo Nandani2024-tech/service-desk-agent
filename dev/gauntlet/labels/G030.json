@@ -1,0 +1,41 @@
+{
+  "thread_id": "G030",
+  "expected": {
+    "customer_id": "C0193",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": "Hyundai Verna",
+      "reg_number": "KA03GR4779"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": {
+      "date": "2027-02-02",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0202A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_message",
+    "multi_topic",
+    "frustrated_not_angry"
+  ],
+  "notes": "Long email: billing and lounge feedback first, the real ask at the end = reschedule Thu 28 A -> Tue 2 Feb A (free). Disappointed but polite = frustrated, no escalation. Billing grumble is not a car fault -> none. 12 days = low.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G085",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-29T20:21:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919870289029",
+      "ts": "2027-01-27T09:26:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Sonet (KA53WA4289) ki service due hai. Last service 28 May 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919870289029",
+      "ts": "2027-01-28T09:12:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919870289029",
+      "ts": "2027-01-29T19:33:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919870289029",
+      "ts": "2027-01-29T19:42:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919870289029",
+      "ts": "2027-01-29T19:53:00+05:30",
+      "type": "text",
+      "text": "सोमवार १ तारीख शाम छह बजे Sonet सर्विस के लिए ला सकता हूँ?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919870289029",
+      "ts": "2027-01-29T20:01:00+05:30",
+      "type": "text",
+      "text": "Sir Mon 1 Feb evening full hai. morning mein jagah hai, kar du?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919870289029",
+      "ts": "2027-01-29T20:10:00+05:30",
+      "type": "text",
+      "text": "Chalo morning hi kar do"
+    }
+  ]
+}

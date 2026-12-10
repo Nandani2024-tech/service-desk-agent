@@ -1,0 +1,37 @@
+{
+  "thread_id": "G019",
+  "expected": {
+    "customer_id": "C0237",
+    "intent": "cancel",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "MH12VN3759"
+    },
+    "issue_category": "battery",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "cancel_with_new_problem",
+    "car_stuck"
+  ],
+  "notes": "Intent = cancel (last word: 'baad mein dekhte hain'). Schema exception: cancel = none UNLESS the customer reports a new problem -> battery. Car won't start = stuck = high. No new slot.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

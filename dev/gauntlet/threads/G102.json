@@ -1,0 +1,79 @@
+{
+  "thread_id": "G102",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-22T12:42:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916508076383",
+      "ts": "2027-01-21T10:37:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916508076383",
+      "ts": "2027-01-21T11:12:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Venue (AP28TZ7675) ki service due hai. Last service 21 Jul 2026 ko hui thi."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T10:52:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T11:04:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T11:24:00+05:30",
+      "type": "text",
+      "text": "Ji, Venue ki routine servicing chahiye, 3 tareekh (Wednesday) dopahar 3 baje theek rahega"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T11:41:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, Wed 3 Feb afternoon full hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T12:02:00+05:30",
+      "type": "text",
+      "text": "Acha. Phir Tuesday 2 Feb office ke baad shaam ko?"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916508076383",
+      "ts": "2027-01-22T12:16:00+05:30",
+      "type": "text",
+      "text": "Ek minute sir, check karta hoon."
+    }
+  ]
+}

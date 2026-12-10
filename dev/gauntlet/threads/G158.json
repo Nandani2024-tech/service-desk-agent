@@ -1,0 +1,70 @@
+{
+  "thread_id": "G158",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-27T15:33:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919325491695",
+      "ts": "2027-01-26T11:12:00+05:30",
+      "type": "text",
+      "text": "Sir, your Baleno is ready for delivery. Invoice Rs 8900."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919325491695",
+      "ts": "2027-01-26T12:31:00+05:30",
+      "type": "text",
+      "text": "Coming in the evening."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919325491695",
+      "ts": "2027-01-27T13:51:00+05:30",
+      "type": "text",
+      "text": "Since picking it up, there's a vibration in the steering above 80 km/h."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919325491695",
+      "ts": "2027-01-27T14:06:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, please bring it in, we'll check on priority."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919325491695",
+      "ts": "2027-01-27T14:25:00+05:30",
+      "type": "text",
+      "text": "I already lost a day for the service, now again?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919325491695",
+      "ts": "2027-01-27T14:48:00+05:30",
+      "type": "text",
+      "text": "We understand sir, we can arrange pickup."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919325491695",
+      "ts": "2027-01-27T15:10:00+05:30",
+      "type": "text",
+      "text": "If it's not sorted today, I'm putting a one-star review on Google with the invoice."
+    }
+  ]
+}

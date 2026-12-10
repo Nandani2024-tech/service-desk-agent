@@ -1,0 +1,40 @@
+{
+  "thread_id": "G144",
+  "expected": {
+    "customer_id": "C0098",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "KA04VP1153"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-22",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0122M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "long_thread",
+    "pickup"
+  ],
+  "notes": "Pickup from home for service = pickup_drop. The address/landmark are not dates. 2027-01-22 morning free; 3 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

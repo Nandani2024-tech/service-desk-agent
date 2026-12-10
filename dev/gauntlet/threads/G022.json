@@ -1,0 +1,25 @@
+{
+  "thread_id": "G022",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-18T14:00:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918996378980",
+      "ts": "2027-01-18T13:50:00+05:30",
+      "type": "text",
+      "text": "aur window shaam wali rakhna, 5 ke baad hi pahunch paunga"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918470024132",
+      "ts": "2027-01-18T13:40:00+05:30",
+      "type": "text",
+      "text": "Dzire service Thursday 21 ko karwani hai"
+    }
+  ]
+}

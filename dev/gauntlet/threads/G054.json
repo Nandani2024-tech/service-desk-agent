@@ -1,0 +1,88 @@
+{
+  "thread_id": "G054",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-11T11:13:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916926451939",
+      "ts": "2027-01-10T09:26:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Creta (KA05BC2251) ki service due hai. Last service 20 May 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916926451939",
+      "ts": "2027-01-10T10:07:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T09:50:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T10:03:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T10:12:00+05:30",
+      "type": "text",
+      "text": "नमस्ते, Creta की सर्विस का समय हो गया है, २२ तारीख (शुक्रवार) शाम छह बजे का स्लॉट दे दीजिए"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T10:24:00+05:30",
+      "type": "text",
+      "text": "Advisor kaun hai is baar?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T10:34:00+05:30",
+      "type": "text",
+      "text": "Sir Ramesh ji aapke advisor rahenge."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T10:46:00+05:30",
+      "type": "text",
+      "text": "Sir Fri 22 Jan evening full hai. afternoon chalega?"
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916926451939",
+      "ts": "2027-01-11T11:01:00+05:30",
+      "type": "text",
+      "text": "afternoon mein nahi ho payega. evening mein koi cancel kare toh batana"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G103",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-30T15:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T14:22:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T14:33:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T14:47:00+05:30",
+      "type": "text",
+      "text": "Is there space Wed 3 Feb after office hours, around 6 for a routine service on the City?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T14:58:00+05:30",
+      "type": "text",
+      "text": "Should I leave the key at the security desk?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T15:06:00+05:30",
+      "type": "text",
+      "text": "Yes sir, please collect a token there."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T15:21:00+05:30",
+      "type": "text",
+      "text": "Sir Wed 3 Feb evening is fully booked. Morning has space?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919199714332",
+      "ts": "2027-01-30T15:35:00+05:30",
+      "type": "text",
+      "text": "No, I'll check my calendar and come back."
+    }
+  ]
+}

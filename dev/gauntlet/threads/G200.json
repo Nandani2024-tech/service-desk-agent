@@ -1,0 +1,52 @@
+{
+  "thread_id": "G200",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T20:48:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918153143632",
+      "ts": "2027-01-13T19:35:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918153143632",
+      "ts": "2027-01-13T19:47:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918153143632",
+      "ts": "2027-01-13T20:00:00+05:30",
+      "type": "text",
+      "text": "Ji, Swift ki routine servicing chahiye, Sunday 24 ko 11 baje tak theek rahega"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918153143632",
+      "ts": "2027-01-13T20:17:00+05:30",
+      "type": "text",
+      "text": "Sir Sunday ko workshop band rehta hai."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918153143632",
+      "ts": "2027-01-13T20:32:00+05:30",
+      "type": "text",
+      "text": "Mere paas wahi din free hai. Soch ke batata hoon."
+    }
+  ]
+}

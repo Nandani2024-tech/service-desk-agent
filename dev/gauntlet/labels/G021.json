@@ -1,0 +1,39 @@
+{
+  "thread_id": "G021",
+  "expected": {
+    "customer_id": "C0164",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA03HF5695"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-14",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0114M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "pickup"
+  ],
+  "notes": "Pickup from home + drop back = pickup_drop. kal from Wed 13 = Thu 14 morning (free). 'sector 2' is an address, not a date. Tomorrow = high.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

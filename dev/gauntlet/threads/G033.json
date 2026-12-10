@@ -1,0 +1,43 @@
+{
+  "thread_id": "G033",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-23T20:07:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918905163467",
+      "ts": "2027-01-20T11:38:00+05:30",
+      "type": "text",
+      "text": "Sir, pichli service ka experience kaisa raha?"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918905163467",
+      "ts": "2027-01-23T19:51:00+05:30",
+      "type": "text",
+      "text": "Sach mein bahut badhiya! Gaadi nayi jaisi lag rahi hai, poori team ka dil se shukriya."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918905163467",
+      "ts": "2027-01-23T19:56:00+05:30",
+      "type": "text",
+      "text": "Thank you sir, sunke achha laga! 🙏"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918905163467",
+      "ts": "2027-01-23T20:00:00+05:30",
+      "type": "text",
+      "text": "Isi khushi mein agla service bhi book kar do, Thu 28 Jan 2 baje ke aas paas."
+    }
+  ]
+}

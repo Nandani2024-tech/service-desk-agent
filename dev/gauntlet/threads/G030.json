@@ -1,0 +1,16 @@
+{
+  "thread_id": "G030",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-21T22:00:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916640328667",
+      "ts": "2027-01-21T21:55:00+05:30",
+      "type": "text",
+      "text": "Dear Service Team,\n\nI hope you are doing well. I wanted to share some feedback from my previous visit. Honestly, I was disappointed with the final bill, which came to quite a bit more than I was told at drop-off, and nobody called me before the extra work was done. The waiting lounge was also very crowded and the coffee machine was not working. I have been coming to you for years, so I hope this can be looked into.\n\nAnyway, the main reason I am writing: please move my appointment on Thursday the 28th (afternoon) to Tuesday, 2nd February, the same afternoon slot.\n\nRegards,\nAyesha"
+    }
+  ]
+}

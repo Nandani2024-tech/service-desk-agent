@@ -1,0 +1,39 @@
+{
+  "thread_id": "G071",
+  "expected": {
+    "customer_id": "C0126",
+    "intent": "cancel",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "KA04GB3168"
+    },
+    "issue_category": "battery",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "long_thread",
+    "cancel",
+    "cancel_with_new_problem",
+    "car_stuck"
+  ],
+  "notes": "Cancel, but a NEW problem (battery) and the car is stuck -> issue battery, high (schema exception).",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

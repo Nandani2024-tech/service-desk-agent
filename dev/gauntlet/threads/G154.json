@@ -1,0 +1,61 @@
+{
+  "thread_id": "G154",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-23T12:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+918928043132",
+      "ts": "2027-01-20T09:04:00+05:30",
+      "type": "text",
+      "text": "Reminder: the insurance policy for your Dzire (KA51JX1253) expires on 02 Feb 2027. Reply to renew."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918928043132",
+      "ts": "2027-01-23T11:38:00+05:30",
+      "type": "text",
+      "text": "Hello, is this the service desk?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918928043132",
+      "ts": "2027-01-23T11:44:00+05:30",
+      "type": "text",
+      "text": "Yes sir, Sharma Motors service desk. Please tell us."
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918928043132",
+      "ts": "2027-01-23T11:51:00+05:30",
+      "type": "text",
+      "text": "I'd like to renew the insurance. What's the premium?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918928043132",
+      "ts": "2027-01-23T11:56:00+05:30",
+      "type": "text",
+      "text": "Sir, approx Rs 14200 for comprehensive."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918928043132",
+      "ts": "2027-01-23T12:03:00+05:30",
+      "type": "text",
+      "text": "Please add zero depreciation and send the final quote."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "thread_id": "G040",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T14:21:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917758209345",
+      "ts": "2027-01-12T09:04:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki XUV700 (AP28NN1010) ki service due hai. Last service 13 Oct 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917758209345",
+      "ts": "2027-01-12T10:14:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917758209345",
+      "ts": "2027-01-13T13:59:00+05:30",
+      "type": "text",
+      "text": "Hi, Sharma Motors?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917758209345",
+      "ts": "2027-01-13T14:04:00+05:30",
+      "type": "text",
+      "text": "Ji sir, Sharma Motors service. Bataiye."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917758209345",
+      "ts": "2027-01-13T14:08:00+05:30",
+      "type": "text",
+      "text": "bhai XUV700 ka general service Saturday 16 ko subah jaldi rakh do"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917758209345",
+      "ts": "2027-01-13T14:12:00+05:30",
+      "type": "text",
+      "text": "Sir Sat 16 Jan morning full hai. afternoon chalega?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917758209345",
+      "ts": "2027-01-13T14:15:00+05:30",
+      "type": "text",
+      "text": "Nahi, main dekh ke batata hoon"
+    }
+  ]
+}

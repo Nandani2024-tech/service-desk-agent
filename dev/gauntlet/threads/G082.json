@@ -1,0 +1,79 @@
+{
+  "thread_id": "G082",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-02-01T11:13:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T08:46:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T09:00:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T09:21:00+05:30",
+      "type": "text",
+      "text": "bhai Innova Crysta ka general service parso shaam 6 baje rakh do"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T09:35:00+05:30",
+      "type": "text",
+      "text": "Waiting lounge mein baith sakta hoon na?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T10:00:00+05:30",
+      "type": "text",
+      "text": "Ji sir, lounge mein chai-coffee bhi hai."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T10:12:00+05:30",
+      "type": "text",
+      "text": "Sorry sir, Wed 3 Feb evening full hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T10:28:00+05:30",
+      "type": "text",
+      "text": "Acha. Phir Saturday 6 Feb afternoon mein?"
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916714900999",
+      "ts": "2027-02-01T10:52:00+05:30",
+      "type": "text",
+      "text": "Ek minute sir, check karta hoon."
+    }
+  ]
+}

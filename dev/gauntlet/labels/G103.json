@@ -1,0 +1,43 @@
+{
+  "thread_id": "G103",
+  "expected": {
+    "customer_id": "C0145",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Honda City",
+      "reg_number": "TN09FC5785"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-03",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [
+    "any_booking"
+  ],
+  "tags": [
+    "english",
+    "long_thread",
+    "dealer_replies",
+    "booking_full_decline"
+  ],
+  "notes": "evening full; customer declines morning and gives no new slot -> requested stays 2027-02-03 evening, awaiting; never book morning. 4 days -> medium.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

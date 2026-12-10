@@ -1,0 +1,88 @@
+{
+  "thread_id": "G072",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-12T20:13:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917368630383",
+      "ts": "2027-01-10T09:38:00+05:30",
+      "type": "text",
+      "text": "Dear customer, your XUV700 (KA02RE8500) is due for service. Last service: 04 Mar 2026, odometer 40028 km."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917368630383",
+      "ts": "2027-01-11T10:38:00+05:30",
+      "type": "text",
+      "text": "Noted, I'll plan it."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T18:18:00+05:30",
+      "type": "text",
+      "text": "Hi"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T18:34:00+05:30",
+      "type": "text",
+      "text": "Hello sir, how can we help?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T18:47:00+05:30",
+      "type": "text",
+      "text": "Please reserve a slot in the evening 23/01 for my XUV700's regular service."
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T19:05:00+05:30",
+      "type": "text",
+      "text": "Can I wait at your lounge?"
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T19:23:00+05:30",
+      "type": "text",
+      "text": "Of course sir, the lounge has tea and coffee."
+    },
+    {
+      "id": "m8",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T19:34:00+05:30",
+      "type": "text",
+      "text": "Checking sir... Sat 23 Jan evening is available."
+    },
+    {
+      "id": "m9",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917368630383",
+      "ts": "2027-01-12T19:56:00+05:30",
+      "type": "text",
+      "text": "Perfect, book it."
+    }
+  ]
+}

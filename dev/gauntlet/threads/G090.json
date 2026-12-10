@@ -1,0 +1,70 @@
+{
+  "thread_id": "G090",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-11T18:34:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917734156991",
+      "ts": "2027-01-10T11:18:00+05:30",
+      "type": "text",
+      "text": "Haan yaad hai, plan karta hoon"
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+917734156991",
+      "ts": "2027-01-10T11:51:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki City (KA04RG6273) ki service due hai. Last service 26 Aug 2026 ko hui thi."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917734156991",
+      "ts": "2027-01-11T18:08:00+05:30",
+      "type": "text",
+      "text": "Hello"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917734156991",
+      "ts": "2027-01-11T18:12:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, bataiye kya madad karein?"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917734156991",
+      "ts": "2027-01-11T18:18:00+05:30",
+      "type": "text",
+      "text": "२१ तारीख (गुरुवार) सुबह City सर्विस के लिए ला सकता हूँ?"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+917734156991",
+      "ts": "2027-01-11T18:22:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Thu 21 Jan morning available hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+917734156991",
+      "ts": "2027-01-11T18:26:00+05:30",
+      "type": "text",
+      "text": "Theek hai, kar do book"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "thread_id": "G008",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-18T08:00:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+918534136844",
+      "ts": "2027-01-18T07:55:00+05:30",
+      "type": "text",
+      "text": "Pls book Dzire for routine service on 03/02 at 14:30."
+    }
+  ]
+}

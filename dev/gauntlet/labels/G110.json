@@ -1,0 +1,42 @@
+{
+  "thread_id": "G110",
+  "expected": {
+    "customer_id": "C0026",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA01ZE2480"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-02-12",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [
+    "any_booking"
+  ],
+  "tags": [
+    "english",
+    "long_thread",
+    "out_of_range"
+  ],
+  "notes": "After 6 Feb = out_of_range; the customer offers no other day -> awaiting_customer, never book a nearby day. 15 days -> low.",
+  "label_source": "gauntlet set: written and labelled by Claude in the planning chat (never saw the agent's prompt or code); computed from customers.json and slots.json and auto-checked"
+}

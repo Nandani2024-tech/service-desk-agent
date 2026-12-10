@@ -1,0 +1,70 @@
+{
+  "thread_id": "G156",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T18:55:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916575243855",
+      "ts": "2027-01-10T10:04:00+05:30",
+      "type": "text",
+      "text": "Namaste sir, aapki Sonet (TN09AB2444) ki service due hai. Last service 03 Jun 2026 ko hui thi."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+916575243855",
+      "ts": "2027-01-11T09:26:00+05:30",
+      "type": "text",
+      "text": "Ok, schedule dekh ke batata hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916575243855",
+      "ts": "2027-01-13T18:33:00+05:30",
+      "type": "text",
+      "text": "Namaste ji"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916575243855",
+      "ts": "2027-01-13T18:37:00+05:30",
+      "type": "text",
+      "text": "Namaste sir 🙏 bataiye"
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916575243855",
+      "ts": "2027-01-13T18:41:00+05:30",
+      "type": "text",
+      "text": "Sonet की सर्विस सोमवार, 25 तारीख सुबह करवानी है"
+    },
+    {
+      "id": "m6",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916575243855",
+      "ts": "2027-01-13T18:45:00+05:30",
+      "type": "text",
+      "text": "Check kiya sir, Mon 25 Jan morning available hai."
+    },
+    {
+      "id": "m7",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916575243855",
+      "ts": "2027-01-13T18:49:00+05:30",
+      "type": "text",
+      "text": "Theek hai, kar do book"
+    }
+  ]
+}
