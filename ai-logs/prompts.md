@@ -642,3 +642,50 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > /log-session challenge-fixes
 
+### 2026-12-10 07:50 · session `a69d306f`
+
+> <pasted_content id="d2bd">
+> New key (different Google project) is in .env. Recreate the agent container
+> so it's picked up.
+> 
+> 1. ONE test call: confirm from the logs that gemini-3.5-flash-lite answered.
+>    If it falls back, stop and tell me.
+> 2. Escalation safety net: add general Hindi/Devanagari/Hinglish safety words
+>    (brakes not working / car not stopping, smoke, fire, steering locked,
+>    unsafe to drive) as domain words, not dataset phrases. Unit tests in your
+>    own wording. Note in the decisions draft that this gap was found on
+>    challenge.
+> 3. On the primary model: re-run dev (60) and check D005 and D012. If the
+>    prompt change caused them, fix generically or revert that wording.
+>    Show the dev before/after on the same model.
+> Commit + push, then STOP and wait for "final run".
+> </pasted_content id="d2bd">
+
+### 2026-12-10 07:58 · session `a69d306f`
+
+> <task-notification>
+> <task-id>bwir98iy5</task-id>
+> <tool-use-id>toolu_01Tq3spHsd78M1yubC2cCfyi</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cdacfec0-0134-4e6b-b344-d13950598d79\tasks\bwir98iy5.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Commit safety words; rebuild; run dev on the primary model" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 08:12 · session `a69d306f`
+
+> <task-notification>
+> <task-id>b1dwyoqms</task-id>
+> <tool-use-id>toolu_01DtQcb8uRuQDobF7M6c1Fo4</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cdacfec0-0134-4e6b-b344-d13950598d79\tasks\b1dwyoqms.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run pickup threads and full dev on the primary with reverted lines" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 08:17 · session `a69d306f`
+
+> i wanna wrap everything till now give me the commands to run and move to the next step
+
+### 2026-12-10 08:18 · session `a69d306f`
+
+> /log-session safety-words-prompt-revert
+

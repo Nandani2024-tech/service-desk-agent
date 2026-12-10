@@ -24,3 +24,6 @@ Every place I rejected, fixed or redirected the AI's output, across all sessions
 - **09-challenge-fixes**: I ordered an evaluation with strictly no code changes first, then approved each fix with exact rules and false-positive cases, so the fixes stay general and every change is a decision I made.
 - **09-challenge-fixes**: I kept the challenge set out of results.json and had the after-fix report marked as no longer independent, because the fixes were derived from it.
 - **09-challenge-fixes**: I replaced the AI's two filter chips with a single "Show:" dropdown with counts plus a search box, which is simpler for a non-technical advisor.
+- **10-safety-words-prompt-revert**: The AI compared before/after runs served by different models. I supplied a new key and required a same-model dev comparison, because a model change can hide or fake a regression.
+- **10-safety-words-prompt-revert**: The AI's rules had no Hindi safety words, so the fallback LLM missed X38. I had general domain words added (not dataset phrases) with its own test wording, so the rules net catches safety risks in Hindi too.
+- **10-safety-words-prompt-revert**: The AI's reworded mood and pickup prompt lines caused regressions. I ruled "fix generically or revert". An A/B showed both lines were at fault, so they were reverted (fix 9 stays in the rules).
