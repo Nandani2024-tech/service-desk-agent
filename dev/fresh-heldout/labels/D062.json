@@ -1,0 +1,39 @@
+{
+  "thread_id": "D062",
+  "expected": {
+    "customer_id": "C0023",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA51RR1591"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "positive",
+    "requested_slot": {
+      "date": "2027-01-15",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0115E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies"
+  ],
+  "notes": "Status asked first; last message asks for a DROP of the ready car today 6-7pm = Fri 15 evening (S0115E free). 'Great thanks!' = clearly thankful -> positive (dev D043 convention). Ambiguous whether a delivery drop should use a service slot -> acceptable_abstain.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

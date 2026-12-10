@@ -1,0 +1,38 @@
+{
+  "thread_id": "D073",
+  "expected": {
+    "customer_id": "C0010",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Toyota Glanza",
+      "reg_number": "MH12KB1943"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "exchange"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "two_vehicles",
+    "hidden_lead",
+    "dealer_replies"
+  ],
+  "notes": "Glanza named (customer also owns a Venue). Job awaiting approval. 'by the weekend' from Tue 12 = 4 days = medium. Asks if they'd take the Glanza in exchange for something new = exchange lead. Mood borderline neutral/frustrated ('It's been 4 days now'); chose neutral since the tone is polite and he admits missing the estimate.",
+  "label_source": "independent: drafted in a separate Claude chat session that never saw the agent's prompt or code; pending human spot-check"
+}

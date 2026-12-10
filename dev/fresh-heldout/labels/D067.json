@@ -1,0 +1,40 @@
+{
+  "thread_id": "D067",
+  "expected": {
+    "customer_id": "C0071",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Maruti Dzire",
+      "reg_number": "KA04BZ3682"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "extended_warranty",
+      "evidence": [
+        "Aur Dzire ke liye extended warranty ka bhi bata dena, le lunga agar reasonable hai"
+      ]
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies",
+    "hidden_lead"
+  ],
+  "notes": "Expiry 28 Jan matches DB, 15 days = low. Wants extended warranty quote = lead. 'Thanks' alone = neutral.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}

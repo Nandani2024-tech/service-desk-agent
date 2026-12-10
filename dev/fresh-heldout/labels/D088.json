@@ -1,0 +1,43 @@
+{
+  "thread_id": "D088",
+  "expected": {
+    "customer_id": "C0002",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "MG Hector",
+      "reg_number": "KA51RF3136"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-14",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0114M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "accessories",
+      "evidence": [
+        "Hector mein 360 camera lagwana tha, uska price bhi bata dena"
+      ]
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "hidden_lead",
+    "dealer_replies"
+  ],
+  "notes": "40k service, parso from Tue 12 = Thu 14 morning (free), self-drop -> service_booking. 360 camera = accessories.",
+  "label_source": "drafted by Claude (session 05), human-reviewed"
+}
