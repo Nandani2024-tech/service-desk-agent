@@ -117,11 +117,22 @@ LEGAL = compile_any(r"consumer\s+(?:court|forum)", r"उपभोक्ता", 
                     r"वकील", r"legal\s+(?:notice|action)", r"\bpolice\b", r"पुलिस", r"\bFIR\b", r"\bthana\b",
                     r"थाना", r"file\s+a\s+case", r"case\s+(?:file|karunga|karungi)", r"\bsue\b")
 SAFETY = compile_any(r"(?:don'?t|do\s+not|not)\s+feel\s+safe", r"\bunsafe\b", r"not\s+safe", r"safe\s+nahi",
-                     r"\bsmoke\b", r"धुआं", r"धुआँ", r"dhuan", r"\bfire\b", r"आग", r"aag\s+lag",
+                     r"\bsmoke\b", r"धुआं", r"धुआँ", r"dhuan", r"\bfire\b", r"aag\s+lag",
                      r"brakes?\s+(?:have\s+become\s+|are\s+|is\s+)?(?:fail\w*|spongy|not\s+working|kaam\s+nahi)",
                      r"\bspongy\b", r"ब्रेक\s+फेल", r"बीच\s+रोड", r"beech\s+road", r"stuck\s+(?:on|in)\s+the\s+(?:road|middle)",
                      r"steering\s+(?:\w+\s+)?(?:heavy|jam)", r"स्टीयरिंग.{0,20}भारी", r"अचानक\s+बंद",
-                     r"almost\s+(?:hit|crash)")
+                     r"almost\s+(?:hit|crash)",
+                     # Domain words for "brakes not working / car not stopping / smoke / fire / steering locked /
+                     # unsafe to drive" in English, Hinglish and Devanagari (general vocabulary, not dataset phrases).
+                     r"brakes?\s+(?:\w+\s+){0,2}(?:nahi\s+lag\w*|nahi\s+pakad\w*|kaam\s+nahi\s+kar\w*|fail\s+ho)",
+                     r"(?:won'?t|wouldn'?t|doesn'?t|does\s+not|is\s+not|isn'?t|not)\s+stop(?:ping)?\b", r"(?:barely|hardly)\s+stops?",
+                     r"pedal\s+(?:\w+\s+){0,3}(?:to\s+the\s+floor|sinks?)", r"steering\s+(?:\w+\s+)?(?:lock\w*|jamm?\w*|stuck)",
+                     r"(?:gaadi|gadi|car)\s+(?:\w+\s+){0,2}(?:ruk\s+nahi|nahi\s+ruk|rukti\s+nahi|mushkil\s+se\s+ruk)",
+                     r"dhu+a+n?\s+(?:nik\w*|aa\s+raha|aa\s+rahi)", r"aag\s+(?:nik\w*|lagi|lag\s+gayi)",
+                     r"steering\s+(?:\w+\s+)?(?:atak|jam\s+ho|lock\s+ho)", r"chala(?:na|ne)\s+(?:\w+\s+)?(?:safe\s+nahi|layak\s+nahi)",
+                     r"ब्रेक.{0,25}(?:नहीं\s+लग|काम\s+नहीं|फ़ेल|फेल)", r"(?:गाड़ी|गाडी|कार).{0,20}(?:रुक\s+नहीं|नहीं\s+रुक|मुश्किल\s+से\s+रुक)",
+                     r"मुश्किल\s+से\s+रुक", r"धुंआ", r"धुआ", r"आग(?![\u0900-\u097F])", r"स्टीयरिंग.{0,20}(?:लॉक|जाम|अटक)",
+                     r"(?:चलाना|चलाने).{0,15}(?:सुरक्षित\s+नहीं|लायक\s+नहीं)", r"सुरक्षित\s+नहीं")
 ANGRY = compile_any(r"\breview", r"google\s+pe", r"facebook", r"फेसबुक", r"गूगल", r"social\s+media", r"twitter",
                     r"\bchor\b", r"चोर", r"धोखेबाज़?", r"dhokebaaz", r"\bcheat", r"\bfraud\b", r"bakwas", r"बकवास",
                     r"बेकार", r"\bidiot", r"\bloot", r"लूट", r"useless\s+people", r"shame\s+on")

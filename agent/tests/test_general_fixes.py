@@ -236,3 +236,35 @@ def test_safety_story_with_a_day_in_it_is_not_booked():
            "escalation": {"reason": "safety_risk", "quote": "a nut is missing"}}
     ticket, *_ = run_with([TWO_CARS], t, [ok(llm), ok({"intent": "complaint", "escalation_reason": "safety_risk"})])
     assert ticket.intent == "complaint" and ticket.booking.slot_id is None and ticket.escalation.escalate
+
+
+# ---------------------------------------------------------------- safety words in Hindi / Hinglish / English (rules net)
+from app.pipeline.rules import escalation as E  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    "brake bilkul nahi lag rahe, gaadi ruk nahi rahi",
+    "Highway pe gadi mushkil se ruk rahi thi",
+    "engine se dhuaan nikal raha hai",
+    "bonnet se aag nikli",
+    "steering atak gaya hai, chalana safe nahi lagta",
+    "ब्रेक ठीक से नहीं लग रहे",
+    "कार मुश्किल से रुकती है",
+    "इंजन से धुंआ आ रहा है",
+    "स्टीयरिंग लॉक हो गया",
+    "गाड़ी चलाना सुरक्षित नहीं है",
+    "The car won't stop properly, pedal sinks to the floor",
+    "steering locked while turning",
+])
+def test_safety_words_flag_safety_risk(text):
+    assert E.detect([text]).reason == "safety_risk"
+
+
+@pytest.mark.parametrize("text", [
+    "आगे से ध्यान रखना, बिल ज़्यादा था",          # "आगे" (ahead) is not "आग" (fire)
+    "kal subah aage wali branch mein aa jaunga",
+    "Please don't stop the reminders, they help",
+    "gaadi ki service karwani hai, koi problem nahi",
+])
+def test_safety_words_do_not_fire_on_ordinary_text(text):
+    assert E.detect([text]).reason != "safety_risk"
