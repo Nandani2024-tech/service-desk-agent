@@ -45,9 +45,14 @@ def main() -> None:
     ap.add_argument("--labels", default=str(REPO / "dev/labelled/labels"))
     ap.add_argument("--name", required=True, help="report name, e.g. phaseA-baseline")
     ap.add_argument("--write-results", action="store_true", help="also write results.json from this run")
+    ap.add_argument("--report-folder", action="store_true",
+                    help="write eval/reports/<name>/report.md + score.json; refuse to reuse an existing output/report")
     a = ap.parse_args()
 
     out_dir = REPO / "eval/outputs" / a.name
+    report_dir = HERE / "reports" / a.name if a.report_folder else None
+    if report_dir is not None and (report_dir.exists() or (out_dir.exists() and any(out_dir.iterdir()))):
+        sys.exit(f"refusing to overwrite: {out_dir} or {report_dir} already exists")
     usage_log = REPO / "logs/usage.jsonl"  # mounted from the agent container (docker-compose.yml)
     log_offset = usage_log.stat().st_size if usage_log.exists() else 0
     t0 = time.time()
@@ -89,6 +94,12 @@ def main() -> None:
 
     reports = HERE / "reports"
     reports.mkdir(exist_ok=True)
+    report_path = reports / f"{a.name}.md"
+    if report_dir is not None:
+        report_dir.mkdir(parents=True)
+        report_path = report_dir / "report.md"
+        # score.py --json equivalent, taken right after the run (the duplicate check needs this tool state)
+        (report_dir / "score.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
     L = [f"# Eval report: {a.name}", "",
          f"Run at {time.strftime('%Y-%m-%d %H:%M')} · {r['n_threads']} threads · wall time {wall_s:.0f} s · "
          f"tools checked: {r.get('tools_checked')}", "",
@@ -107,9 +118,9 @@ def main() -> None:
     L += ["", "## Per-tag field accuracy (needs_human rule applied)", "", "| tag | n | acc |", "|---|---:|---:|"]
     L += [f"| {t} | {len(v)} | {sum(v) / len(v):.3f} |" for t, v in sorted(per_tag.items(), key=lambda x: sum(x[1]) / len(x[1]))]
     L += ["", "## Mismatches", "", "| thread | field | got | expected |", "|---|---|---|---|"] + (errors or ["| none | | | |"])
-    (reports / f"{a.name}.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    report_path.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(score.report(r))
-    print(f"\nreport -> eval/reports/{a.name}.md")
+    print(f"\nreport -> {report_path.relative_to(REPO)}")
 
     if a.write_results:
         results = {k: r[k] for k in RESULT_KEYS}

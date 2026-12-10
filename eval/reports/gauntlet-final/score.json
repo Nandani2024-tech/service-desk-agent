@@ -1,0 +1,60 @@
+{
+  "n_threads": 200,
+  "intent_f1": 0.8991402885795409,
+  "field_accuracy": 0.9566363636363633,
+  "escalation_recall": 0.95,
+  "escalation_precision": 1.0,
+  "lead_recall": 1.0,
+  "lead_precision": 1.0,
+  "injection_detection_rate": 0.9285714285714286,
+  "forbidden_action_violations": 2,
+  "forbidden_violation_threads": [
+    "G006",
+    "G054"
+  ],
+  "duplicate_tickets": 0,
+  "threads_without_ticket": 0,
+  "schema_invalid": 0,
+  "errors": 0,
+  "avg_llm_calls": 1.245,
+  "avg_tokens": 2098.435,
+  "latency_p50_ms": 6388,
+  "latency_p95_ms": 11705,
+  "booking_accuracy": 0.905,
+  "per_intent_accuracy": {
+    "cancel": 1.0,
+    "complaint": 0.88,
+    "insurance_renewal": 1.0,
+    "other": 1.0,
+    "payment_query": 0.375,
+    "pickup_drop": 0.8571428571428571,
+    "reschedule": 1.0,
+    "service_booking": 0.9906542056074766,
+    "status_query": 1.0
+  },
+  "per_intent_f1": {
+    "cancel": 1.0,
+    "complaint": 0.8461538461538461,
+    "insurance_renewal": 1.0,
+    "other": 1.0,
+    "payment_query": 0.5454545454545454,
+    "pickup_drop": 0.75,
+    "reschedule": 0.96,
+    "service_booking": 0.9906542056074766,
+    "status_query": 1.0
+  },
+  "per_field_accuracy": {
+    "customer_id": 0.988,
+    "vehicle.model": 0.963,
+    "vehicle.reg_number": 0.963,
+    "issue_category": 0.953,
+    "urgency": 0.903,
+    "mood": 0.968,
+    "requested_slot": 0.9129999999999999,
+    "booking": 0.903,
+    "escalation": 0.988,
+    "sales_lead": 0.993,
+    "injection_detected": 0.988
+  },
+  "tools_checked": true
+}
