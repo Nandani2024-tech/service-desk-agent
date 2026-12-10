@@ -27,3 +27,9 @@ Every place I rejected, fixed or redirected the AI's output, across all sessions
 - **10-safety-words-prompt-revert**: The AI compared before/after runs served by different models. I supplied a new key and required a same-model dev comparison, because a model change can hide or fake a regression.
 - **10-safety-words-prompt-revert**: The AI's rules had no Hindi safety words, so the fallback LLM missed X38. I had general domain words added (not dataset phrases) with its own test wording, so the rules net catches safety risks in Hindi too.
 - **10-safety-words-prompt-revert**: The AI's reworded mood and pickup prompt lines caused regressions. I ruled "fix generically or revert". An A/B showed both lines were at fault, so they were reverted (fix 9 stays in the rules).
+- **11-final-eval**: The harness wrote flat report files that a same-name rerun would overwrite → I required a new folder per run and no overwrites, because every earlier report is evidence.
+- **11-final-eval**: The AI proposed a harness pooling option for fresh+heldout → I chose a simple copy-and-score-once method, used only if the sets conflict on slots (they didn't), to keep the harness simple.
+- **11-final-eval**: The AI kept the reruns going on the old key's fallback model → I stopped the shell and switched keys, because results.json had to come from the primary model.
+- **11-final-eval**: The AI recommended rerunning gauntlet and challenge after the date fix → I ruled "no more runs", to protect quota and the deadline; the gauntlet row is reported as pre-fix.
+- **11-final-eval**: I made results.json conditional on a clean primary-model run; when D071 went to the fallback via our own limiter, the AI asked first and I accepted it with disclosure.
+- **11-final-eval**: I had the AI find why D062/D088 lost the slot and document it without fixing it, because a fix would need another full run.
