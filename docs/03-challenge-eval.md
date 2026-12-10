@@ -275,3 +275,19 @@ All four runs: 0 schema_invalid, 0 errors, 0 duplicates, 0 missing tickets, 0 fo
 **Still wrong:** X31 and D002/D060 vehicle (the label convention for acceptable-abstain threads), X41 mood, D009, D022, D055.
 
 **Not done:** nothing was tuned on these new mismatches. A cleaner comparison needs both runs served by the same model (the primary, once its daily limit resets at 13:30 IST).
+
+## 8. Same-model check on dev (new key, primary model)
+
+With a new key, 3.5 Flash Lite served 58 to 59 of the 60 threads in every run below.
+
+| run | prompt | field_accuracy [95% CI] | intent_f1 | lead precision | calls | tokens | hard rules |
+|---|---|---|---|---|---|---|---|
+| `phaseB-dev` (before fixes) | pre-fix | 0.988 [0.977, 0.995] | 0.975 | 0.917 | 1.25 | 1,956 | all 0 |
+| `phaseB-dev-primary-after` | fixes + new mood and pickup lines | 0.983 [0.971, 0.992] | 0.975 | 1.000 | 1.15 | 2,006 | all 0 |
+| `phaseB-dev-primary-final` | fixes, those two prompt lines reverted | **0.988** [0.979, 0.995] | 0.975 | 1.000 | 1.15 | 2,004 | all 0 |
+
+- **The two prompt lines caused the regressions.** A/B on a 10-thread subset, 2 runs per variant: D012 mood was wrong 2/2 with the new mood line and 0/2 with the old one; D048 slot was wrong 2/2 with the pickup line and 0/2 without it. Both lines were reverted.
+- **The rules carry fix 9.** The 4 pickup/drop challenge threads still score 1.000.
+- **Fix 8 (sarcasm) is effectively withdrawn.** X15 mood stayed wrong on the primary model with either wording.
+- **The rest looks like run-to-run variance.** D005 was wrong 1/2 even with the old lines. D013, D030 and D032 are new single-run misses.
+- **Hindi/Hinglish safety words (from the X38 gap):** the rules now catch 4 of 5 labelled safety threads, with 0 new false positives on dev, fresh or heldout.
