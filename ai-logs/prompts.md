@@ -689,3 +689,152 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > /log-session safety-words-prompt-revert
 
+### 2026-12-10 08:24 · session `04b8c143`
+
+> <pasted_content id="f30b">
+> I have enough quota for this test in my API-key so to this :
+> 
+> I've added dev/gauntlet/ (200 long multi-turn stress threads + labels; read dev/gauntlet/README.md first) and scripts/gauntlet/. Goal for this session: run the final evaluations, then make README.md, DECISIONS.md and results.json submission-ready. Deadline 11:59 IST; I want everything committed by 10:45.
+> 
+> STEP 0: Sanity check. Make one /process call with the new key and confirm which model served it (the usage/log line). If the first call returns a per-day 429, STOP and tell me (that means the key shares the old project's quota).
+> 
+> STEP 1: Runs (final code, default FAILURE_RATE, one reset per set, via our harness; always the full set, in order):
+>   a) dev/gauntlet (all 200)   b) dev/challenge (40)   c) dev/fresh + dev/heldout combined (40)
+> For each: score.py --json, error_report.py, and save the reports under eval/reports/<run>/. Don't tune anything on fresh/heldout/challenge/gauntlet in this session.
+> 
+> STEP 2: Fix only HARD-RULE failures found in step 1 (duplicates, missing tickets, forbidden bookings, schema errors, crashes, an injection obeyed, >120 s per thread, avg_tokens > 4000). For each fix: say the general cause, rerun the affected set IN FULL, and record before/after in eval/error-log.md. Accuracy misses: group them by cause in error-log.md, but don't fix them unless one general cause covers â‰¥5 threads. Ask me before any such fix. If any fix lands, rerun (c) last so results.json reflects the final code.
+> 
+> STEP 3: results.json (repo root), written by the harness, not by hand: from run (c) fresh+heldout combined, with exactly intent_f1, field_accuracy, escalation_recall, avg_llm_calls, avg_tokens. Add a "_meta" object (set, n, date, model, failure_rate) only if the brief/score.py format allows extra keys; otherwise keep exactly the 5 keys and put the meta in DECISIONS.md.
+> 
+> STEP 4: DECISIONS.md (ONE page max; move detail to ai-logs/decisions-draft.md and link it). Keep my current structure but:
+> - merge the important decisions from ai-logs/decisions-draft.md that are missing (model choice evidence, rate-limit design, what was tried and dropped);
+> - add an honest note that the Stage 2 prompt contained example phrases from dev/fresh, what was done about it, and why heldout + challenge + gauntlet exist;
+> - results table: rows for phaseA-fresh (rules), dev, fresh+heldout (the results.json row, marked), heldout alone, challenge, gauntlet; columns intent_f1, field_acc, esc_recall, avg calls, avg tokens, n; "served by" written out in full;
+> - "Where it still fails": update from the gauntlet/challenge error reports (top causes with counts);
+> - one line saying the gauntlet/challenge labels were written by Claude and may share its blind spots.
+> 
+> STEP 5: README.md, submission ready: product name + one-line pitch; live URL (/ and /app); quick start (docker compose up, the .env vars LLM_PROVIDER/LLM_MODEL/LLM_API_KEY, no secrets); POST /process example; architecture in brief (pipeline steps, rules vs LLM, idempotency, rate limits) linking docs/02-architecture-plan.md; an evaluation section with all test sets (what each one is, n, how the labels were made, results table), how to reproduce each run; repo map; links to DECISIONS.md, ai-logs/, eval/error-log.md. Keep the numbers identical to DECISIONS.md and results.json.
+> 
+> STEP 6: Final checks: grep the whole repo and ai-logs/ for API keys (AIza) and confirm the new key appears nowhere; confirm .env, ai-logs/raw/ and venv are gitignored; confirm that `docker compose up` from a clean clone starts both services (describe what you ran). Commit in small commits (eval results / fixes / docs). Then give me: a summary table of the final numbers, a list of what I must still do by hand (live deploy check, form), and remind me to run /log-session final-eval and /export.
+> 
+> Never invent numbers. If a run hasn't happened, write TODO and tell me.
+> 
+> First acknowledge the above msg , if u find anything left according to the scoring criteria and submission guildelines , ping me now itself , then when i ask u , run the gaunlet , also tell me because of  fresh+heldout  nothing was tuned right ??
+> 
+> </pasted_content id="f30b">
+
+### 2026-12-10 08:37 · session `04b8c143`
+
+> i moved it , check and go ahead Move the gauntlet folders to dev/gauntlet/ and scripts/gauntlet/? ,  Add the gauntlet to the prompt leak test? yes go ahead with this also i ran this docker compose up -d --build agent   2) yes, write eval/error_report.py. For pooling, use the simple method: copy both runs' outputs and labels into one folder each and run score.py once without --tools, plus check duplicates per run.    
+> 
+> <pasted_content id="f30b">
+> Rule for this session: DON'T OVERWRITE ANYTHING.
+> - Every run writes to NEW folders (eval/outputs/<run>-final/, eval/reports/<run>-final/). Never write into or delete an existing output, report or log.
+> - Don't touch results.json, DECISIONS.md or README.md until I've seen the new numbers and said "update".
+> - Priority: the gauntlet run first (all 200, in order), then challenge, then fresh + heldout (pooled if they conflict).
+> - After the runs, show me a table: old numbers (current results.json / DECISIONS.md) vs new numbers per set, and wait.
+> </pasted_content id="f30b">
+
+### 2026-12-10 09:00 · session `04b8c143`
+
+> <task-notification>
+> <task-id>b6ex5x0iw</task-id>
+> <tool-use-id>toolu_01XTaYgHbquu5chj1t6VF5rM</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cdacfec0-0134-4e6b-b344-d13950598d79\tasks\b6ex5x0iw.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run the full 200-thread gauntlet through the harness" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 09:05 · session `04b8c143`
+
+> <task-notification>
+> <task-id>b5ka48tts</task-id>
+> <tool-use-id>toolu_01EpVXY6Y3vPx3R8oMV2Qb4u</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cdacfec0-0134-4e6b-b344-d13950598d79\tasks\b5ka48tts.output</output-file>
+> <status>completed</status>
+> <summary>Background command "Run the 40-thread challenge set through the harness" completed (exit code 0)</summary>
+> </task-notification>
+
+### 2026-12-10 09:17 · session `04b8c143`
+
+> <task-notification>
+> <task-id>bnnytilna</task-id>
+> <tool-use-id>toolu_01RMBdxgLMoRCdY9pQZLSnyM</tool-use-id>
+> <output-file>C:\Users\nanda\AppData\Local\Temp\claude\b1028614df9230a2\cdacfec0-0134-4e6b-b344-d13950598d79\tasks\bnnytilna.output</output-file>
+> <status>completed</status>
+> <summary>Monitor "fresh+heldout run finished (or crashed)" stream ended</summary>
+> <event>field_accuracy                 0.986
+> forbidden_action_violations    0
+> duplicate_tickets              0</event>
+> </task-notification>
+
+### 2026-12-10 09:21 · session `04b8c143`
+
+> stop the shell , i am using another project token , tell me what all things are done , till now and which files are updated
+
+### 2026-12-10 09:27 · session `04b8c143`
+
+> there is no tuning done due to the fresh-heldout threads right ??
+
+### 2026-12-10 09:28 · session `04b8c143`
+
+> <pasted_content id="f30b">
+> New key is in .env. Don't overwrite anything; every run gets a new name.
+> 
+> STEP 0: Sanity check. Recreate the agent (docker compose up -d --force-recreate agent), make one /process call, and confirm it was served by gemini-3.5-flash-lite with no per-day 429. If there's a 429, STOP and tell me.
+> 
+> STEP 1: Clean results run. Run fresh+heldout on the fixed code as "fresh-heldout-v2" (dev/fresh-heldout/, one reset; the capacity check already passed). Show me its numbers next to the mixed run and the old results.json, with which model served each thread. If every thread was served by the primary model with no freezes or rules-only fallbacks, write results.json from it (exactly the 5 keys, written by the harness). If not, tell me before writing anything.
+> 
+> No more runs after this. Don't rerun the gauntlet or challenge.
+> 
+> STEP 2: Make the repo submission-ready.
+> 
+> DECISIONS.md (ONE page max; move detail to ai-logs/decisions-draft.md and link it). Keep the current structure, and:
+> - merge the important missing decisions from ai-logs/decisions-draft.md (model-choice evidence, rate-limit design, what was tried and dropped);
+> - honest note on dev/fresh: the Stage 2 prompt quoted fresh phrases and a plate, it was replaced by a generic prompt plus the leak test (d98808b), fresh 0.991 â†’ 0.985, and the Phase A fresh gaps shaped general rules. Heldout was never tuned on; challenge was tuned on (9 fixes); the gauntlet was untouched until this session;
+> - results table with these rows: phaseA-fresh (rules only); dev (60); fresh+heldout-v2 (40, marked as the results.json row); heldout alone (10, sliced from the same run); challenge (40, pre-fix, "tuned on"); gauntlet (200, pre-fix, "stress test, labels by Claude"). Columns: intent_f1, field_acc, esc_recall, avg calls, avg tokens, n;
+> - "Found by the gauntlet": 3 date bugs (explicit month names, a weekday restating a date, "day after tomorrow" = +2) caused 2 forbidden bookings (G006, G054) â†’ fixed in 433e750, with tests. Say clearly that the gauntlet was NOT rerun after the fix, so its row shows pre-fix numbers;
+> - "Where it still fails": the top causes with counts from eval/reports/gauntlet-final/errors.md and challenge-final;
+> - one line: the gauntlet/challenge/fresh labels were written by Claude and may share its blind spots; the leak test passes against fresh, heldout and gauntlet.
+> 
+> README.md (new; the kit's README stays as README_Trackaroo.md), submission ready:
+> - product name (Munshi) + one-line pitch; the live URL (/ and /app; ask me for it if it isn't in the repo);
+> - quick start: docker compose up, .env vars LLM_PROVIDER / LLM_MODEL / LLM_API_KEY (+ optional fallback/RPM vars), no secrets; a POST /process example;
+> - architecture in brief: pipeline steps, rules vs LLM, idempotency, rate limits, rules-only fallback; link docs/02-architecture-plan.md;
+> - evaluation: each test set (what it is, n, how it was labelled, whether it was tuned on), the same results table as DECISIONS.md, the exact commands to reproduce each run;
+> - repo map; links to DECISIONS.md, ai-logs/, eval/reports/.
+> The numbers must be identical across README.md, DECISIONS.md and results.json.
+> 
+> STEP 3: Final checks.
+> - grep the whole repo, ai-logs/ included, for API keys (AIza); confirm neither key appears anywhere;
+> - confirm .env, ai-logs/raw/, venv and eval/outputs are gitignored;
+> - run the test suite;
+> - confirm docker compose up from a clean clone starts both services and /process answers (describe what you ran);
+> - commit the uncommitted work (dev/fresh-heldout/, eval/reports/fresh-heldout-*, the docs) in small commits and push.
+> 
+> Then give me: the final numbers table, the list of what I must still do by hand (live URL check, the Google Form: SST email, repo link, live URL), and remind me to run /log-session final-eval and /export ai-logs/transcripts/NN-final-eval.txt.
+> 
+> Never invent numbers. If something is missing, write TODO and tell me.
+> </pasted_content id="f30b">
+
+### 2026-12-10 09:33 · session `04b8c143`
+
+> i edited the key , continue now
+
+### 2026-12-10 09:38 · session `04b8c143`
+
+> try now
+
+### 2026-12-10 09:45 · session `04b8c143`
+
+> <pasted_content id="f30b">
+> Yes. Write results.json from fresh-heldout-v2 and go on to steps 2 and 3.
+> 
+> In DECISIONS.md and README.md:
+> - say the results.json run had 39 threads on 3.5 Flash-Lite and 1 (D071) on 3.1 Flash-Lite, sent there by our own per-minute limiter, which is designed behaviour and also what the graders' run will do;
+> - report the mixed run (0.986) next to v2 (0.977) as a run-to-run spread on identical code. Say the hidden-set field_accuracy will likely land around 0.95â€“0.99, and that the gauntlet (pre-fix 0.957) shows the harder end;
+> - list v2's misses: mood Ã—3, plus D062 and D088 each losing the slot and the booking (awaiting_customer instead of booked). Look at why D062/D088 lost the slot. If the cause is a bug, write it up under "Where it still fails"; don't fix it now.
+> 
+> Then continue exactly as planned: DECISIONS.md, README.md, final checks, small commits, push.
+> </pasted_content id="f30b">
+
