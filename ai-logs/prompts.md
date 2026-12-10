@@ -876,3 +876,31 @@ Every prompt typed into Claude Code, in order. Written automatically by `.claude
 
 > yes, replace the seed and push , MAKE SURE NOT TO DO ANY OTHER CHANGES
 
+### 2026-12-10 10:38 · session `18829fdc`
+
+> <pasted_content id="15c8">
+> UI redesign of the cockpit at /app, inspired by a reference dashboard (I'll describe it; don't copy any brand or assets). Work ONLY on a new branch: git checkout -b ui-redesign. Render deploys main, so main must stay untouched until I say "merge".
+> 
+> SCOPE: front-end only (agent/web source + its build). Don't change /process, /api/*, the agent, eval or data. Reuse the existing API calls and data; no new endpoints.
+> 
+> TARGET LAYOUT:
+> 1. Light, airy style: off-white page background, white cards with 1px light-grey borders and 8-10px radius, generous whitespace, small calm type, one accent colour (keep Munshi's navy/orange), plus status colours red (call now), amber (needs decision) and blue (to do).
+> 2. Slim left sidebar with icon + label: Needs attention (with a count), Bookings, Car buyers, All messages, System health. Clicking an item filters the existing queue (same groups and filters as now). Keep the English/à¤¹à¤¿à¤‚à¤¦à¥€ toggle and the "Sample data from test runs" banner.
+> 3. Top bar: dealership name on the left; on the right a small health pill from existing data: "AI: <primary model> Â· <calls today>/<cap> calls today", green when OK, amber when the cap is near.
+> 4. Main area: heading "Needs your attention" plus a round count badge. Then one list of compact rows, grouped (Call now / Needs your decision / To do). Each row: a coloured square icon tile; customer name + intent + car on line 1; one grey detail line (e.g. "Safety risk Â· Sat 16 Jan 19:40"); ONE primary action button chosen by type: Call (escalations), Book slot (awaiting_customer; just opens the drawer), Send to manager, or Review; then a chevron.
+> 5. Clicking a row or its chevron opens a right-hand slide-over drawer with the current detail view (the chat with highlighted evidence, Why?, customer/car/plate/ticket fields, Call + Send to manager), closable with Esc or Ã—.
+> 6. "Mark as handled" in the drawer: the row animates out, the count goes down, and a green banner shows at the top for 3 s: "Marked as handled (demo, not saved)". Local state only; say "demo, not saved" honestly.
+> 7. Keyboard: J/K to move between rows, Enter to open the drawer, Esc to close. Show a small hint line at the bottom of the list.
+> 8. The Hindi toggle must still translate every new label. The landing page (/) is unchanged.
+> 
+> CHECKS before you tell me it's done:
+> - npm run build passes; run the app locally and open /app.
+> - Take screenshots (desktop width + a narrow ~1024px width) and look at them yourself; fix anything that overlaps or is cut off.
+> - Click through: sidebar filters, a row â†’ the drawer â†’ Mark as handled â†’ banner + the count drops; J/K/Enter/Esc; the Hindi toggle.
+> - Commit on ui-redesign with clear messages. Then STOP and show me the screenshots. Don't merge.
+> </pasted_content id="15c8">
+
+### 2026-12-10 10:53 · session `18829fdc`
+
+> /log-session ui-redesign
+

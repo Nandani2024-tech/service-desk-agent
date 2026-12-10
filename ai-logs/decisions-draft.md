@@ -68,3 +68,8 @@ Raw notes collected during sessions. Condensed into the 1-page `DECISIONS.md` at
 - Leak test now covers the gauntlet; 6 generic English 3-grams shared by coincidence (the prompt predates the gauntlet) are allowlisted for the gauntlet only.
 - A booking into a different slot than the customer asked for is treated as a hard-rule failure even though score.py only counts label-forbidden bookings.
 - Open, not fixed: merge does not fall back to the rules' slot when the LLM cites the dealer's confirmation (D088) or says no slot (D062); payment_query vs complaint on bill disputes (5 gauntlet); cancel with a new fault leaves issue none (5); two-car vehicle (7).
+
+## UI redesign (session ui-redesign, 10 Dec)
+- Cockpit redesign built on branch `ui-redesign`, kept off `main` (Render auto-deploys `main`) until explicitly approved.
+- "Mark as handled" / "Send to manager" in the cockpit are a demo held in page memory only, labelled "demo, not saved".
+- The row's "Book slot" only opens the detail drawer, so the UI can never book a slot the customer didn't ask for.

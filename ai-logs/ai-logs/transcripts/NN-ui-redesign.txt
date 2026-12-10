@@ -1,0 +1,2338 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\Trackaroo_Starter_Kit\ai-logs
+
+
+❯ /clear                                                                        
+
+❯ UI redesign of the cockpit at /app, inspired by a reference dashboard (I'll   
+  describe it; don't copy any brand or assets). Work ONLY on a new branch: git  
+  checkout -b ui-redesign. Render deploys main, so main must stay untouched     
+  until I say "merge".                                                          
+                                                                                
+  SCOPE: front-end only (agent/web source + its build). Don't change /process,  
+  /api/*, the agent, eval or data. Reuse the existing API calls and data; no    
+  new endpoints.                                                                
+                                                                                
+  TARGET LAYOUT:                                                                
+  1. Light, airy style: off-white page background, white cards with 1px         
+  light-grey borders and 8-10px radius, generous whitespace, small calm type,   
+  one accent colour (keep Munshi's navy/orange), plus status colours red (call  
+  now), amber (needs decision) and blue (to do).                                
+  2. Slim left sidebar with icon + label: Needs attention (with a count),       
+  Bookings, Car buyers, All messages, System health. Clicking an item filters   
+  the existing queue (same groups and filters as now). Keep the English/हिंदी    
+  toggle and the "Sample data from test runs" banner.                           
+  3. Top bar: dealership name on the left; on the right a small health pill     
+  from existing data: "AI: <primary model> · <calls today>/<cap> calls today",  
+  green when OK, amber when the cap is near.                                    
+  4. Main area: heading "Needs your attention" plus a round count badge. Then   
+  one list of compact rows, grouped (Call now / Needs your decision / To do).   
+  Each row: a coloured square icon tile; customer name + intent + car on line   
+  1; one grey detail line (e.g. "Safety risk · Sat 16 Jan 19:40"); ONE primary  
+  action button chosen by type: Call (escalations), Book slot                   
+  (awaiting_customer; just opens the drawer), Send to manager, or Review; then  
+  a chevron.                                                                    
+  5. Clicking a row or its chevron opens a right-hand slide-over drawer with    
+  the current detail view (the chat with highlighted evidence, Why?,            
+  customer/car/plate/ticket fields, Call + Send to manager), closable with Esc  
+  or ×.                                                                         
+  6. "Mark as handled" in the drawer: the row animates out, the count goes      
+  down, and a green banner shows at the top for 3 s: "Marked as handled (demo,  
+  not saved)". Local state only; say "demo, not saved" honestly.                
+  7. Keyboard: J/K to move between rows, Enter to open the drawer, Esc to       
+  close. Show a small hint line at the bottom of the list.                      
+  8. The Hindi toggle must still translate every new label. The landing page    
+  (/) is unchanged.                                                             
+                                                                                
+  CHECKS before you tell me it's done:                                          
+  - npm run build passes; run the app locally and open /app.                    
+  - Take screenshots (desktop width + a narrow ~1024px width) and look at them  
+  yourself; fix anything that overlaps or is cut off.                           
+  - Click through: sidebar filters, a row → the drawer → Mark as handled →      
+  banner + the count drops; J/K/Enter/Esc; the Hindi toggle.                    
+  - Commit on ui-redesign with clear messages. Then STOP and show me the        
+  screenshots. Don't merge.                                                     
+
+  Searched for 2 patterns, read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Branch ui-redesign created; I've read the cockpit (plain HTML/CSS/JS, no npm
+  build). Now checking how to run it locally and what's available for
+  screenshots.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Now writing the new cockpit markup.
+
+● Write(C:\Trackaroo_Starter_Kit\agent\web\app\index.html)
+  ⎿  Added 53 lines, removed 25 lines
+      10  <body>
+      11  <header class="top">
+      12    <a class="logo" href="/">Mun<span>shi</span></a>
+      13 -  <nav class="tabs" role="tablist">                            
+      14 -    <button class="tab" role="tab" id="tab-queue" aria-selected
+         -="true" data-i18n="tabQueue">Customer messages</button>        
+      15 -    <button class="tab" role="tab" id="tab-health" aria-selecte
+         -d="false" data-i18n="tabHealth">System health</button>         
+      16 -  </nav>                                                       
+      17 -  <div class="spacer"></div>                                   
+      13    <span class="who" data-i18n="dealer">Sharma Motors Service, B
+          engaluru</span>
+      14 +  <div class="spacer"></div>                                   
+      15 +  <button type="button" class="pill" id="aipill" hidden></butto
+         +n>                                                             
+      16    <div class="lang" role="group" aria-label="Language">
+      17      <button id="lang-en" aria-pressed="true">English</button>
+      18      <button id="lang-hi" aria-pressed="false">हिंदी</button>
+      19    </div>
+      20  </header>
+      24 -                                                               
+      21  <div class="banner" data-i18n="banner">Sample data from test ru
+          ns, Sharma Motors (demo)</div>
+      26 -<main id="view-queue" class="screen">                          
+      27 -  <section class="queue" aria-label="Queue">                   
+      28 -    <div class="trybar"><button class="trybtn" id="try-open" da
+         -ta-i18n="tryBtn">+ Try a live message</button></div>           
+      29 -    <div class="qhead"><h2 data-i18n="queueTitle">What needs yo
+         -u</h2><span class="qcount" id="qcount"></span></div>           
+      30 -    <div class="showbar"><label id="show-l" for="show">Show:</l
+         -abel><select id="show"></select></div>                         
+      31 -    <div class="searchbar"><input id="search" type="search" pla
+         -ceholder="Search name, phone or number plate" autocomplete="off
+         -"></div>                                                       
+      32 -    <div id="groups"></div>                                    
+      33 -  </section>                                                   
+      34 -  <section class="chat" aria-label="Conversation" id="chat"><p 
+         -class="empty" data-i18n="loading">Loading the Munshi desk…</p><
+         -/section>                                                      
+      35 -  <section class="side" aria-label="Next step" id="side"></sect
+         -ion>                                                           
+      36 -</main>                                                        
+      22 +<div class="okbar" id="okbar" role="status" hidden><span class=
+         +"okico" aria-hidden="true">✓</span><span id="okbar-text"></span
+         +><button type="button" id="okbar-undo" data-i18n="undo">Undo</b
+         +utton></div>                                                   
+      23 
+      38 -<main id="view-health" class="health" hidden>                  
+      39 -  <h2 data-i18n="healthTitle">System health</h2>               
+      40 -  <p class="sub" data-i18n="healthSub">For the owner or IT pers
+         -on. Advisors can ignore this tab.</p>                          
+      41 -  <div class="cards" id="hcards"></div>                        
+      42 -  <table class="tbl" id="hchain"></table>                      
+      43 -</main>                                                        
+      24 +<div class="shell">                                            
+      25 +  <nav class="sidenav" aria-label="Sections">                  
+      26 +    <button type="button" class="nav" data-nav="attention">    
+      27 +      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 
+         +3a5 5 0 0 0-5 5v3l-1.5 2.5h13L15 11V8a5 5 0 0 0-5-5zM8 15.5a2 2
+         + 0 0 0 4 0"/></svg>                                            
+      28 +      <span class="nlabel" data-i18n="navAttention">Needs atten
+         +tion</span><span class="ncount" id="n-attention"></span></butto
+         +n>                                                             
+      29 +    <button type="button" class="nav" data-nav="bookings">     
+      30 +      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y
+         +="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v
+         +4M13 2.5v4"/></svg>                                            
+      31 +      <span class="nlabel" data-i18n="navBookings">Bookings</sp
+         +an></button>                                                   
+      32 +    <button type="button" class="nav" data-nav="buyer">        
+      33 +      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 1
+         +3v-2.5l1.8-4A1.5 1.5 0 0 1 6.2 5.5h7.6a1.5 1.5 0 0 1 1.4 1l1.8 
+         +4V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3.5 10.5h13"/><circle cx="6
+         +.5" cy="14.5" r="1.5"/><circle cx="13.5" cy="14.5" r="1.5"/></s
+         +vg>                                                            
+      34 +      <span class="nlabel" data-i18n="navBuyers">Car buyers</sp
+         +an></button>                                                   
+      35 +    <button type="button" class="nav" data-nav="all">          
+      36 +      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5
+         +.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v7a1.5 1.5 0 0 1-
+         +1.5 1.5H8l-3.5 3v-3h0A1.5 1.5 0 0 1 3 12.5z"/></svg>           
+      37 +      <span class="nlabel" data-i18n="navAll">All messages</spa
+         +n></button>                                                    
+      38 +    <button type="button" class="nav" data-nav="health">       
+      39 +      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5
+         + 10h3.5l2-5 4 10 2-5h3.5"/></svg>                              
+      40 +      <span class="nlabel" data-i18n="navHealth">System health<
+         +/span></button>                                                
+      41 +    <div class="navfoot"><button type="button" class="trybtn" i
+         +d="try-open" data-i18n="tryBtn">+ Try a live message</button></
+         +div>                                                           
+      42 +  </nav>                                                       
+      43 
+      44 +  <main id="view-queue" class="main">                          
+      45 +    <div class="mhead"><h1 id="qtitle">Needs your attention</h1
+         +><span class="cbadge" id="qcount"></span></div>                
+      46 +    <div class="toolbar">                                      
+      47 +      <input id="search" type="search" placeholder="Search name
+         +, phone or number plate" autocomplete="off">                   
+      48 +      <label id="show-l" for="show">Show:</label><select id="sh
+         +ow"></select>                                                  
+      49 +    </div>                                                     
+      50 +    <div class="list" id="groups" role="listbox" aria-labelledb
+         +y="qtitle"><p class="empty" data-i18n="loading">Loading the Mun
+         +shi desk…</p></div>                                            
+      51 +    <p class="kbhint" id="kbhint"></p>                         
+      52 +  </main>                                                      
+      53 +                                                               
+      54 +  <main id="view-health" class="main health" hidden>           
+      55 +    <div class="mhead"><h1 data-i18n="healthTitle">System healt
+         +h</h1></div>                                                   
+      56 +    <p class="sub" data-i18n="healthSub">For the owner or IT pe
+         +rson. Advisors can ignore this tab.</p>                        
+      57 +    <div class="cards" id="hcards"></div>                      
+      58 +    <table class="tbl" id="hchain"></table>                    
+      59 +  </main>                                                      
+      60 +</div>                                                         
+      61 +                                                               
+      62 +<div class="scrim" id="scrim" hidden></div>                    
+      63 +<aside class="drawer" id="drawer" role="dialog" aria-modal="tru
+         +e" aria-labelledby="d-title" aria-hidden="true">               
+      64 +  <div class="dhead">                                          
+      65 +    <span class="tile" id="d-tile" aria-hidden="true"></span>  
+      66 +    <div class="dtitle"><h2 id="d-title"></h2><p id="d-sub"></p
+         +></div>                                                        
+      67 +    <button type="button" class="xbtn" id="d-close" aria-label=
+         +"Close">×</button>                                             
+      68 +  </div>                                                       
+      69 +  <div class="dbody" id="d-body"></div>                        
+      70 +  <div class="dfoot" id="d-foot"></div>                        
+      71 +</aside>                                                       
+      72 +                                                               
+      73  <div class="modal" id="composer" hidden>
+      74    <div class="mbox" role="dialog" aria-modal="true" aria-labell
+          edby="c-head">
+      75      <h2 id="c-head">Try a live message</h2>
+     ...
+      82      <div id="c-msgs"></div>
+      83      <button type="button" class="linkbtn" id="c-more">+ Add ano
+          ther message</button>
+      84      <p id="c-status" class="cstatus" role="status"></p>
+      57 -    <div class="mact"><button type="button" class="secondary" i
+         -d="c-close">Close</button><button type="button" class="primary"
+         - id="c-send">Send to Munshi</button></div>                     
+      85 +    <div class="mact"><button type="button" class="btn ghost" i
+         +d="c-close">Close</button><button type="button" class="btn soli
+         +d" id="c-send">Send to Munshi</button></div>                   
+      86    </div>
+      87  </div>
+      88 
+      61 -<div class="toast" id="toast" role="status" hidden><span id="to
+         -ast-text"></span><button id="toast-undo" data-i18n="undo">Undo<
+         -/button></div>                                                 
+      89 +<div class="toast" id="toast" role="status" hidden><span id="to
+         +ast-text"></span></div>                                        
+      90  <script src="/assets/app.js" defer></script>
+      91  </body>
+      92  </html>
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Landing page is self-contained, so the CSS rewrite won't touch it. Writing the
+  stylesheet.
+
+● Write(C:\Trackaroo_Starter_Kit\agent\web\assets\app.css)
+  ⎿  Added 190 lines, removed 135 lines
+        1 -/* Munshi cockpit: large text, high contrast, icon + colour (n
+          -ever colour alone). No external fonts. */                     
+        1 +/* Munshi cockpit: light and calm. White cards on off-white, o
+          +ne accent (navy/orange), status colours red / amber / blue.   
+        2 +   Icon + colour together (never colour alone). No external fo
+          +nts. */                                                       
+        3  :root {
+        3 -  --bg: #f4f5f7; --panel: #ffffff; --ink: #14181f; --muted: #4
+          -a5361; --line: #d5d9e0;                                       
+        4 -  --red: #b3261e; --red-bg: #fde8e6; --amber: #8a5300; --amber
+          --bg: #fff1d6;                                                 
+        5 -  --blue: #1f4fa8; --blue-bg: #e4ecfb; --green: #1e6b34; --gre
+          -en-bg: #e1f3e6;                                               
+        6 -  --buyer: #6a2c9e; --buyer-bg: #f1e6fa;                      
+        7 -  --focus: #1f4fa8; --mark: #ffe58a; --brand: #13294b; --accen
+          -t: #f29d12;                                                   
+        8 -  font-size: 17px;                                            
+        4 +  --bg: #f6f7f9; --panel: #ffffff; --ink: #1a1f29; --muted: #6
+          +67085; --line: #e4e7ec; --line2: #eef0f3;                     
+        5 +  --brand: #13294b; --accent: #f29d12; --hover: #f8f9fb; --sel
+          +: #f1f5fd;                                                    
+        6 +  --red: #c4321f; --red-bg: #fdecea; --amber: #a86200; --amber
+          +-bg: #fff3df;                                                 
+        7 +  --blue: #2457b5; --blue-bg: #e9f0fc; --green: #1f7a3d; --gre
+          +en-bg: #e7f5ec;                                               
+        8 +  --buyer: #6a2c9e; --buyer-bg: #f3eafb; --grey-bg: #f0f2f5;  
+        9 +  --focus: #2457b5; --mark: #ffe58a; --r: 10px;               
+       10 +  font-size: 14px;                                            
+       11  }
+       12  * { box-sizing: border-box; }
+       13  html, body { margin: 0; height: 100%; }
+       14  body { font-family: system-ui, -apple-system, "Segoe UI", Robo
+           to, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+       13 -  background: var(--bg); color: var(--ink); line-height: 1.45;
+          - }                                                            
+       14 -button { font: inherit; cursor: pointer; }                    
+       15 +  background: var(--bg); color: var(--ink); line-height: 1.45;
+          + display: flex; flex-direction: column; }                     
+       16 +button { font: inherit; cursor: pointer; color: inherit; }    
+       17  a { color: var(--blue); }
+       16 -:focus-visible { outline: 3px solid var(--focus); outline-offs
+          -et: 2px; }                                                    
+       18 +:focus-visible { outline: 2px solid var(--focus); outline-offs
+          +et: 2px; }                                                    
+       19 +[hidden] { display: none !important; }                        
+       20 +svg { fill: none; stroke: currentColor; stroke-width: 1.5; str
+          +oke-linecap: round; stroke-linejoin: round; }                 
+       21 
+       22  /* top bar */
+       19 -.top { display: flex; align-items: center; gap: 16px; padding:
+          - 10px 20px; background: var(--brand); color: #fff; }          
+       20 -.logo { font-weight: 800; font-size: 1.25rem; letter-spacing: 
+          -.3px; color: #fff; text-decoration: none; }                   
+       23 +.top { display: flex; align-items: center; gap: 14px; padding:
+          + 0 20px; height: 56px; flex: none;                            
+       24 +  background: var(--panel); border-bottom: 1px solid var(--lin
+          +e); }                                                         
+       25 +.logo { font-weight: 800; font-size: 1.3rem; letter-spacing: .
+          +2px; color: var(--brand); text-decoration: none; }            
+       26  .logo span { color: var(--accent); }
+       22 -.tabs { display: flex; gap: 6px; margin-left: 12px; }         
+       23 -.tab { background: transparent; color: #dfe6f3; border: 2px so
+          -lid transparent; border-radius: 8px; padding: 6px 14px; }     
+       24 -.tab[aria-selected="true"] { background: #fff; color: var(--br
+          -and); font-weight: 700; }                                     
+       27 +.who { color: var(--ink); font-weight: 600; padding-left: 14px
+          +; border-left: 1px solid var(--line); white-space: nowrap; ove
+          +rflow: hidden; text-overflow: ellipsis; }                     
+       28  .spacer { flex: 1; }
+       26 -.lang { display: flex; border: 2px solid #7f93b8; border-radiu
+          -s: 8px; overflow: hidden; }                                   
+       27 -.lang button { background: transparent; color: #fff; border: 0
+          -; padding: 6px 12px; }                                        
+       28 -.lang button[aria-pressed="true"] { background: #fff; color: v
+          -ar(--brand); font-weight: 700; }                              
+       29 -.who { font-size: .9rem; color: #c9d3e6; }                    
+       29 +.pill { display: inline-flex; align-items: center; gap: 7px; b
+          +order: 1px solid #cfe9d8; background: var(--green-bg); color: 
+          +var(--green);                                                 
+       30 +  border-radius: 999px; padding: 4px 12px; font-size: .86rem; 
+          +font-weight: 600; white-space: nowrap; }                      
+       31 +.pill::before { content: ""; width: 7px; height: 7px; border-r
+          +adius: 50%; background: currentColor; }                       
+       32 +.pill.warn { border-color: #f3d9a8; background: var(--amber-bg
+          +); color: var(--amber); }                                     
+       33 +.lang { display: flex; border: 1px solid var(--line); border-r
+          +adius: 8px; overflow: hidden; flex: none; }                   
+       34 +.lang button { background: #fff; border: 0; padding: 5px 11px;
+          + font-size: .9rem; color: var(--muted); }                     
+       35 +.lang button[aria-pressed="true"] { background: var(--brand); 
+          +color: #fff; font-weight: 600; }                              
+       36 +.banner { background: #fff7e6; color: #7a4b00; text-align: cen
+          +ter; font-size: .86rem; font-weight: 600; padding: 5px 12px;  
+       37 +  border-bottom: 1px solid #f3e3bf; flex: none; }             
+       38 
+       31 -/* layout */                                                  
+       32 -.banner { background: #fff1d6; color: #5c3800; text-align: cen
+          -ter; font-size: .9rem; font-weight: 600; padding: 5px 12px; bo
+          -rder-bottom: 1px solid #ecd6a8; }                             
+       33 -.screen { display: grid; grid-template-columns: 360px 1fr 400p
+          -x; height: calc(100vh - 88px); }                              
+       34 -.screen > section { overflow-y: auto; }                       
+       35 -.queue { background: var(--panel); border-right: 1px solid var
+          -(--line); }                                                   
+       36 -.chat { padding: 18px 22px; }                                 
+       37 -.side { background: var(--panel); border-left: 1px solid var(-
+          --line); padding: 18px 20px; }                                 
+       38 -@media (max-width: 1100px) { .screen { grid-template-columns: 
+          -320px 1fr; } .side { grid-column: 1 / -1; border-left: 0; bord
+          -er-top: 1px solid var(--line); } }                            
+       39 +/* handled banner */                                          
+       40 +.okbar { position: fixed; top: 66px; left: 50%; transform: tra
+          +nslateX(-50%); z-index: 30; display: flex; align-items: center
+          +; gap: 10px;                                                  
+       41 +  background: var(--green); color: #fff; padding: 9px 12px 9px
+          + 14px; border-radius: var(--r); box-shadow: 0 6px 20px rgba(16
+          +,24,40,.18);                                                  
+       42 +  font-weight: 600; animation: drop .2s ease-out; }           
+       43 +.okbar .okico { width: 20px; height: 20px; border-radius: 50%;
+          + background: rgba(255,255,255,.22); display: grid; place-items
+          +: center; font-size: .8rem; }                                 
+       44 +.okbar button { background: rgba(255,255,255,.18); border: 1px
+          + solid rgba(255,255,255,.45); color: #fff; border-radius: 6px;
+          + padding: 2px 10px; font-weight: 600; }                       
+       45 +@keyframes drop { from { opacity: 0; transform: translate(-50%
+          +, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+       46 
+       40 -/* queue */                                                   
+       41 -.qhead { padding: 14px 16px 6px; display: flex; align-items: b
+          -aseline; gap: 8px; }                                          
+       42 -.qhead h2 { font-size: 1rem; margin: 0; }                     
+       43 -.qcount { color: var(--muted); font-size: .9rem; }            
+       44 -.group { margin: 0; padding: 0; list-style: none; }           
+       45 -.ghead { display: flex; align-items: center; gap: 8px; padding
+          -: 10px 16px 6px; font-weight: 800; font-size: .95rem; }       
+       46 -.item { display: grid; grid-template-columns: 34px 1fr; gap: 1
+          -0px; padding: 12px 16px; border-bottom: 1px solid var(--line);
+       47 -  cursor: pointer; border-left: 6px solid transparent; }      
+       48 -.item:hover { background: #f7f9fc; }                          
+       49 -.item[aria-selected="true"] { background: #eef3fc; border-left
+          --color: var(--blue); }                                        
+       50 -.item .name { font-weight: 700; }                             
+       51 -.item .line { color: var(--muted); font-size: .95rem; }       
+       52 -.item .when { color: var(--muted); font-size: .8rem; }        
+       53 -.ico { width: 30px; height: 30px; border-radius: 50%; display:
+          - grid; place-items: center; font-weight: 900; font-size: .95re
+          -m; }                                                          
+       54 -.c-red .ico, .ico.c-red { background: var(--red); color: #fff;
+          - }                                                            
+       55 -.c-amber .ico, .ico.c-amber { background: var(--amber); color:
+          - #fff; }                                                      
+       56 -.c-blue .ico, .ico.c-blue { background: var(--blue); color: #f
+          -ff; }                                                         
+       57 -.c-green .ico, .ico.c-green { background: var(--green); color:
+          - #fff; }                                                      
+       58 -.ghead.c-red { color: var(--red); } .ghead.c-amber { color: va
+          -r(--amber); } .ghead.c-blue { color: var(--blue); } .ghead.c-g
+          -reen { color: var(--green); }                                 
+       59 -details.handled summary { padding: 12px 16px; cursor: pointer;
+          - color: var(--muted); font-weight: 700; }                     
+       47 +/* shell */                                                   
+       48 +.shell { flex: 1; min-height: 0; display: grid; grid-template-
+          +columns: 228px 1fr; }                                         
+       49 +.sidenav { background: var(--panel); border-right: 1px solid v
+          +ar(--line); padding: 14px 10px; display: flex; flex-direction:
+          + column; gap: 2px; overflow-y: auto; }                        
+       50 +.nav { display: flex; align-items: center; gap: 10px; width: 1
+          +00%; text-align: left; background: none; border: 0; border-rad
+          +ius: 8px;                                                     
+       51 +  padding: 8px 10px; color: #3d4555; font-weight: 500; }      
+       52 +.nav svg { width: 18px; height: 18px; flex: none; color: var(-
+          +-muted); }                                                    
+       53 +.nav:hover { background: var(--hover); }                      
+       54 +.nav[aria-current="page"] { background: var(--sel); color: var
+          +(--brand); font-weight: 700; }                                
+       55 +.nav[aria-current="page"] svg { color: var(--brand); }        
+       56 +.nlabel { flex: 1; min-width: 0; overflow: hidden; text-overfl
+          +ow: ellipsis; white-space: nowrap; }                          
+       57 +.ncount { min-width: 22px; height: 20px; padding: 0 6px; borde
+          +r-radius: 999px; background: var(--red); color: #fff; font-siz
+          +e: .78rem; font-weight: 700;                                  
+       58 +  display: inline-grid; place-items: center; }                
+       59 +.ncount:empty { display: none; }                              
+       60 +.navfoot { margin-top: auto; padding-top: 14px; }             
+       61 +.trybtn { width: 100%; padding: 9px 10px; border-radius: 8px; 
+          +border: 1px solid #f0c77f; background: #fff8ea; color: #7a4b00
+          +; font-weight: 700; font-size: .9rem; }                       
+       62 +.trybtn:hover { background: #fff1d4; }                        
+       63 
+       61 -/* chat */                                                    
+       62 -.chat h1 { font-size: 1.3rem; margin: 0 0 2px; }              
+       63 -.sub { color: var(--muted); margin: 0 0 14px; font-size: .95re
+          -m; }                                                          
+       64 -.msgs { display: flex; flex-direction: column; gap: 10px; max-
+          -width: 760px; }                                               
+       65 -.msg { padding: 10px 14px; border-radius: 14px; max-width: 82%
+          -; white-space: pre-wrap; word-wrap: break-word; }             
+       66 -.msg.cust { background: #fff; border: 1px solid var(--line); a
+          -lign-self: flex-start; border-top-left-radius: 4px; }         
+       67 -.msg.deal { background: #dff0e3; align-self: flex-end; border-
+          -top-right-radius: 4px; }                                      
+       68 -.msg .meta { display: block; font-size: .78rem; color: var(--m
+          -uted); margin-bottom: 3px; }                                  
+       69 -.msg.fwd { border-style: dashed; }                            
+       70 -mark { background: var(--mark); color: inherit; padding: 0 2px
+          -; border-radius: 3px; font-weight: 700; }                     
+       71 -.empty { color: var(--muted); padding: 40px 0; }              
+       64 +.main { overflow-y: auto; padding: 24px 32px 28px; min-width: 
+          +0; }                                                          
+       65 +.mhead { display: flex; align-items: center; gap: 10px; margin
+          +-bottom: 14px; }                                              
+       66 +.mhead h1 { font-size: 1.35rem; font-weight: 700; margin: 0; l
+          +etter-spacing: -.1px; }                                       
+       67 +.cbadge { min-width: 28px; height: 28px; padding: 0 8px; borde
+          +r-radius: 999px; background: var(--brand); color: #fff; font-w
+          +eight: 700;                                                   
+       68 +  font-size: .9rem; display: inline-grid; place-items: center;
+          + transition: transform .2s; }                                 
+       69 +.cbadge.bump { transform: scale(1.18); }                      
+       70 +.toolbar { display: flex; align-items: center; gap: 10px; marg
+          +in-bottom: 14px; max-width: 1080px; }                         
+       71 +.toolbar input { flex: 1; min-width: 0; font: inherit; padding
+          +: 7px 12px; border: 1px solid var(--line); border-radius: 8px;
+          + background: #fff; }                                          
+       72 +.toolbar label { color: var(--muted); white-space: nowrap; }  
+       73 +.toolbar select { font: inherit; padding: 7px 10px; border: 1p
+          +x solid var(--line); border-radius: 8px; background: #fff; max
+          +-width: 260px; }                                              
+       74 
+       73 -/* side panel */                                              
+       74 -.status { display: flex; gap: 12px; align-items: center; paddi
+          -ng: 12px 14px; border-radius: 12px; font-weight: 800; font-siz
+          -e: 1.05rem; }                                                 
+       75 +/* list */                                                    
+       76 +.list { background: var(--panel); border: 1px solid var(--line
+          +); border-radius: var(--r); overflow: hidden; max-width: 1080p
+          +x; }                                                          
+       77 +.ghead { display: flex; align-items: center; gap: 8px; padding
+          +: 10px 16px 8px; font-size: .78rem; font-weight: 700; letter-s
+          +pacing: .5px;                                                 
+       78 +  text-transform: uppercase; color: var(--muted); background: 
+          +#fbfcfd; border-bottom: 1px solid var(--line2); }             
+       79 +.ghead + .row, .row + .ghead, details + .ghead { }            
+       80 +.list > .ghead:not(:first-child), .list > details { border-top
+          +: 1px solid var(--line); }                                    
+       81 +.gdot { width: 8px; height: 8px; border-radius: 50%; backgroun
+          +d: currentColor; }                                            
+       82 +.ghead.c-red { color: var(--red); } .ghead.c-amber { color: va
+          +r(--amber); } .ghead.c-blue { color: var(--blue); }           
+       83 +.ghead.c-green { color: var(--green); } .ghead.c-buyer { color
+          +: var(--buyer); }                                             
+       84 +.gn { color: var(--muted); font-weight: 600; }                
+       85 +.row { display: grid; grid-template-columns: 36px minmax(0, 1f
+          +r) auto 24px; align-items: center; gap: 14px; padding: 10px 12
+          +px 10px 16px;                                                 
+       86 +  border-bottom: 1px solid var(--line2); cursor: pointer; max-
+          +height: 90px; transition: background .12s; }                  
+       87 +.row:last-child { border-bottom: 0; }                         
+       88 +.row:hover { background: var(--hover); }                      
+       89 +.row[aria-selected="true"] { background: var(--sel); box-shado
+          +w: inset 3px 0 0 var(--brand); }                              
+       90 +.row.leaving { animation: leave .32s ease-in forwards; pointer
+          +-events: none; }                                              
+       91 +@keyframes leave { 0% { opacity: 1; transform: none; } 60% { o
+          +pacity: 0; transform: translateX(40px); max-height: 90px; }   
+       92 +  100% { opacity: 0; transform: translateX(40px); max-height: 
+          +0; padding-top: 0; padding-bottom: 0; border-width: 0; } }    
+       93 +.tile { width: 36px; height: 36px; border-radius: 8px; display
+          +: grid; place-items: center; font-weight: 800; font-size: 1rem
+          +; flex: none; }                                               
+       94 +.c-red .tile, .tile.c-red { background: var(--red-bg); color: 
+          +var(--red); }                                                 
+       95 +.c-amber .tile, .tile.c-amber { background: var(--amber-bg); c
+          +olor: var(--amber); }                                         
+       96 +.c-blue .tile, .tile.c-blue { background: var(--blue-bg); colo
+          +r: var(--blue); }                                             
+       97 +.c-green .tile, .tile.c-green { background: var(--green-bg); c
+          +olor: var(--green); }                                         
+       98 +.c-buyer .tile, .tile.c-buyer { background: var(--buyer-bg); c
+          +olor: var(--buyer); }                                         
+       99 +.row.done .tile { background: var(--grey-bg); color: var(--mut
+          +ed); }                                                        
+      100 +.rtext { min-width: 0; }                                      
+      101 +.l1, .l2 { white-space: nowrap; overflow: hidden; text-overflo
+          +w: ellipsis; }                                                
+      102 +.l1 b { font-weight: 700; }                                   
+      103 +.l1 .sep { color: #b4bac5; margin: 0 6px; }                   
+      104 +.l2 { color: var(--muted); font-size: .88rem; margin-top: 1px;
+          + }                                                            
+      105 +.l2 .live { color: var(--accent); font-weight: 700; }         
+      106 +.rbtn { border-radius: 7px; padding: 5px 12px; font-size: .88r
+          +em; font-weight: 600; white-space: nowrap; border: 1px solid v
+          +ar(--line); background: #fff; color: var(--ink); }            
+      107 +.rbtn:hover { background: var(--hover); border-color: #cfd4dc;
+          + }                                                            
+      108 +.rbtn.call { background: var(--red); border-color: var(--red);
+          + color: #fff; }                                               
+      109 +.rbtn.call:hover { filter: brightness(1.08); }                
+      110 +.rbtn.book { background: var(--amber-bg); border-color: #f0cf9
+          +5; color: var(--amber); }                                     
+      111 +.rbtn.manager { background: var(--brand); border-color: var(--
+          +brand); color: #fff; }                                        
+      112 +.chev { width: 24px; height: 24px; border: 0; background: none
+          +; color: #98a1b0; font-size: 1.3rem; line-height: 1; display: 
+          +grid; place-items: center; border-radius: 6px; }              
+      113 +.chev:hover { background: var(--grey-bg); color: var(--ink); }
+      114 +details.handled > summary { padding: 10px 16px; cursor: pointe
+          +r; color: var(--muted); font-weight: 600; font-size: .9rem; ba
+          +ckground: #fbfcfd; }                                          
+      115 +details.handled[open] > summary { border-bottom: 1px solid var
+          +(--line2); }                                                  
+      116 +.empty { color: var(--muted); padding: 28px 16px; margin: 0; t
+          +ext-align: center; }                                          
+      117 +.kbhint { color: var(--muted); font-size: .82rem; margin: 10px
+          + 2px 0; max-width: 1080px; }                                  
+      118 +kbd { border: 1px solid var(--line); border-bottom-width: 2px;
+          + border-radius: 4px; padding: 0 5px; font-size: .78rem; backgr
+          +ound: #fff; font-family: inherit; color: var(--ink); }        
+      119 +                                                              
+      120 +/* drawer */                                                  
+      121 +.scrim { position: fixed; inset: 0; background: rgba(16, 24, 4
+          +0, .28); z-index: 20; animation: fade .2s; }                  
+      122 +@keyframes fade { from { opacity: 0; } to { opacity: 1; } }   
+      123 +.drawer { position: fixed; top: 0; right: 0; bottom: 0; width:
+          + min(600px, calc(100vw - 40px)); background: var(--panel); z-i
+          +ndex: 21;                                                     
+      124 +  border-left: 1px solid var(--line); box-shadow: -12px 0 32px
+          + rgba(16,24,40,.12); display: flex; flex-direction: column;   
+      125 +  transform: translateX(105%); transition: transform .22s ease
+          +-out; visibility: hidden; }                                   
+      126 +.drawer.open { transform: none; visibility: visible; }        
+      127 +.dhead { display: flex; align-items: center; gap: 12px; paddin
+          +g: 16px 18px; border-bottom: 1px solid var(--line); }         
+      128 +.dtitle { flex: 1; min-width: 0; }                            
+      129 +.dtitle h2 { margin: 0; font-size: 1.15rem; }                 
+      130 +.dtitle p { margin: 2px 0 0; color: var(--muted); font-size: .
+          +9rem; }                                                       
+      131 +.xbtn { width: 32px; height: 32px; border-radius: 8px; border:
+          + 1px solid var(--line); background: #fff; font-size: 1.3rem; l
+          +ine-height: 1; color: var(--muted); }                         
+      132 +.xbtn:hover { background: var(--hover); color: var(--ink); }  
+      133 +.dbody { flex: 1; overflow-y: auto; padding: 16px 18px 20px; }
+      134 +.dfoot { display: flex; gap: 8px; padding: 12px 18px; border-t
+          +op: 1px solid var(--line); background: #fbfcfd; flex-wrap: wra
+          +p; }                                                          
+      135 +.status { display: inline-flex; gap: 8px; align-items: center;
+          + padding: 5px 12px; border-radius: 999px; font-weight: 700; fo
+          +nt-size: .9rem; }                                             
+      136  .status.c-red { background: var(--red-bg); color: var(--red);
+           }
+      137  .status.c-amber { background: var(--amber-bg); color: var(--am
+           ber); }
+      138  .status.c-blue { background: var(--blue-bg); color: var(--blue
+           ); }
+      139  .status.c-green { background: var(--green-bg); color: var(--gr
+           een); }
+       79 -.summary { font-size: 1.15rem; font-weight: 700; margin: 14px 
+          -0 6px; }                                                      
+       80 -.badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6p
+          -x 0 12px; }                                                   
+       81 -.badge { font-size: .85rem; font-weight: 700; padding: 3px 10p
+          -x; border-radius: 999px; border: 2px solid currentColor; }    
+       82 -.badge.red { color: var(--red); } .badge.amber { color: var(--
+          -amber); } .badge.blue { color: var(--blue); } .badge.green { c
+          -olor: var(--green); } .badge.grey { color: var(--muted); }    
+       83 -.why { background: #f7f8fa; border: 1px solid var(--line); bor
+          -der-radius: 12px; padding: 12px 14px; margin: 10px 0 16px; }  
+       84 -.why h3 { margin: 0 0 6px; font-size: .95rem; }               
+       85 -.why ul { margin: 0; padding-left: 20px; }                    
+       86 -.why li { margin: 4px 0; }                                    
+       87 -.primary { width: 100%; padding: 16px; border-radius: 12px; bo
+          -rder: 0; font-size: 1.15rem; font-weight: 800; color: #fff; ba
+          -ckground: var(--brand); }                                     
+       88 -.primary.c-red { background: var(--red); } .primary.c-amber { 
+          -background: var(--amber); } .primary.c-blue { background: var(
+          ---blue); } .primary.c-green { background: var(--green); }     
+       89 -.primary:hover { filter: brightness(1.08); }                  
+       90 -.done-note { text-align: center; color: var(--green); font-wei
+          -ght: 800; padding: 14px; border: 2px dashed var(--green); bord
+          -er-radius: 12px; }                                            
+       91 -.facts { width: 100%; border-collapse: collapse; margin-top: 1
+          -8px; font-size: .95rem; }                                     
+       92 -.facts th { text-align: left; color: var(--muted); font-weight
+          -: 600; padding: 5px 8px 5px 0; width: 40%; vertical-align: top
+          -; }                                                           
+       93 -.facts td { padding: 5px 0; }                                 
+       94 -.src { font-size: .8rem; color: var(--muted); margin-top: 14px
+          -; }                                                           
+       95 -.hint { font-size: .8rem; color: var(--muted); margin-top: 10p
+          -x; }                                                          
+       96 -kbd { border: 1px solid var(--line); border-bottom-width: 2px;
+          - border-radius: 4px; padding: 0 5px; font-size: .8rem; backgro
+          -und: #fff; }                                                  
+      140 +.status.c-buyer { background: var(--buyer-bg); color: var(--bu
+          +yer); }                                                       
+      141 +.badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10
+          +px 0 12px; }                                                  
+      142 +.badge { font-size: .8rem; font-weight: 600; padding: 2px 9px;
+          + border-radius: 999px; border: 1px solid currentColor; }      
+      143 +.badge.red { color: var(--red); } .badge.amber { color: var(--
+          +amber); } .badge.blue { color: var(--blue); } .badge.green { c
+          +olor: var(--green); }                                         
+      144 +.badge.grey { color: var(--muted); } .badge.buyer { color: var
+          +(--buyer); }                                                  
+      145 +.box { border: 1px solid var(--line); border-radius: var(--r);
+          + padding: 12px 14px; margin: 0 0 14px; }                      
+      146 +.box h3 { margin: 0 0 6px; font-size: .78rem; text-transform: 
+          +uppercase; letter-spacing: .5px; color: var(--muted); }       
+      147 +.why { background: #fbfcfd; }                                 
+      148 +.why ul { margin: 0; padding-left: 18px; }                    
+      149 +.why li { margin: 3px 0; }                                    
+      150 +.interest { display: flex; gap: 10px; align-items: center; bac
+          +kground: var(--buyer-bg); border: 1px solid #dcc6f0; border-ra
+          +dius: var(--r); padding: 8px 12px; margin: 0 0 14px; }        
+      151 +.interest small { display: block; color: var(--muted); font-si
+          +ze: .8rem; }                                                  
+      152 +.interest b { color: var(--buyer); }                          
+      153 +.msgs { display: flex; flex-direction: column; gap: 8px; }    
+      154 +.msg { padding: 8px 12px; border-radius: 12px; max-width: 86%;
+          + white-space: pre-wrap; word-wrap: break-word; }              
+      155 +.msg.cust { background: #fff; border: 1px solid var(--line); a
+          +lign-self: flex-start; border-top-left-radius: 4px; }         
+      156 +.msg.deal { background: #e9f5ec; border: 1px solid #d3ead9; al
+          +ign-self: flex-end; border-top-right-radius: 4px; }           
+      157 +.msg .meta { display: block; font-size: .76rem; color: var(--m
+          +uted); margin-bottom: 2px; }                                  
+      158 +.msg.fwd { border-style: dashed; }                            
+      159 +mark { background: var(--mark); color: inherit; padding: 0 2px
+          +; border-radius: 3px; font-weight: 700; }                     
+      160 +.facts { display: grid; grid-template-columns: max-content 1fr
+          +; gap: 5px 16px; margin: 0; }                                 
+      161 +.facts dt { color: var(--muted); }                            
+      162 +.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhe
+          +re; }                                                         
+      163 +.btn { border-radius: 8px; padding: 8px 14px; font-weight: 600
+          +; border: 1px solid var(--line); background: #fff; }          
+      164 +.btn:hover { background: var(--hover); }                      
+      165 +.btn.solid { background: var(--brand); border-color: var(--bra
+          +nd); color: #fff; }                                           
+      166 +.btn.solid:hover { filter: brightness(1.12); background: var(-
+          +-brand); }                                                    
+      167 +.btn.call { background: var(--red); border-color: var(--red); 
+          +color: #fff; }                                                
+      168 +.btn.call:hover { filter: brightness(1.08); background: var(--
+          +red); }                                                       
+      169 +.btn.handled { background: var(--green); border-color: var(--g
+          +reen); color: #fff; margin-left: auto; }                      
+      170 +.btn.handled:hover { filter: brightness(1.08); background: var
+          +(--green); }                                                  
+      171 +.donenote { color: var(--green); font-weight: 700; align-self:
+          + center; margin-right: auto; }                                
+      172 +.src { font-size: .78rem; color: var(--muted); margin-top: 12p
+          +x; }                                                          
+      173 
+       98 -/* toast */                                                   
+       99 -.toast { position: fixed; left: 50%; bottom: 24px; transform: 
+          -translateX(-50%); background: #14181f; color: #fff;           
+      100 -  padding: 12px 16px; border-radius: 12px; display: flex; gap:
+          - 14px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,
+          -.25); }                                                       
+      101 -.toast button { background: #fff; color: #14181f; border: 0; b
+          -order-radius: 8px; padding: 6px 14px; font-weight: 800; }     
+      102 -[hidden] { display: none !important; }                        
+      174 +/* toast (live message results) */                            
+      175 +.toast { position: fixed; left: 50%; bottom: 24px; transform: 
+          +translateX(-50%); background: var(--ink); color: #fff; z-index
+          +: 40;                                                         
+      176 +  padding: 10px 16px; border-radius: var(--r); box-shadow: 0 6
+          +px 24px rgba(0,0,0,.2); }                                     
+      177 
+      178  /* system health */
+      105 -.health { padding: 22px; max-width: 1100px; margin: 0 auto; } 
+      106 -.health h2 { margin: 6px 0 12px; }                            
+      107 -.cards { display: grid; grid-template-columns: repeat(auto-fit
+          -, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }      
+      108 -.card { background: var(--panel); border: 1px solid var(--line
+          -); border-radius: 12px; padding: 14px; }                      
+      179 +.health .sub { color: var(--muted); margin: -6px 0 16px; }    
+      180 +.cards { display: grid; grid-template-columns: repeat(auto-fit
+          +, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; max-wid
+          +th: 1080px; }                                                 
+      181 +.card { background: var(--panel); border: 1px solid var(--line
+          +); border-radius: var(--r); padding: 14px; }                  
+      182  .card .k { color: var(--muted); font-size: .85rem; }
+      110 -.card .v { font-size: 1.6rem; font-weight: 800; }             
+      111 -.tbl { width: 100%; border-collapse: collapse; background: var
+          -(--panel); border: 1px solid var(--line); border-radius: 12px;
+          - overflow: hidden; margin-bottom: 18px; }                     
+      112 -.tbl th, .tbl td { text-align: left; padding: 8px 12px; border
+          --bottom: 1px solid var(--line); font-size: .95rem; }          
+      113 -.tbl th { background: #f7f8fa; }                              
+      114 -.try { background: var(--panel); border: 1px solid var(--line)
+          -; border-radius: 12px; padding: 16px; }                       
+      115 -.try select, .try button { font: inherit; padding: 8px 12px; b
+          -order-radius: 8px; border: 2px solid var(--line); }           
+      116 -.try button { background: var(--brand); color: #fff; border-co
+          -lor: var(--brand); font-weight: 700; }                        
+      117 -.try pre { background: #f7f8fa; padding: 10px; border-radius: 
+          -8px; white-space: pre-wrap; font-size: .85rem; max-height: 260
+          -px; overflow: auto; }                                         
+      183 +.card .v { font-size: 1.5rem; font-weight: 700; }             
+      184 +.tbl { width: 100%; max-width: 1080px; border-collapse: separa
+          +te; border-spacing: 0; background: var(--panel); border: 1px s
+          +olid var(--line); border-radius: var(--r); overflow: hidden; }
+      185 +.tbl th, .tbl td { text-align: left; padding: 8px 14px; border
+          +-bottom: 1px solid var(--line2); }                            
+      186 +.tbl tr:last-child td { border-bottom: 0; }                   
+      187 +.tbl th { background: #fbfcfd; color: var(--muted); font-weigh
+          +t: 600; font-size: .85rem; }                                  
+      188 
+      119 -/* possible car buyers */                                     
+      120 -.c-buyer .ico, .ico.c-buyer { background: var(--buyer); color:
+          - #fff; }                                                      
+      121 -.ghead.c-buyer { color: var(--buyer); }                       
+      122 -.status.c-buyer { background: var(--buyer-bg); color: var(--bu
+          -yer); }                                                       
+      123 -.primary.c-buyer { background: var(--buyer); }                
+      124 -.badge.buyer { color: var(--buyer); }                         
+      125 -.interest { display: flex; gap: 12px; align-items: center; bac
+          -kground: var(--buyer-bg); border: 2px solid var(--buyer); bord
+          -er-radius: 12px; padding: 10px 14px; margin: 8px 0 10px; }    
+      126 -.interest small { display: block; color: var(--muted); font-si
+          -ze: .85rem; }                                                 
+      127 -.interest b { color: var(--buyer); font-size: 1.1rem; }       
+      128 -                                                              
+      129 -/* filters, secondary button */                               
+      130 -.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 
+          -0 16px 8px; }                                                 
+      131 -.chip { background: #fff; border: 2px solid var(--line); borde
+          -r-radius: 999px; padding: 4px 12px; font-size: .9rem; font-wei
+          -ght: 600; color: var(--ink); }                                
+      132 -.chip[aria-pressed="true"] { background: var(--brand); border-
+          -color: var(--brand); color: #fff; }                           
+      133 -.chip-buyer { border-color: var(--buyer); color: var(--buyer);
+          - }                                                            
+      134 -.chip-buyer[aria-pressed="true"] { background: var(--buyer); b
+          -order-color: var(--buyer); color: #fff; }                     
+      135 -.secondary { width: 100%; margin-top: 10px; padding: 12px; bor
+          -der-radius: 12px; border: 2px solid var(--brand); background: 
+          -#fff; color: var(--brand); font-weight: 700; font-size: 1rem; 
+          -}                                                             
+      136 -.secondary:hover { background: #eef3fc; }                     
+      137 -                                                              
+      189  /* try a live message */
+      139 -.trybar { padding: 12px 16px 0; }                             
+      140 -.trybtn { width: 100%; padding: 12px; border-radius: 12px; bor
+          -der: 0; background: var(--accent); color: var(--brand); font-w
+          -eight: 800; font-size: 1.05rem; }                             
+      141 -.trybtn:hover { filter: brightness(1.05); }                   
+      142 -.modal { position: fixed; inset: 0; background: rgba(10, 16, 2
+          -8, .55); display: grid; place-items: center; z-index: 10; padd
+          -ing: 16px; }                                                  
+      143 -.mbox { background: #fff; border-radius: 16px; padding: 22px 2
+          -4px; width: min(640px, 100%); max-height: 92vh; overflow-y: au
+          -to; }                                                         
+      144 -.mbox h2 { margin: 0 0 4px; }                                 
+      145 -.cdate { color: var(--muted); margin: 0 0 14px; font-size: .95
+          -rem; }                                                        
+      146 -.mbox label, .clabel { display: block; font-weight: 700; margi
+          -n: 12px 0 6px; }                                              
+      147 -.mbox select, .mbox textarea { width: 100%; font: inherit; pad
+          -ding: 8px 10px; border: 2px solid var(--line); border-radius: 
+          -10px; }                                                       
+      190 +.modal { position: fixed; inset: 0; background: rgba(16, 24, 4
+          +0, .4); display: grid; place-items: center; z-index: 50; paddi
+          +ng: 16px; }                                                   
+      191 +.mbox { background: #fff; border-radius: 12px; padding: 20px 2
+          +2px; width: min(620px, 100%); max-height: 92vh; overflow-y: au
+          +to; border: 1px solid var(--line); }                          
+      192 +.mbox h2 { margin: 0 0 4px; font-size: 1.2rem; }              
+      193 +.cdate { color: var(--muted); margin: 0 0 12px; }             
+      194 +.mbox label, .clabel { display: block; font-weight: 600; margi
+          +n: 12px 0 6px; }                                              
+      195 +.mbox select, .mbox textarea { width: 100%; font: inherit; pad
+          +ding: 7px 10px; border: 1px solid var(--line); border-radius: 
+          +8px; }                                                        
+      196  .mbox textarea { margin-bottom: 8px; resize: vertical; }
+      149 -.mbox .filters { padding: 0; }                                
+      150 -.linkbtn { background: none; border: 0; color: var(--blue); fo
+          -nt-weight: 700; padding: 4px 0; }                             
+      197 +.filters { display: flex; flex-wrap: wrap; gap: 6px; }        
+      198 +.chip { background: #fff; border: 1px solid var(--line); borde
+          +r-radius: 999px; padding: 3px 11px; font-size: .88rem; }      
+      199 +.chip:hover { background: var(--hover); }                     
+      200 +.linkbtn { background: none; border: 0; color: var(--blue); fo
+          +nt-weight: 600; padding: 4px 0; }                             
+      201  .cstatus { min-height: 1.4em; color: var(--amber); font-weight
+           : 600; }
+      152 -.mact { display: flex; gap: 10px; }                           
+      153 -.mact .secondary { margin: 0; width: 40%; }                   
+      154 -.mact .primary { width: 60%; }                                
+      202 +.mact { display: flex; gap: 10px; justify-content: flex-end; }
+      203 
+      156 -/* show + search */                                           
+      157 -.showbar { display: flex; align-items: center; gap: 8px; paddi
+          -ng: 0 16px 8px; }                                             
+      158 -.showbar label { font-weight: 700; }                          
+      159 -.showbar select { flex: 1; font: inherit; font-size: .95rem; p
+          -adding: 7px 10px; border: 2px solid var(--line); border-radius
+          -: 10px; background: #fff; }                                   
+      160 -.searchbar { padding: 0 16px 10px; }                          
+      161 -.searchbar input { width: 100%; font: inherit; font-size: .95r
+          -em; padding: 8px 12px; border: 2px solid var(--line); border-r
+          -adius: 10px; }                                                
+      162 -.showbar select:focus-visible, .searchbar input:focus-visible 
+          -{ outline: 3px solid var(--focus); outline-offset: 1px; }     
+      204 +/* narrower screens */                                        
+      205 +@media (max-width: 1100px) {                                  
+      206 +  .shell { grid-template-columns: 200px 1fr; }                
+      207 +  .main { padding: 20px 20px 24px; }                          
+      208 +}                                                             
+      209 +@media (max-width: 760px) {                                   
+      210 +  .shell { grid-template-columns: 56px 1fr; }                 
+      211 +  .nlabel, .navfoot, .who { display: none; }                  
+      212 +  .nav { justify-content: center; position: relative; padding:
+          + 10px 0; }                                                    
+      213 +  .ncount { position: absolute; top: 2px; right: 2px; height: 
+          +16px; min-width: 16px; font-size: .68rem; }                   
+      214 +  .row { grid-template-columns: 36px minmax(0, 1fr) 24px; }   
+      215 +  .row .rbtn { display: none; }                               
+      216 +}                                                             
+      217 +@media (prefers-reduced-motion: reduce) { *, *::before, *::aft
+          +er { animation-duration: .01ms !important; transition-duration
+          +: .01ms !important; } }                                       
+
+● Now the JS: rewriting the render, drawer, actions and keyboard parts, and
+  keeping the ticket model, health, and live-message composer logic as they are.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(C:\Trackaroo_Starter_Kit\agent\web\assets\app.js)
+  ⎿  Added 278 lines, removed 134 lines
+       1  /* Munshi cockpit. Plain words for a service advisor; technical
+           details only in "System health".
+       2 -   Data: GET /api/tickets (real tickets: seed = our recorded de
+         -v run, live = processed on this server).                       
+       3 -   Advisor actions (done / undo) are kept in this browser (loca
+         -lStorage). */                                                  
+       2 +   Data: GET /api/tickets (real tickets: seed = our recorded de
+         +v run, live = processed on this server), GET /api/status.      
+       3 +   Advisor actions ("Mark as handled", "Send to manager") are a
+         + demo: kept in this page's memory only, never saved. */        
+       4  (() => {
+       5    "use strict";
+       6 
+       7    // ----------------------------------------------------------
+          -------- text (static, no AI)
+       8    const T = {
+       9      en: {
+      10 -      tabQueue: "Customer messages", tabHealth: "System health"
+         -, dealer: "Sharma Motors Service, Bengaluru",                  
+      11 -      queueTitle: "What needs you", loading: "Loading the Munsh
+         -i desk…", banner: "Sample data from test runs, Sharma Motors (d
+         -emo)", undo: "Undo",                                           
+      10 +      dealer: "Sharma Motors Service, Bengaluru", loading: "Loa
+         +ding the Munshi desk…",                                        
+      11 +      banner: "Sample data from test runs, Sharma Motors (demo)
+         +", undo: "Undo",                                               
+      12 +      navAttention: "Needs attention", navBookings: "Bookings",
+         + navBuyers: "Car buyers", navAll: "All messages", navHealth: "S
+         +ystem health",                                                 
+      13 +      title: { attention: "Needs your attention", bookings: "Bo
+         +okings", buyer: "Car buyers", all: "All messages" },           
+      14        gRed: "Call now", gBuyer: "Possible car buyers", gAmber:
+          "Needs your decision", gBlue: "To do", gGreen: "Done by Munshi"
+          ,
+      13 -      fAll: "All messages", fBuyer: "Possible car buyers", inte
+         -restedIn: "Interested in", newCustomer: "New customer",        
+      15 +      interestedIn: "Interested in", newCustomer: "New customer
+         +",                                                             
+      16        show: "Show:", searchPh: "Search name, phone or number pl
+          ate", noMatch: "Nothing matches. Try another word or show all m
+          essages.",
+      15 -      f: { all: "All messages", red: "Call now", amber: "Needs 
+         -your decision", buyer: "Possible car buyers",                  
+      16 -        trick: "Trick messages (ignored)", waiting: "Waiting fo
+         -r customer", booked: "Booked", newcust: "New customers", done: 
+         -"Done by me" },                                                
+      17 +      f: { attention: "Needs attention", all: "All messages", b
+         +ookings: "Bookings", red: "Call now", amber: "Needs your decisi
+         +on",                                                           
+      18 +        buyer: "Possible car buyers", waiting: "Waiting for cus
+         +tomer", booked: "Booked", trick: "Trick messages (ignored)",   
+      19 +        newcust: "New customers", done: "Handled by me (this vi
+         +sit)" },                                                       
+      20        interest: { new_car: "a new car", exchange: "exchange of 
+          their car", accessories: "accessories", extended_warranty: "ext
+          ended warranty" },
+      21        tryBtn: "+ Try a live message", tryHead: "Try a live mess
+          age", tryWho: "Who is writing?", tryNew: "New customer (number 
+          not on file)",
+      22        tryMsg: "Customer's message (English, Hinglish or Hindi)"
+          , tryMore: "+ Add another message", tryExamples: "Or start from
+           an example:",
+     ...
+      26        tryFail: "Munshi could not be reached. The server may be 
+          waking up: please try again in a minute.",
+      27        tryDone: "New message processed. It is open now.", tryCap
+          : "Today's AI limit is used up, so Munshi answered with its bas
+          ic rules.",
+      28        ex: { angry: "Angry customer", slot: "Change my slot", tr
+          ick: "Trick message", buyer: "Wants a new car / exchange" },
+      26 -      handled: n => `Handled by you (${n})`, pick: "Pick a mess
+         -age on the left.",                                             
+      29 +      handled: n => `Handled by you (${n})`,                   
+      30        i: { service_booking: "Wants service", reschedule: "Wants
+           to move booking", cancel: "Wants to cancel",
+      31          pickup_drop: "Wants pickup / drop", complaint: "Complai
+          nt", insurance_renewal: "Insurance renewal",
+      32          payment_query: "Question about the bill", status_query:
+           "Asking if the car is ready", other: "Other message" },
+     ...
+      37          extended_warranty: "Wants extended warranty", injection
+          : "Suspicious message, ignored",
+      38          decide: "Needs your decision", urgent: "Urgent", newcus
+          t: "New customer", live: "Live", seed: "Test run, 10 Dec" },
+      39        st: { red: "Call this customer now", buyer: "Possible car
+           buyer: pass to sales", amber: "Needs your decision", blue: "Re
+          ply or pass on", green: "Handled by Munshi" },
+      37 -      act: { call: "Call customer", confirm: "Confirm new time"
+         -, sales: "Pass to sales", done: "Mark done", manager: "Send to 
+         -manager" },                                                    
+      38 -      actDone: { call: "Called. Moved to handled.", confirm: "T
+         -ime confirmed. Moved to handled.", sales: "Passed to sales. Mov
+         -ed to handled.", done: "Marked done.", manager: "Sent to manage
+         -r. Moved to handled." },                                       
+      39 -      doneNote: "You handled this.", reopen: "Put back in queue
+         -",                                                             
+      40 -      whyTitle: "Why?",                                        
+      40 +      reason: { angry: "Angry customer", legal_threat: "Legal t
+         +hreat", safety_risk: "Safety risk" },                          
+      41 +      d2: { full: s => `Slot full: ${s}`, unclear: "Time not cl
+         +ear yet", decide: "Munshi is not sure, please check", urgent: "
+         +Urgent",                                                       
+      42 +        booked: s => `Booked: ${s}`, logged: "Logged by Munshi"
+         +, buyer: x => `Interested in ${x}`, trick: "Suspicious message"
+         +,                                                              
+      43 +        reply: "Reply or pass on", done: "Handled by you" },   
+      44 +      rowAct: { call: "Call", book: "Book slot", manager: "Send
+         + to manager", review: "Review" },                              
+      45 +      act: { call: "Call customer", manager: "Send to manager",
+         + handled: "Mark as handled" },                                 
+      46 +      ok: { handled: "Marked as handled (demo, not saved)", man
+         +ager: "Sent to manager (demo, not saved)" },                   
+      47 +      doneNote: "✓ You handled this (demo, not saved)", reopen:
+         + "Put back in queue",                                          
+      48 +      sec: { why: "Why?", chat: "Conversation", details: "Detai
+         +ls" }, open: "Open", close: "Close",                           
+      49 +      kb: { move: "move", open: "open", close: "close", undo: "
+         +undo" },                                                       
+      50 +      pill: { calls: "calls today", off: "AI off · basic rules 
+         +only" },                                                       
+      51        why: {
+      52          esc: (r, q) => q ? `Customer wrote “${q}”, so this need
+          s a ${({ angry: "calm call", legal_threat: "manager's call", sa
+          fety_risk: "safety call" })[r]} now.`
+      53                           : `Munshi read this as ${({ angry: "an
+           angry customer", legal_threat: "a legal threat", safety_risk:
+          "a safety risk" })[r]}.`,
+     ...
+      63          newcust: "This number is not in our customer list yet."
+          ,
+      64        },
+      65        facts: { customer: "Customer", phone: "Phone", car: "Car"
+          , reg: "Number plate", slot: "Time asked", ticket: "Ticket no."
+          , got: "Received" },
+      56 -      unknownName: "Unknown customer", today: "today",         
+      57 -      hint: "Shortcuts: J / K next / previous, E do the main st
+         -ep, U undo.",                                                  
+      66 +      unknownName: "Unknown customer",                         
+      67        cards: { tickets: "Tickets", calls: "AI calls per ticket"
+          , tokens: "AI tokens per ticket", p50: "Typical time per ticket
+          ",
+      68          p95: "Slowest 5%", rules: "Answered without AI", today:
+           "AI calls today (live)" },
+      60 -      chainTitle: ["AI model", "Status", "Answered"], ok: "OK",
+         - exhausted: "Out of daily quota",                              
+      61 -      tryTitle: "Try a live message", tryGo: "Process it", tryi
+         -ng: "Working… (5–30 s)",                                       
+      62 -      trySub: "Send a sample conversation through Munshi right 
+         -now (real AI call, real booking system). It appears in the queu
+         -e as \"Live\".",                                               
+      69 +      chainTitle: ["AI model", "Status", "Answered"], okS: "OK"
+         +, exhausted: "Out of daily quota",                             
+      70        healthTitle: "System health", healthSub: "For the owner o
+          r IT person. Advisors can ignore this tab.",
+      71      },
+      72      hi: {
+      66 -      tabQueue: "ग्राहक संदेश", tabHealth: "सिस्टम की स्थिति", deale
+         -r: "शर्मा मोटर्स सर्विस, बेंगलुरु",                                   
+      67 -      queueTitle: "आपके लिए काम", loading: "मुंशी डेस्क लोड हो रहा है
+         -…", banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वापस
+         - लें",                                                           
+      73 +      dealer: "शर्मा मोटर्स सर्विस, बेंगलुरु", loading: "मुंशी डेस्क लोड  
+         +हो रहा है…",                                                    
+      74 +      banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वा
+         +पस लें",                                                         
+      75 +      navAttention: "ध्यान देना है", navBookings: "बुकिंग", navBuyer
+         +s: "गाड़ी खरीदार", navAll: "सभी संदेश", navHealth: "सिस्टम की स्थिति
+         +",                                                             
+      76 +      title: { attention: "आपका ध्यान चाहिए", bookings: "बुकिंग", 
+         +buyer: "गाड़ी खरीदार", all: "सभी संदेश" },                        
+      77        gRed: "अभी कॉल करें", gBuyer: "संभावित गाड़ी खरीदार", gAmber:
+           "आपका फ़ैसला चाहिए", gBlue: "करना है", gGreen: "मुंशी ने संभाल लिया",
+      69 -      fAll: "सभी संदेश", fBuyer: "संभावित गाड़ी खरीदार", interested
+         -In: "रुचि", newCustomer: "नया ग्राहक",                           
+      78 +      interestedIn: "रुचि", newCustomer: "नया ग्राहक",           
+      79        show: "दिखाएँ:", searchPh: "नाम, फ़ोन या नंबर प्लेट खोजें", noMa
+          tch: "कुछ नहीं मिला। कोई और शब्द आज़माएँ या सभी संदेश दिखाएँ।",
+      71 -      f: { all: "सभी संदेश", red: "अभी कॉल करें", amber: "आपका फ़ैसला
+         - चाहिए", buyer: "संभावित गाड़ी खरीदार",                          
+      72 -        trick: "चालाकी वाले संदेश (अनदेखे)", waiting: "ग्राहक का इंतज़ा
+         -र", booked: "बुक हो गए", newcust: "नए ग्राहक", done: "मेरे द्वारा पूरे
+         -" },                                                           
+      80 +      f: { attention: "ध्यान देना है", all: "सभी संदेश", bookings: "
+         +बुकिंग", red: "अभी कॉल करें", amber: "आपका फ़ैसला चाहिए",            
+      81 +        buyer: "संभावित गाड़ी खरीदार", waiting: "ग्राहक का इंतज़ार",
+         + booked: "बुक हो गए", trick: "चालाकी वाले संदेश (अनदेखे)",           
+      82 +        newcust: "नए ग्राहक", done: "मेरे द्वारा संभाले (इस बार)" }, 
+      83        interest: { new_car: "नई गाड़ी", exchange: "गाड़ी का एक्सचेंज"
+          , accessories: "एक्सेसरी", extended_warranty: "एक्सटेंडेड वारंटी" },
+      84        tryBtn: "+ लाइव संदेश आज़माएँ", tryHead: "लाइव संदेश आज़माएँ", tr
+          yWho: "कौन लिख रहा है?", tryNew: "नया ग्राहक (नंबर रिकॉर्ड में नहीं)",
+      85        tryMsg: "ग्राहक का संदेश (अंग्रेज़ी, हिंग्लिश या हिंदी)", tryMore:
+          "+ एक और संदेश जोड़ें", tryExamples: "या किसी उदाहरण से शुरू करें:",
+     ...
+      89        tryFail: "मुंशी तक नहीं पहुँच पाए। सर्वर शायद चालू हो रहा है: एक 
+          मिनट बाद फिर कोशिश करें।",
+      90        tryDone: "नया संदेश तैयार है। वह अभी खुला है।", tryCap: "आज की 
+          AI सीमा खत्म हो गई है, इसलिए मुंशी ने अपने बुनियादी नियमों से जवाब दिया।
+          ",
+      91        ex: { angry: "नाराज़ ग्राहक", slot: "मेरा स्लॉट बदलें", trick:
+          "चालाकी वाला संदेश", buyer: "नई गाड़ी / एक्सचेंज चाहिए" },
+      82 -      handled: n => `आपने संभाला (${n})`, pick: "बाईं ओर से कोई संदेश
+         - चुनें।",                                                         
+      92 +      handled: n => `आपने संभाला (${n})`,                        
+      93        i: { service_booking: "सर्विस चाहिए", reschedule: "बुकिंग बद
+          लनी है", cancel: "बुकिंग रद्द करनी है",
+      94          pickup_drop: "पिकअप / ड्रॉप चाहिए", complaint: "शिकायत",
+           insurance_renewal: "बीमा नवीनीकरण",
+      95          payment_query: "बिल के बारे में सवाल", status_query: "गाड़ी 
+          तैयार है या नहीं", other: "अन्य संदेश" },
+     ...
+      100          extended_warranty: "एक्सटेंडेड वारंटी चाहिए", injection: "सं
+           दिग्ध संदेश, अनदेखा किया",
+      101          decide: "आपका फ़ैसला चाहिए", urgent: "ज़रूरी", newcust: "न
+           या ग्राहक", live: "लाइव", seed: "टेस्ट रन, 10 दिसंबर" },
+      102        st: { red: "इस ग्राहक को अभी कॉल करें", buyer: "संभावित खरी
+           दार: सेल्स को भेजें", amber: "आपका फ़ैसला चाहिए", blue: "जवाब दें या आगे
+            भेजें", green: "मुंशी ने संभाल लिया" },
+       93 -      act: { call: "ग्राहक को कॉल करें", confirm: "नया समय पक्का क
+          -रें", sales: "सेल्स को भेजें", done: "पूरा हुआ", manager: "मैनेजर को भेजें" 
+          -},                                                            
+       94 -      actDone: { call: "कॉल हो गई। संभाले गए में भेजा।", confirm: "
+          -समय पक्का। संभाले गए में भेजा।", sales: "सेल्स को भेजा। संभाले गए में भेजा।"
+          -, done: "पूरा किया।", manager: "मैनेजर को भेजा। संभाले गए में भेजा।" },
+       95 -      doneNote: "यह आपने संभाल लिया।", reopen: "फिर से सूची में डालें"
+          -,                                                             
+       96 -      whyTitle: "क्यों?",                                       
+      103 +      reason: { angry: "नाराज़ ग्राहक", legal_threat: "कानूनी धम 
+          +की", safety_risk: "सुरक्षा खतरा" },                             
+      104 +      d2: { full: s => `स्लॉट भरा: ${s}`, unclear: "समय अभी तय 
+          +नहीं", decide: "मुंशी को पक्का नहीं, कृपया जाँचें", urgent: "ज़रूरी",    
+      105 +        booked: s => `बुक: ${s}`, logged: "मुंशी ने दर्ज किया", buy
+          +er: x => `रुचि: ${x}`, trick: "संदिग्ध संदेश",                     
+      106 +        reply: "जवाब दें या आगे भेजें", done: "आपने संभाला" },        
+      107 +      rowAct: { call: "कॉल करें", book: "स्लॉट बुक करें", manager: "
+          +मैनेजर को भेजें", review: "देखें" },                                  
+      108 +      act: { call: "ग्राहक को कॉल करें", manager: "मैनेजर को भेजें", h
+          +andled: "संभाल लिया" },                                        
+      109 +      ok: { handled: "संभाला गया (डेमो, सेव नहीं हुआ)", manager: "मै
+          +नेजर को भेजा (डेमो, सेव नहीं हुआ)" },                               
+      110 +      doneNote: "✓ यह आपने संभाला (डेमो, सेव नहीं हुआ)", reopen: "फि
+          +र से सूची में डालें",                                               
+      111 +      sec: { why: "क्यों?", chat: "बातचीत", details: "विवरण" }, 
+          +open: "खोलें", close: "बंद करें",                                  
+      112 +      kb: { move: "ऊपर / नीचे", open: "खोलें", close: "बंद करें", un
+          +do: "वापस लें" },                                               
+      113 +      pill: { calls: "आज की कॉल", off: "AI बंद · सिर्फ़ बुनियादी  
+          +नियम" },                                                      
+      114        why: {
+      115          esc: (r, q) => q ? `ग्राहक ने लिखा “${q}”, इसलिए अभी ${(
+           { angry: "शांति से बात", legal_threat: "मैनेजर की कॉल", safety_ris
+           k: "सुरक्षा के लिए कॉल" })[r]} ज़रूरी है।`
+      116                           : `मुंशी के अनुसार यह ${({ angry: "नाराज़ 
+           ग्राहक", legal_threat: "कानूनी धमकी", safety_risk: "सुरक्षा का खत
+           रा" })[r]} है।`,
+     ...
+      126          newcust: "यह नंबर अभी हमारी ग्राहक सूची में नहीं है।",
+      127        },
+      128        facts: { customer: "ग्राहक", phone: "फ़ोन", car: "गाड़ी", r
+           eg: "नंबर प्लेट", slot: "माँगा गया समय", ticket: "टिकट नं.", got: "
+           मिला" },
+      112 -      unknownName: "अज्ञात ग्राहक", today: "आज",                
+      113 -      hint: "शॉर्टकट: J / K अगला / पिछला, E मुख्य काम, U वापस लें।"
+          -,                                                             
+      129 +      unknownName: "अज्ञात ग्राहक",                             
+      130        cards: { tickets: "टिकट", calls: "प्रति टिकट AI कॉल", tok
+           ens: "प्रति टिकट AI टोकन", p50: "आम तौर पर समय",
+      131          p95: "सबसे धीमे 5%", rules: "बिना AI के जवाब", today: "आज
+            AI कॉल (लाइव)" },
+      116 -      chainTitle: ["AI मॉडल", "स्थिति", "जवाब दिए"], ok: "ठीक",
+          - exhausted: "आज का कोटा खत्म",                                 
+      117 -      tryTitle: "लाइव संदेश आज़माएँ", tryGo: "चलाएँ", trying: "काम 
+          -चल रहा है… (5–30 सेकंड)",                                        
+      118 -      trySub: "एक नमूना बातचीत अभी मुंशी से चलाएँ (असली AI कॉल, अस 
+          -ली बुकिंग सिस्टम)। यह सूची में \"लाइव\" के रूप में दिखेगी।",             
+      132 +      chainTitle: ["AI मॉडल", "स्थिति", "जवाब दिए"], okS: "ठीक"
+          +, exhausted: "आज का कोटा खत्म",                                
+      133        healthTitle: "सिस्टम की स्थिति", healthSub: "मालिक या IT के
+            लिए। एडवाइज़र इसे छोड़ सकते हैं।",
+      134      },
+      135    };
+      136    let lang = localStorage.getItem("munshi.lang") === "hi" ? "h
+           i" : "en";
+      137    const t = () => T[lang];
+      138 +  const loc = () => (lang === "hi" ? "hi-IN" : "en-GB");      
+      139 
+      140    // ---------------------------------------------------------
+           --------- state
+      126 -  let rows = [], order = [], selected = null, statusInfo = nul
+          -l;                                                            
+      127 -  const acts = JSON.parse(localStorage.getItem("munshi.actions
+          -") || "{}");                                                  
+      141 +  // acts: what the advisor did in this visit. Demo only: in m
+          +emory, gone on reload, never sent to the server.              
+      142 +  let rows = [], order = [], byKey = new Map(), selected = nul
+          +l, statusInfo = null;                                         
+      143 +  let filter = "attention", query = "", section = "queue", dra
+          +werOpen = false;                                              
+      144 +  const acts = {};                                            
+      145    const keyOf = r => `${r.source}:${r.thread_id}:${Math.round(
+           r.created_at)}`;
+      129 -  const saveActs = () => localStorage.setItem("munshi.actions"
+          -, JSON.stringify(acts));                                      
+      146    const $ = s => document.querySelector(s);
+      147    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "
+           &#39;" })[c]);
+      148 
+     ...
+      151      const k = r.ticket, tr = r.trace || {}, ev = tr.evidence |
+           | {};
+      152      const msgs = (r.thread && r.thread.messages) || [];
+      153      const phone = (msgs.find(m => m.sender !== "dealer" && m.p
+           hone) || msgs[0] || {}).phone || "";
+      138 -    let color, action;                                        
+      154      const decide = k.needs_human, waiting = k.booking.status =
+           == "awaiting_customer";
+      155      const lead = k.sales_lead.is_lead;
+      141 -    if (k.escalation.escalate) { color = "red"; action = "call
+          -"; }                                                          
+      142 -    else if (lead) { color = "buyer"; action = "sales"; }     
+      143 -    else if (decide) { color = "amber"; action = "call"; }    
+      144 -    else if (waiting) { color = "amber"; action = "confirm"; }
+      145 -    else if (k.booking.status === "booked" || ["cancel", "othe
+          -r"].includes(k.intent)) { color = "green"; action = "done"; } 
+      146 -    else { color = "blue"; action = k.urgency === "high" ? "ca
+          -ll" : "done"; }                                               
+      156 +    let color;                                                
+      157 +    if (k.escalation.escalate) color = "red";                 
+      158 +    else if (lead) color = "buyer";                           
+      159 +    else if (decide || waiting) color = "amber";              
+      160 +    else if (k.booking.status === "booked" || ["cancel", "othe
+          +r"].includes(k.intent)) color = "green";                      
+      161 +    else color = "blue";                                      
+      162      const slot = k.requested_slot ? fmtSlot(k.requested_slot)
+           : "";
+      163      const parts = [t().i[k.intent] || k.intent];
+      164      if (k.vehicle.model) parts.push(k.vehicle.model);
+     ...
+      172      if (lead) badges.push(["buyer", t().badge[k.sales_lead.int
+           erest]]);
+      173      if (k.injection_detected) badges.push(["grey", t().badge.i
+           njection]);
+      174      if (!k.customer_id) badges.push(["grey", t().badge.newcust
+           ]);
+      175 +    badges.push(["grey", r.source === "live" ? t().badge.live 
+          +: t().badge.seed]);                                           
+      176      const why = [], W = t().why;
+      177      if (ev.intent && ev.intent.quote && !k.escalation.escalate
+           ) why.push(W.intent(ev.intent.quote, t().i[k.intent] || k.inte
+           nt));
+      178      if (ev.escalation) why.push(W.esc(ev.escalation.reason, ev
+           .escalation.quote));
+      179      else if (k.escalation.escalate) why.push(W.esc(k.escalatio
+           n.reason, null));
+      180      if (k.injection_detected) why.push(W.inj(ev.injection && e
+           v.injection.quote));
+      165 -    if (k.sales_lead.is_lead) (k.sales_lead.evidence.length ? 
+          -k.sales_lead.evidence : [""]).slice(0, 2).forEach(q => why.pus
+          -h(q ? W.lead(q) : t().badge[k.sales_lead.interest]));         
+      181 +    if (lead) (k.sales_lead.evidence.length ? k.sales_lead.evi
+          +dence : [""]).slice(0, 2).forEach(q => why.push(q ? W.lead(q) 
+          +: t().badge[k.sales_lead.interest]));                         
+      182      if (k.booking.status === "booked") why.push(W.booked(slot)
+           );
+      183      else if (waiting && slot) why.push(W.full(slot));
+      184      else if (waiting) why.push(W.unclear);
+     ...
+      191      const rank = { red: 0, buyer: 1, amber: 2, blue: 3, green:
+            4 }[color] * 10 + (k.urgency === "high" ? 0 : k.urgency === "
+           medium" ? 1 : 2);
+      192      const chatName = k.customer_id ? "" : nameFromChat(msgs);
+      193      const name = tr.customer_name || (k.customer_id ? k.custom
+           er_id : chatName ? `${chatName} · ${t().newCustomer}` : t().un
+           knownName);
+      178 -    return { r, k, tr, color, action, line: parts.join(" · "),
+          - badges, why, quotes, phone, slot, rank, lead,                
+      179 -      interest: lead ? t().interest[k.sales_lead.interest] : "
+          -", name, done: acts[keyOf(r)] };                              
+      194 +    const done = acts[keyOf(r)];                              
+      195 +    // ONE row button, chosen by type: escalations get Call, u
+          +nclear/full slots get Book slot (opens the drawer, never books
+          +),                                                            
+      196 +    // "not sure" tickets go to the manager, everything else i
+          +s Review.                                                     
+      197 +    const rowAct = done ? "review" : color === "red" ? "call" 
+          +: waiting ? "book" : decide ? "manager" : "review";           
+      198 +    return { r, k, tr, color, line: parts.join(" · "), badges,
+          + why, quotes, phone, slot, rank, lead, waiting, decide, rowAct
+          +,                                                             
+      199 +      interest: lead ? t().interest[k.sales_lead.interest] : "
+          +", name, done };                                              
+      200    }
+      201 
+      202    // A name the customer states in the chat ("Name's Farhan", 
+           "Aravind here"), for numbers not on file. Display only.
+     ...
+      204      "calling", "writing", "again", "just", "still", "back", "s
+           harma", "service", "fine", "good", "sorry", "waiting"]);
+      205    const NAME_RX = [/\bmy name is ([A-Za-z]{3,})/i, /\bname'?s 
+           ([A-Za-z]{3,})/i, /\bmera naam ([A-Za-z]{3,})/i,
+      206      /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*([A-Z][a-z]{2
+           ,}) here\b/, /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*[Tt]
+           his is ([A-Z][a-z]{2,})\b/,
+      187 -    /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*(?:I am|I'm|i
+          - am|i'm) ([A-Z][a-z]{2,})\b(?=\s*(?:[,.!]|from|$))/, /मेरा नाम 
+          -([\u0900-\u097F]+)/];                                         
+      207 +    /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*(?:I am|I'm|i
+          + am|i'm) ([A-Z][a-z]{2,})\b(?=\s*(?:[,.!]|from|$))/, /मेरा नाम 
+          +([ऀ-ॿ]+)/];                                                    
+      208    function nameFromChat(msgs) {
+      209      for (const m of msgs) {
+      210        if (m.sender === "dealer" || m.type === "forwarded") con
+           tinue;
+     ...
+      218 
+      219    function fmtSlot(s) {
+      220      const d = new Date(s.date + "T00:00:00");
+      201 -    const loc = lang === "hi" ? "hi-IN" : "en-GB";            
+      202 -    const day = d.toLocaleDateString(loc, { weekday: "short", 
+          -day: "numeric", month: "short" });                            
+      221 +    const day = d.toLocaleDateString(loc(), { weekday: "short"
+          +, day: "numeric", month: "short" });                          
+      222      return `${day}, ${t().win[s.window] || s.window}`;
+      223    }
+      224    // The conversation's own time (the thread's "now"), in Indi
+           a time; the run time only if a thread has none.
+      225    const whenOf = r => (r.thread && r.thread.now) ? new Date(r.
+           thread.now).getTime() : r.created_at * 1000;
+      207 -  const fmtWhen = ms => new Date(ms).toLocaleString(lang === "
+          -hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: 
+          -"short", day: "numeric", month: "short", hour: "2-digit", minu
+          -te: "2-digit" });                                             
+      226 +  const IST = { timeZone: "Asia/Kolkata" };                   
+      227 +  const fmtWhen = ms => new Date(ms).toLocaleString(loc(), { .
+          +..IST, weekday: "short", day: "numeric", month: "short", hour:
+          + "2-digit", minute: "2-digit" });                             
+      228 +  // Compact "Sat 16 Jan 19:40" for the row detail line.      
+      229 +  function fmtShort(ms) {                                     
+      230 +    const p = {};                                             
+      231 +    new Intl.DateTimeFormat(loc(), { ...IST, weekday: "short",
+          + day: "numeric", month: "short", hour: "2-digit", minute: "2-d
+          +igit", hourCycle: "h23" })                                    
+      232 +      .formatToParts(new Date(ms)).forEach(x => { p[x.type] = 
+          +x.value; });                                                  
+      233 +    return `${p.weekday} ${p.day} ${p.month} ${p.hour}:${p.min
+          +ute}`;                                                        
+      234 +  }                                                           
+      235    const ICON = { red: "!", buyer: "₹", amber: "?", blue: "→",
+           green: "✓" };
+      209 -  let filter = "all", query = "";                             
+      210 -  // "Show:" choices. Each counts the messages that match; "Do
+          -ne by me" counts handled ones.                                
+      236 +                                                              
+      237 +  // Filters. The sidebar picks the first four; "Show:" offers
+          + all of them. Each counts the open messages that match.       
+      238    const SHOW = {
+      212 -    all: v => true, red: v => v.color === "red", amber: v => v
+          -.color === "amber", buyer: v => v.lead,                       
+      213 -    trick: v => v.k.injection_detected, waiting: v => v.k.book
+          -ing.status === "awaiting_customer",                           
+      214 -    booked: v => v.k.booking.status === "booked", newcust: v =
+          -> !v.k.customer_id, done: v => !!v.done,                      
+      239 +    attention: v => v.color !== "green", all: v => true,      
+      240 +    bookings: v => ["awaiting_customer", "booked"].includes(v.
+          +k.booking.status) || ["service_booking", "reschedule", "cancel
+          +"].includes(v.k.intent),                                      
+      241 +    buyer: v => v.lead, red: v => v.color === "red", amber: v 
+          +=> v.color === "amber",                                       
+      242 +    waiting: v => v.waiting, booked: v => v.k.booking.status =
+          +== "booked",                                                  
+      243 +    trick: v => v.k.injection_detected, newcust: v => !v.k.cus
+          +tomer_id, done: v => !!v.done,                                
+      244    };
+      245 +  const NAV = ["attention", "bookings", "buyer", "all"];      
+      246    const flat = s => String(s || "").toLowerCase().replace(/[\s
+           \-]/g, "");
+      247    function matchesQuery(v) {
+      248      if (!query) return true;
+     ...
+      251    }
+      252 
+      253    // ---------------------------------------------------------
+           --------- render
+      224 -  function render() {                                         
+      254 +  function renderChrome() {                                   
+      255      document.documentElement.lang = lang;
+      256      document.querySelectorAll("[data-i18n]").forEach(el => { c
+           onst v = t()[el.dataset.i18n]; if (typeof v === "string") el.t
+           extContent = v; });
+      257      $("#lang-en").setAttribute("aria-pressed", lang === "en");
+            $("#lang-hi").setAttribute("aria-pressed", lang === "hi");
+      258 +    const cur = section === "health" ? "health" : NAV.includes
+          +(filter) ? filter : "";                                       
+      259 +    document.querySelectorAll(".nav").forEach(b => {          
+      260 +      const n = b.dataset.nav;                                
+      261 +      if (n === cur) b.setAttribute("aria-current", "page"); e
+          +lse b.removeAttribute("aria-current");                        
+      262 +    });                                                       
+      263 +    $("#view-queue").hidden = section !== "queue"; $("#view-he
+          +alth").hidden = section !== "health";                         
+      264 +    $("#d-close").setAttribute("aria-label", t().close); $("#d
+          +-close").title = t().close;                                   
+      265 +    $("#kbhint").innerHTML = `<kbd>J</kbd> / <kbd>K</kbd> ${es
+          +c(t().kb.move)} · <kbd>Enter</kbd> ${esc(t().kb.open)} · <kbd>
+          +Esc</kbd> ${esc(t().kb.close)} · <kbd>U</kbd> ${esc(t().kb.und
+          +o)}`;                                                         
+      266 +    renderPill();                                             
+      267 +  }                                                           
+      268 +                                                              
+      269 +  function render() {                                         
+      270 +    renderChrome();                                           
+      271      const views = rows.map(view);
+      272 +    byKey = new Map(views.map(v => [keyOf(v.r), v]));         
+      273      const pick = SHOW[filter] || SHOW.all;
+      274      const shown = views.filter(v => pick(v) && matchesQuery(v)
+           );
+      275      const open = filter === "done" ? [] : shown.filter(v => !v
+           .done).sort((a, b) => a.rank - b.rank || whenOf(b.r) - whenOf(
+           a.r));
+      276      const handled = shown.filter(v => v.done).sort((a, b) => b
+           .done.at - a.done.at);
+      277      const count = f => views.filter(v => SHOW[f](v) && (f ===
+           "done" || !v.done)).length;
+      278 +    $("#n-attention").textContent = rows.length ? String(count
+          +("attention")) : "";                                          
+      279      $("#show-l").textContent = t().show;
+      280      $("#show").innerHTML = Object.keys(SHOW).map(f =>
+      281        `<option value="${f}"${f === filter ? " selected" : ""}>
+           ${esc(t().f[f])} (${count(f)})</option>`).join("");
+      282      $("#search").placeholder = t().searchPh; $("#search").setA
+           ttribute("aria-label", t().searchPh);
+      238 -    order = open.concat(handled);                             
+      239 -    $("#qcount").textContent = `${open.filter(v => v.color !==
+          - "green").length} / ${views.length}`;                         
+      283 +    $("#qtitle").textContent = t().title[filter] || t().f[filt
+          +er];                                                          
+      284 +    const n = filter === "done" ? handled.length : open.length
+          +;                                                             
+      285 +    const qc = $("#qcount");                                  
+      286 +    if (qc.textContent !== "" && qc.textContent !== String(n))
+          + { qc.classList.add("bump"); setTimeout(() => qc.classList.rem
+          +ove("bump"), 220); }                                          
+      287 +    qc.textContent = rows.length ? String(n) : "";            
+      288 +    order = filter === "done" ? handled : open;               
+      289      let html = "";
+      290      for (const c of ["red", "buyer", "amber", "blue", "green"]
+           ) {
+      291        const g = open.filter(v => v.color === c);
+      292        if (!g.length) continue;
+      244 -      html += `<div class="ghead c-${c}"><span class="ico c-${
+          -c}" aria-hidden="true">${ICON[c]}</span>${esc(t()["g" + c[0].t
+          -oUpperCase() + c.slice(1)])} (${g.length})</div><ul class="gro
+          -up">${g.map(itemHtml).join("")}</ul>`;                        
+      293 +      html += `<div class="ghead c-${c}"><span class="gdot" ar
+          +ia-hidden="true"></span>${esc(t()["g" + c[0].toUpperCase() + c
+          +.slice(1)])}<span class="gn">${g.length}</span></div>${g.map(r
+          +owHtml).join("")}`;                                           
+      294      }
+      246 -    if (handled.length) html += `<details class="handled"><sum
+          -mary>${esc(t().handled(handled.length))}</summary><ul class="g
+          -roup">${handled.map(itemHtml).join("")}</ul></details>`;      
+      247 -    if (filter === "done" && handled.length) html = `<ul class
+          -="group">${handled.map(itemHtml).join("")}</ul>`;             
+      248 -    $("#groups").innerHTML = html || `<p class="empty" style="
+          -padding:16px">${esc(rows.length ? t().noMatch : t().loading)}<
+          -/p>`;                                                         
+      249 -    document.querySelectorAll(".item").forEach(el => el.addEve
+          -ntListener("click", () => select(el.dataset.key)));           
+      250 -    if ((!selected || !order.some(x => keyOf(x.r) === selected
+          -)) && open.length) selected = keyOf(open[0].r);               
+      251 -    renderDetail();                                           
+      295 +    if (filter === "done") html = handled.map(rowHtml).join(""
+          +);                                                            
+      296 +    else if (handled.length) html += `<details class="handled"
+          +><summary>${esc(t().handled(handled.length))}</summary>${handl
+          +ed.map(rowHtml).join("")}</details>`;                         
+      297 +    $("#groups").innerHTML = html || `<p class="empty">${esc(r
+          +ows.length ? t().noMatch : t().loading)}</p>`;                
+      298 +    if (!selected || !byKey.has(selected) || (!drawerOpen && !
+          +order.some(x => keyOf(x.r) === selected))) selected = order.le
+          +ngth ? keyOf(order[0].r) : null;                              
+      299 +    markSelected();                                           
+      300 +    if (drawerOpen) renderDrawer();                           
+      301    }
+      302 
+      254 -  function itemHtml(v) {                                      
+      255 -    const key = keyOf(v.r);                                   
+      256 -    return `<li class="item c-${v.color}" data-key="${esc(key)
+          -}" aria-selected="${key === selected}" tabindex="0">          
+      257 -      <span class="ico" aria-hidden="true">${v.done ? "✓" : IC
+          -ON[v.color]}</span>                                           
+      258 -      <div><div class="name">${esc(v.name)}</div><div class="l
+          -ine">${esc(v.line)}</div>                                     
+      259 -      <div class="when">${esc(fmtWhen(whenOf(v.r)))} · ${esc(v
+          -.r.source === "live" ? t().badge.live : t().badge.seed)}</div>
+          -</div></li>`;                                                 
+      303 +  function detailLine(v) {                                    
+      304 +    const k = v.k, D = t().d2;                                
+      305 +    let s;                                                    
+      306 +    if (v.done) s = D.done;                                   
+      307 +    else if (k.escalation.escalate) s = t().reason[k.escalatio
+          +n.reason] || t().gRed;                                        
+      308 +    else if (v.lead) s = D.buyer(v.interest);                 
+      309 +    else if (v.waiting) s = v.slot ? D.full(v.slot) : D.unclea
+          +r;                                                            
+      310 +    else if (v.decide) s = D.decide;                          
+      311 +    else if (k.booking.status === "booked") s = D.booked(v.slo
+          +t);                                                           
+      312 +    else if (k.injection_detected) s = D.trick;               
+      313 +    else if (k.urgency === "high") s = D.urgent;              
+      314 +    else if (v.color === "green") s = D.logged;               
+      315 +    else s = v.slot || D.reply;                               
+      316 +    const live = v.r.source === "live" ? ` · <span class="live
+          +">${esc(t().badge.live)}</span>` : "";                        
+      317 +    return `${esc(s)} · ${esc(fmtShort(whenOf(v.r)))}${live}`;
+      318    }
+      319 
+      320 +  function rowHtml(v) {                                       
+      321 +    const key = keyOf(v.r), k = v.k;                          
+      322 +    const l1 = [`<b>${esc(v.name)}</b>`, esc(t().i[k.intent] |
+          +| k.intent)];                                                 
+      323 +    if (k.vehicle.model) l1.push(esc(k.vehicle.model));       
+      324 +    return `<div class="row c-${v.color}${v.done ? " done" : "
+          +"}" role="option" data-key="${esc(key)}" tabindex="-1" aria-se
+          +lected="false">                                               
+      325 +      <span class="tile" aria-hidden="true">${v.done ? "✓" : I
+          +CON[v.color]}</span>                                          
+      326 +      <div class="rtext"><div class="l1">${l1.join('<span clas
+          +s="sep">·</span>')}</div><div class="l2">${detailLine(v)}</div
+          +></div>                                                       
+      327 +      <button type="button" class="rbtn ${v.rowAct}" data-act=
+          +"${v.rowAct}">${esc(t().rowAct[v.rowAct])}</button>           
+      328 +      <button type="button" class="chev" data-act="open" aria-
+          +label="${esc(t().open)}" title="${esc(t().open)}">›</button></
+          +div>`;                                                        
+      329 +  }                                                           
+      330 +                                                              
+      331 +  const rowEl = key => key ? document.querySelector(`.row[data
+          +-key="${CSS.escape(key)}"]`) : null;                          
+      332 +  function markSelected() {                                   
+      333 +    document.querySelectorAll(".row").forEach(el => {         
+      334 +      const on = el.dataset.key === selected;                 
+      335 +      el.setAttribute("aria-selected", on); el.tabIndex = on ?
+          + 0 : -1;                                                      
+      336 +    });                                                       
+      337 +  }                                                           
+      338 +  function moveTo(key, focus) {                               
+      339 +    selected = key; markSelected();                           
+      340 +    const el = rowEl(key);                                    
+      341 +    if (el) { el.scrollIntoView({ block: "nearest" }); if (foc
+          +us && !drawerOpen) el.focus({ preventScroll: true }); }       
+      342 +    if (drawerOpen) renderDrawer();                           
+      343 +  }                                                           
+      344 +                                                              
+      345 +  $("#groups").addEventListener("click", e => {               
+      346 +    const row = e.target.closest(".row"); if (!row) return;   
+      347 +    const key = row.dataset.key, v = byKey.get(key), btn = e.t
+          +arget.closest("button[data-act]");                            
+      348 +    const act = btn ? btn.dataset.act : "open";               
+      349 +    if (act === "call") { if (v && v.phone) window.location.hr
+          +ef = "tel:" + v.phone; openDrawer(key); }                     
+      350 +    else if (act === "manager") { selected = key; markSelected
+          +(); handle(key, "manager"); }                                 
+      351 +    else openDrawer(key);  // review, book (only opens the dra
+          +wer; nothing is booked), chevron, row                         
+      352 +  });                                                         
+      353 +                                                              
+      354 +  // ---------------------------------------------------------
+          +--------- drawer                                              
+      355    function highlight(text, quotes) {
+      356      let out = esc(text);
+      357      for (const q of quotes) {
+     ...
+      363      return out;
+      364    }
+      365 
+      273 -  function renderDetail() {                                   
+      274 -    const v = order.find(x => keyOf(x.r) === selected);       
+      275 -    if (!v) { $("#chat").innerHTML = `<p class="empty">${esc(t
+          -().pick)}</p>`; $("#side").innerHTML = ""; return; }          
+      276 -    document.querySelectorAll(".item").forEach(el => el.setAtt
+          -ribute("aria-selected", el.dataset.key === selected));        
+      366 +  function renderDrawer() {                                   
+      367 +    const v = byKey.get(selected);                            
+      368 +    if (!v) { closeDrawer(); return; }                        
+      369 +    const k = v.k, F = t().facts, S = t().sec;                
+      370 +    $("#d-tile").className = `tile c-${v.done ? "green" : v.co
+          +lor}`; $("#d-tile").textContent = v.done ? "✓" : ICON[v.color]
+          +;                                                             
+      371 +    $("#d-title").textContent = v.name; $("#d-sub").textConten
+          +t = v.line;                                                   
+      372      const msgs = (v.r.thread && v.r.thread.messages) || [];
+      278 -    $("#chat").innerHTML = `<h1>${esc(v.name)}</h1><p class="s
+          -ub">${esc(v.line)}</p><div class="msgs">${msgs.map(m => {     
+      373 +    const chat = msgs.map(m => {                              
+      374        const who = m.sender === "dealer" ? "Sharma Motors" : es
+           c(v.name);
+      375        const kind = m.type === "voice_note_transcript" ? " · 🎤
+           " : m.type === "forwarded" ? " · ↪" : "";
+      281 -      return `<div class="msg ${m.sender === "dealer" ? "deal"
+          - : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class
+          -="meta">${who}${kind} · ${esc(m.channel)} · ${esc(new Date(m.t
+          -s).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZon
+          -e: "Asia/Kolkata", weekday: "short", day: "numeric", month: "s
+          -hort", hour: "2-digit", minute: "2-digit" }))}</span>${highlig
+          -ht(m.text, v.quotes)}</div>`;                                 
+      282 -    }).join("")}</div>`;                                      
+      283 -    const k = v.k, F = t().facts;                             
+      376 +      return `<div class="msg ${m.sender === "dealer" ? "deal"
+          + : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class
+          +="meta">${who}${kind} · ${esc(m.channel)} · ${esc(fmtWhen(new 
+          +Date(m.ts).getTime()))}</span>${highlight(m.text, v.quotes)}</
+          +div>`;                                                        
+      377 +    }).join("");                                              
+      378      const facts = [[F.customer, v.name], [F.phone, v.phone], [
+           F.car, k.vehicle.model], [F.reg, k.vehicle.reg_number],
+      379        [F.slot, v.slot], [F.ticket, k.booking.ticket_id], [F.go
+           t, fmtWhen(whenOf(v.r))]].filter(x => x[1]);
+      286 -    const btn = v.done                                        
+      287 -      ? `<div class="done-note">✓ ${esc(t().doneNote)}</div><p
+          - style="text-align:center"><button class="tab" id="reopen" sty
+          -le="color:var(--blue);border-color:var(--line)">${esc(t().reop
+          -en)}</button></p>`                                            
+      288 -      : `<button class="primary c-${v.color}" id="primary">${e
+          -sc(t().act[v.action])}</button>                               
+      289 -         <button class="secondary" id="manager">${esc(t().act.
+          -manager)}</button>`;                                          
+      290 -    const interest = v.lead ? `<div class="interest"><span cla
+          -ss="ico c-buyer" aria-hidden="true">₹</span><div><small>${esc(
+          -t().interestedIn)}</small><b>${esc(v.interest)}</b></div></div
+          ->` : "";                                                      
+      291 -    $("#side").innerHTML = `<div class="status c-${v.color}"><
+          -span class="ico c-${v.color}" aria-hidden="true">${ICON[v.colo
+          -r]}</span>${esc(t().st[v.color])}</div>                       
+      292 -      <div class="summary">${esc(v.line)}</div>               
+      293 -      ${interest}                                             
+      380 +    const interest = v.lead ? `<div class="interest"><span cla
+          +ss="tile c-buyer" aria-hidden="true">₹</span><div><small>${esc
+          +(t().interestedIn)}</small><b>${esc(v.interest)}</b></div></di
+          +v>` : "";                                                     
+      381 +    $("#d-body").innerHTML = `<span class="status c-${v.color}
+          +">${esc(t().st[v.color])}</span>                              
+      382        <div class="badges">${v.badges.map(([c, s]) => `<span cl
+           ass="badge ${c}">${esc(s)}</span>`).join("")}</div>
+      295 -      <div class="why"><h3>${esc(t().whyTitle)}</h3><ul>${v.wh
+          -y.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>         
+      296 -      ${btn}                                                  
+      297 -      <table class="facts">${facts.map(([a, b]) => `<tr><th>${
+          -esc(a)}</th><td>${esc(b)}</td></tr>`).join("")}</table>       
+      298 -      <p class="hint">${esc(t().hint)}</p>`;                  
+      299 -    const p = $("#primary"); if (p) p.addEventListener("click"
+          -, () => doAction(v, v.action));                               
+      300 -    const mg = $("#manager"); if (mg) mg.addEventListener("cli
+          -ck", () => doAction(v, "manager"));                           
+      301 -    const ro = $("#reopen"); if (ro) ro.addEventListener("clic
+          -k", () => { delete acts[keyOf(v.r)]; saveActs(); render(); });
+      383 +      ${interest}                                             
+      384 +      <div class="box why"><h3>${esc(S.why)}</h3><ul>${v.why.m
+          +ap(w => `<li>${esc(w)}</li>`).join("")}</ul></div>            
+      385 +      <div class="box"><h3>${esc(S.chat)}</h3><div class="msgs
+          +">${chat}</div></div>                                         
+      386 +      <div class="box"><h3>${esc(S.details)}</h3><dl class="fa
+          +cts">${facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}<
+          +/dd>`).join("")}</dl></div>`;                                 
+      387 +    const A = t().act;                                        
+      388 +    $("#d-foot").innerHTML = v.done                           
+      389 +      ? `<span class="donenote">${esc(t().doneNote)}</span><bu
+          +tton type="button" class="btn" id="d-reopen">${esc(t().reopen)
+          +}</button>`                                                   
+      390 +      : `<button type="button" class="btn call" id="d-call"${v
+          +.phone ? "" : " disabled"}>${esc(A.call)}</button>            
+      391 +         <button type="button" class="btn solid" id="d-manager
+          +">${esc(A.manager)}</button>                                  
+      392 +         <button type="button" class="btn handled" id="d-handl
+          +ed">✓ ${esc(A.handled)}</button>`;                            
+      393 +    const on = (id, fn) => { const b = $(id); if (b) b.addEven
+          +tListener("click", fn); };                                    
+      394 +    on("#d-call", () => { if (v.phone) window.location.href = 
+          +"tel:" + v.phone; });                                         
+      395 +    on("#d-manager", () => handle(selected, "manager"));      
+      396 +    on("#d-handled", () => handle(selected, "handled"));      
+      397 +    on("#d-reopen", () => { delete acts[selected]; render(); }
+          +);                                                            
+      398    }
+      399 
+      304 -  function select(key) { selected = key; renderDetail(); const
+          - el = document.querySelector(`.item[data-key="${CSS.escape(key
+          -)}"]`); if (el) el.scrollIntoView({ block: "nearest" }); }    
+      400 +  function openDrawer(key) {                                  
+      401 +    selected = key; markSelected();                           
+      402 +    drawerOpen = true; renderDrawer();                        
+      403 +    $("#scrim").hidden = false;                               
+      404 +    const d = $("#drawer"); d.classList.add("open"); d.setAttr
+          +ibute("aria-hidden", "false");                                
+      405 +    document.querySelector(".shell").inert = true; document.qu
+          +erySelector(".top").inert = true;                             
+      406 +    $("#d-body").scrollTop = 0;                               
+      407 +    setTimeout(() => $("#d-close").focus(), 50);              
+      408 +  }                                                           
+      409 +  function closeDrawer() {                                    
+      410 +    if (!drawerOpen) return;                                  
+      411 +    drawerOpen = false;                                       
+      412 +    $("#scrim").hidden = true;                                
+      413 +    const d = $("#drawer"); d.classList.remove("open"); d.setA
+          +ttribute("aria-hidden", "true");                              
+      414 +    document.querySelector(".shell").inert = false; document.q
+          +uerySelector(".top").inert = false;                           
+      415 +    if (!order.some(x => keyOf(x.r) === selected)) render();  
+      416 +    const el = rowEl(selected); if (el) el.focus({ preventScro
+          +ll: true });                                                  
+      417 +  }                                                           
+      418 +  $("#d-close").addEventListener("click", closeDrawer);       
+      419 +  $("#scrim").addEventListener("click", closeDrawer);         
+      420 
+      306 -  // ---------------------------------------------------------
+          ---------- actions + undo                                      
+      307 -  let lastAct = null, toastTimer = null;                      
+      308 -  function doAction(v, action) {                              
+      309 -    const key = keyOf(v.r);                                   
+      310 -    if (action === "call" && v.phone) window.location.href = "
+          -tel:" + v.phone;                                              
+      421 +  // ---------------------------------------------------------
+          +--------- actions (demo: memory only) + undo                  
+      422 +  let lastAct = null, okTimer = null;                         
+      423 +  function handle(key, action) {                              
+      424 +    acts[key] = { action, at: Date.now() };                   
+      425 +    lastAct = key;                                            
+      426      const idx = order.findIndex(x => keyOf(x.r) === key);
+      312 -    acts[key] = { action, at: Date.now() }; saveActs();       
+      313 -    lastAct = { key, prevSelected: key };                     
+      314 -    const next = order.slice(idx + 1).find(x => !x.done) || or
+          -der.find(x => !x.done && keyOf(x.r) !== key);                 
+      315 -    selected = next ? keyOf(next.r) : key;                    
+      316 -    render();                                                 
+      317 -    toast(t().actDone[action], true);                         
+      427 +    const next = order.slice(idx + 1).concat(order.slice(0, Ma
+          +th.max(idx, 0))).find(x => keyOf(x.r) !== key && !x.done);    
+      428 +    closeDrawer();                                            
+      429 +    const finish = () => { selected = next ? keyOf(next.r) : n
+          +ull; render(); const el = rowEl(selected); if (el) el.focus({ 
+          +preventScroll: true }); showOk(t().ok[action]); };            
+      430 +    const el = rowEl(key);                                    
+      431 +    if (el && filter !== "done") { el.classList.add("leaving")
+          +; setTimeout(finish, 320); } else finish();                   
+      432    }
+      433    function undo() {
+      434      if (!lastAct) return;
+      321 -    delete acts[lastAct.key]; saveActs(); selected = lastAct.p
+          -revSelected; lastAct = null;                                  
+      322 -    $("#toast").hidden = true; render();                      
+      435 +    delete acts[lastAct]; selected = lastAct; lastAct = null; 
+      436 +    $("#okbar").hidden = true; render();                      
+      437    }
+      324 -  function toast(msg, undoable) {                             
+      325 -    $("#toast-text").textContent = msg; $("#toast").hidden = f
+          -alse; $("#toast-undo").hidden = !undoable;                    
+      326 -    clearTimeout(toastTimer); toastTimer = setTimeout(() => { 
+          -$("#toast").hidden = true; }, 8000);                          
+      438 +  function showOk(msg) {                                      
+      439 +    $("#okbar-text").textContent = msg; $("#okbar").hidden = f
+          +alse;                                                         
+      440 +    clearTimeout(okTimer); okTimer = setTimeout(() => { $("#ok
+          +bar").hidden = true; }, 3000);                                
+      441    }
+      328 -  $("#toast-undo").addEventListener("click", undo);           
+      442 +  $("#okbar-undo").addEventListener("click", undo);           
+      443 +  let toastTimer = null;                                      
+      444 +  function toast(msg) {                                       
+      445 +    $("#toast-text").textContent = msg; $("#toast").hidden = f
+          +alse;                                                         
+      446 +    clearTimeout(toastTimer); toastTimer = setTimeout(() => { 
+          +$("#toast").hidden = true; }, 6000);                          
+      447 +  }                                                           
+      448 
+      449 +  // ---------------------------------------------------------
+          +--------- keyboard: J/K move, Enter open, Esc close, U undo   
+      450    document.addEventListener("keydown", e => {
+      331 -    if (e.key === "Escape" && !$("#composer").hidden) { closeC
+          -omposer(); return; }                                          
+      332 -    if (!$("#composer").hidden || e.target.matches("input, sel
+          -ect, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+      333 -    if ($("#view-queue").hidden) return;                      
+      451 +    if (e.key === "Escape") {                                 
+      452 +      if (!$("#composer").hidden) { closeComposer(); return; }
+      453 +      if (drawerOpen) { e.preventDefault(); closeDrawer(); }  
+      454 +      return;                                                 
+      455 +    }                                                         
+      456 +    if (!$("#composer").hidden || e.ctrlKey || e.metaKey || e.
+          +altKey) return;                                               
+      457 +    if (e.target.matches("input, select, textarea")) return;  
+      458 +    if (section !== "queue") return;                          
+      459      const i = order.findIndex(x => keyOf(x.r) === selected);
+      335 -    if (e.key === "j" || e.key === "J") { const n = order[Math
+          -.min(order.length - 1, i + 1)]; if (n) select(keyOf(n.r)); }  
+      336 -    else if (e.key === "k" || e.key === "K") { const n = order
+          -[Math.max(0, i - 1)]; if (n) select(keyOf(n.r)); }            
+      337 -    else if (e.key === "e" || e.key === "E") { const p = $("#p
+          -rimary"); if (p) p.click(); }                                 
+      338 -    else if (e.key === "u" || e.key === "U") undo();          
+      339 -    else if (e.key === "Enter" && e.target.classList.contains(
+          -"item")) select(e.target.dataset.key);                        
+      460 +    const key = e.key.toLowerCase();                          
+      461 +    if (key === "j" || key === "k") {                         
+      462 +      if (!order.length) return;                              
+      463 +      const n = key === "j" ? order[Math.min(order.length - 1,
+          + i + 1)] : order[Math.max(0, i < 0 ? 0 : i - 1)];             
+      464 +      e.preventDefault(); moveTo(keyOf(n.r), true);           
+      465 +    } else if (e.key === "Enter") {                           
+      466 +      if (drawerOpen || e.target.closest("button, a, summary")
+          +) return;                                                     
+      467 +      if (selected) { e.preventDefault(); openDrawer(selected)
+          +; }                                                           
+      468 +    } else if (key === "u") undo();                           
+      469    });
+      470 
+      342 -  // ---------------------------------------------------------
+          ---------- tabs, language                                      
+      343 -  function showTab(which) {                                   
+      344 -    $("#tab-queue").setAttribute("aria-selected", which === "q
+          -ueue"); $("#tab-health").setAttribute("aria-selected", which =
+          -== "health");                                                 
+      345 -    $("#view-queue").hidden = which !== "queue"; $("#view-heal
+          -th").hidden = which !== "health";                             
+      346 -    if (which === "health") renderHealth();                   
+      347 -  }                                                           
+      348 -  $("#tab-queue").addEventListener("click", () => showTab("que
+          -ue"));                                                        
+      349 -  $("#tab-health").addEventListener("click", () => showTab("he
+          -alth"));                                                      
+      350 -  const setLang = l => { lang = l; localStorage.setItem("munsh
+          -i.lang", l); render(); if (!$("#view-health").hidden) renderHe
+          -alth(); };                                                    
+      471 +  // ---------------------------------------------------------
+          +--------- sidebar, language, health pill                      
+      472 +  document.querySelectorAll(".nav").forEach(b => b.addEventLis
+          +tener("click", () => {                                        
+      473 +    const n = b.dataset.nav;                                  
+      474 +    if (n === "health") { section = "health"; renderChrome(); 
+          +renderHealth(); return; }                                     
+      475 +    section = "queue"; filter = n; selected = null; render(); 
+      476 +  }));                                                        
+      477 +  $("#aipill").addEventListener("click", () => { section = "he
+          +alth"; renderChrome(); renderHealth(); });                    
+      478 +  const setLang = l => { lang = l; localStorage.setItem("munsh
+          +i.lang", l); render(); if (section === "health") renderHealth(
+          +); };                                                         
+      479    $("#show").addEventListener("change", e => { filter = e.targ
+           et.value; selected = null; render(); });
+      480    $("#search").addEventListener("input", e => { query = e.targ
+           et.value.trim(); selected = null; render(); });
+      481    $("#lang-en").addEventListener("click", () => setLang("en"))
+           ;
+      482    $("#lang-hi").addEventListener("click", () => setLang("hi"))
+           ;
+      483 
+      484 +  // "AI: <primary model> · <calls today>/<cap> calls today", 
+          +from /api/status. Amber when the cap is near (80%) or the mode
+          +l is out of quota.                                            
+      485 +  function renderPill() {                                     
+      486 +    const p = $("#aipill");                                   
+      487 +    if (!statusInfo) { p.hidden = true; return; }             
+      488 +    const chain = statusInfo.llm_chain || {}, model = Object.k
+          +eys(chain)[0];                                                
+      489 +    const calls = statusInfo.llm_calls_today, cap = statusInfo
+          +.llm_daily_cap;                                               
+      490 +    let text, warn;                                           
+      491 +    if (!model) { text = t().pill.off; warn = true; }         
+      492 +    else {                                                    
+      493 +      text = `AI: ${model}` + (cap ? ` · ${calls}/${cap} ${t()
+          +.pill.calls}` : "");                                          
+      494 +      warn = chain[model] !== "ok" || (cap ? calls >= 0.8 * ca
+          +p : false);                                                   
+      495 +    }                                                         
+      496 +    p.textContent = text; p.classList.toggle("warn", warn); p.
+          +hidden = false;                                               
+      497 +  }                                                           
+      498 +                                                              
+      499    // ---------------------------------------------------------
+           --------- system health (technical numbers live here only)
+      500    const pct = (a, p) => { if (!a.length) return null; const s
+           = [...a].sort((x, y) => x - y); return s[Math.max(0, Math.ceil
+           (p / 100 * s.length) - 1)]; };
+      501    function renderHealth() {
+     ...
+      514      const names = Array.from(new Set(Object.keys(chain).concat
+           (Object.keys(mix))));
+      515      const H = t().chainTitle;
+      516      $("#hchain").innerHTML = `<tr><th>${esc(H[0])}</th><th>${e
+           sc(H[1])}</th><th>${esc(H[2])}</th></tr>` + names.map(m =>
+      374 -      `<tr><td>${esc(m)}</td><td>${esc(chain[m] ? (chain[m] ==
+          -= "ok" ? t().ok : t().exhausted) : "–")}</td><td>${mix[m] || 0
+          -}</td></tr>`).join("");                                       
+      517 +      `<tr><td>${esc(m)}</td><td>${esc(chain[m] ? (chain[m] ==
+          += "ok" ? t().okS : t().exhausted) : "–")}</td><td>${mix[m] || 
+          +0}</td></tr>`).join("");                                      
+      518    }
+      519 
+      520    // ---------------------------------------------------------
+           --------- try a live message (real /process call)
+     ...
+      544      $("#c-head").textContent = C.tryHead; $("#c-who-l").textCo
+           ntent = C.tryWho; $("#c-msg-l").textContent = C.tryMsg;
+      545      $("#c-more").textContent = C.tryMore; $("#c-ex-l").textCon
+           tent = C.tryExamples; $("#c-send").textContent = C.trySend;
+      546      $("#c-close").textContent = C.tryCancel;
+      404 -    $("#c-date").textContent = `${C.tryDate} ${new Date(DEMO_N
+          -OW).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZo
+          -ne: "Asia/Kolkata", weekday: "short", day: "numeric", month: "
+          -short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+          -} ${C.tryDemo}`;                                              
+      547 +    $("#c-date").textContent = `${C.tryDate} ${new Date(DEMO_N
+          +OW).toLocaleString(loc(), { ...IST, weekday: "short", day: "nu
+          +meric", month: "short", year: "numeric", hour: "2-digit", minu
+          +te: "2-digit" })} ${C.tryDemo}`;                              
+      548      $("#c-who").innerHTML = customers().map(c => `<option valu
+           e="${esc(c.phone)}">${esc(c.name)}${c.car ? " · " + esc(c.car)
+            : ""}</option>`).join("")
+      549        + `<option value="new">${esc(C.tryNew)}</option>`;
+      550      $("#c-ex").innerHTML = Object.keys(EXAMPLES).map(k => `<bu
+           tton type="button" class="chip" data-ex="${k}">${esc(C.ex[k])}
+           </button>`).join("");
+     ...
+      577        if (res.status === 429) { status.textContent = t().tryRa
+           te; $("#c-send").disabled = false; return; }
+      578        if (!res.ok) { status.textContent = t().tryFail; $("#c-s
+           end").disabled = false; return; }
+      579        const capped = res.headers.get("X-Munshi-Mode") === "dai
+           ly_cap";
+      437 -      filter = "all"; query = ""; $("#search").value = ""; awa
+          -it load();                                                    
+      580 +      filter = "all"; query = ""; section = "queue"; $("#searc
+          +h").value = ""; await load();                                 
+      581        const row = rows.find(r => r.thread_id === id);
+      439 -      if (row) select(keyOf(row));                            
+      582        closeComposer();
+      441 -      toast(capped ? t().tryCap : t().tryDone, false);        
+      583 +      if (row) openDrawer(keyOf(row));                        
+      584 +      toast(capped ? t().tryCap : t().tryDone);               
+      585      } catch (e) { status.textContent = t().tryFail; $("#c-send
+           ").disabled = false; }
+      586    });
+      587 
+     ...
+      593        statusInfo = await b.json();
+      594      } catch (e) { rows = []; }
+      595      render();
+      453 -    if (!$("#view-health").hidden) renderHealth();            
+      596 +    if (section === "health") renderHealth();                 
+      597    }
+      598 +  render();                                                   
+      599    load();
+      600  })();
+
+● Bash(sed -i '/^\.ghead + \.row, \.row + \.ghead, details + \.ghead { }$/d'
+      agent/web/assets/app.css && node --check agent/web/assets/app.js && echo
+      JS-OK; grep -n "e…)
+  ⎿  JS-OK
+     25:    return os.environ.get(name, default).strip()
+     30:        return float(os.environ.get(name, default))
+     36:    v = os.environ.get(name)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\web\assets\app.css -1
+      76  .list { background: var(--panel); border: 1px solid var(--line)
+          ; border-radius: var(--r); overflow: hidden; max-width: 1080px;
+           }
+      77  .ghead { display: flex; align-items: center; gap: 8px; padding:
+           10px 16px 8px; font-size: .78rem; font-weight: 700; letter-spa
+          cing: .5px;
+      78    text-transform: uppercase; color: var(--muted); background: #
+          fbfcfd; border-bottom: 1px solid var(--line2); }
+      79 -.ghead + .row, .row + .ghead, details + .ghead { }             
+      79  .list > .ghead:not(:first-child), .list > details { border-top:
+           1px solid var(--line); }
+      80  .gdot { width: 8px; height: 8px; border-radius: 50%; background
+          : currentColor; }
+      81  .ghead.c-red { color: var(--red); } .ghead.c-amber { color: var
+          (--amber); } .ghead.c-blue { color: var(--blue); }
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Both servers are up. Setting up headless Edge automation (playwright-core in
+  the scratchpad, not the project) for screenshots and click-through.
+
+  Made 1 scratchpad edit +91, ran 2 shell commands (ctrl+o to expand)
+
+● All checks pass functionally (the "overflowing" items are just the closed
+  drawer parked off-screen). Now looking at the screenshots myself.
+
+  Read 3 files (ctrl+o to expand)
+
+● Narrow width truncates "Needs attention" in the sidebar; I'll fix that after
+  checking the rest.
+
+  Read 4 files (ctrl+o to expand)
+
+● Animation, banner, count drop and Hindi all look right. Two fixes: the green
+  banner sits over the demo strip, and the sidebar label truncates at 1024px.
+  Checking health and the narrow drawer first.
+
+  Read 2 files (ctrl+o to expand)
+
+● Health and narrow drawer look clean. Applying the two fixes plus consistent
+  24-hour times in the drawer.
+
+● Bash(cd /c/Trackaroo_Starter_Kit/agent/web/assets && sed -i 's/^\.okbar {
+      position: fixed; top: 66px;/.okbar { position: fixed; top: 96px;/; s/^
+      \.shell { grid-temp…)
+  ⎿  40:.okbar { position: fixed; top: 96px; left: 50%; transform: translat
+     eX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px;
+     205:  .shell { grid-template-columns: 216px 1fr; }
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\web\assets\app.css +3 -2
+      37    border-bottom: 1px solid #f3e3bf; flex: none; }
+      38 
+      39  /* handled banner */
+      40 -.okbar { position: fixed; top: 66px; left: 50%; transform: tran
+         -slateX(-50%); z-index: 30; display: flex; align-items: center; 
+         -gap: 10px;                                                     
+      40 +.okbar { position: fixed; top: 96px; left: 50%; transform: tran
+         +slateX(-50%); z-index: 30; display: flex; align-items: center; 
+         +gap: 10px;                                                     
+      41    background: var(--green); color: #fff; padding: 9px 12px 9px
+          14px; border-radius: var(--r); box-shadow: 0 6px 20px rgba(16,2
+          4,40,.18);
+      42    font-weight: 600; animation: drop .2s ease-out; }
+      43  .okbar .okico { width: 20px; height: 20px; border-radius: 50%;
+          background: rgba(255,255,255,.22); display: grid; place-items:
+          center; font-size: .8rem; }
+     ...
+      202 
+      203  /* narrower screens */
+      204  @media (max-width: 1100px) {
+      205 -  .shell { grid-template-columns: 200px 1fr; }                
+      205 +  .shell { grid-template-columns: 216px 1fr; }                
+      206 +  .nav { gap: 9px; padding: 8px 8px; }                        
+      207    .main { padding: 20px 20px 24px; }
+      208  }
+      209  @media (max-width: 760px) {
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\web\assets\app.js +1 -1
+      224    // The conversation's own time (the thread's "now"), in Indi
+           a time; the run time only if a thread has none.
+      225    const whenOf = r => (r.thread && r.thread.now) ? new Date(r.
+           thread.now).getTime() : r.created_at * 1000;
+      226    const IST = { timeZone: "Asia/Kolkata" };
+      227 -  const fmtWhen = ms => new Date(ms).toLocaleString(loc(), { .
+          -..IST, weekday: "short", day: "numeric", month: "short", hour:
+          - "2-digit", minute: "2-digit" });                             
+      227 +  const fmtWhen = ms => new Date(ms).toLocaleString(loc(), { .
+          +..IST, weekday: "short", day: "numeric", month: "short", hour:
+          + "2-digit", minute: "2-digit", hourCycle: "h23" });           
+      228    // Compact "Sat 16 Jan 19:40" for the row detail line.
+      229    function fmtShort(ms) {
+      230      const p = {};
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+● The green banner floats over the heading at 1024px. I'll make it sit inside
+  the heading row on the right, so it never covers anything.
+
+● Bash(cd /c/Trackaroo_Starter_Kit/agent/web && python - <<'EOF'
+      import re…)
+  ⎿  app/index.html:45:      <div class="okbar" id="okbar" role="status" hi
+     dden><span class="okico" aria-hidden="true">✓</span><span id="okbar-te
+     xt"></span><button type="button" id="okbar-undo" data-i18n="undo">Undo
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated C:\Trackaroo_Starter_Kit\agent\web\app\index.html +92 -92
+       1 -<!doctype html>                                                
+       2 -<html lang="en">                                               
+       3 -<head>                                                         
+       4 -<meta charset="utf-8">                                         
+       5 -<meta name="viewport" content="width=device-width, initial-scal
+         -e=1">                                                          
+       6 -<title>Munshi · Service desk</title>                           
+       7 -<link rel="stylesheet" href="/assets/app.css">                 
+       8 -<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://ww
+         -w.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height=
+         -'32' rx='8' fill='%2313294b'/><text x='16' y='23' font-size='18
+         -' text-anchor='middle' fill='%23f29d12' font-family='sans-serif
+         -' font-weight='800'>M</text></svg>">                           
+       9 -</head>                                                        
+      10 -<body>                                                         
+      11 -<header class="top">                                           
+      12 -  <a class="logo" href="/">Mun<span>shi</span></a>             
+      13 -  <span class="who" data-i18n="dealer">Sharma Motors Service, B
+         -engaluru</span>                                                
+      14 -  <div class="spacer"></div>                                   
+      15 -  <button type="button" class="pill" id="aipill" hidden></butto
+         -n>                                                             
+      16 -  <div class="lang" role="group" aria-label="Language">        
+      17 -    <button id="lang-en" aria-pressed="true">English</button>  
+      18 -    <button id="lang-hi" aria-pressed="false">हिंदी</button>    
+      19 -  </div>                                                       
+      20 -</header>                                                      
+      21 -<div class="banner" data-i18n="banner">Sample data from test ru
+         -ns, Sharma Motors (demo)</div>                                 
+      22 -<div class="okbar" id="okbar" role="status" hidden><span class=
+         -"okico" aria-hidden="true">✓</span><span id="okbar-text"></span
+         -><button type="button" id="okbar-undo" data-i18n="undo">Undo</b
+         -utton></div>                                                   
+      23 -                                                               
+      24 -<div class="shell">                                            
+      25 -  <nav class="sidenav" aria-label="Sections">                  
+      26 -    <button type="button" class="nav" data-nav="attention">    
+      27 -      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 
+         -3a5 5 0 0 0-5 5v3l-1.5 2.5h13L15 11V8a5 5 0 0 0-5-5zM8 15.5a2 2
+         - 0 0 0 4 0"/></svg>                                            
+      28 -      <span class="nlabel" data-i18n="navAttention">Needs atten
+         -tion</span><span class="ncount" id="n-attention"></span></butto
+         -n>                                                             
+      29 -    <button type="button" class="nav" data-nav="bookings">     
+      30 -      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y
+         -="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v
+         -4M13 2.5v4"/></svg>                                            
+      31 -      <span class="nlabel" data-i18n="navBookings">Bookings</sp
+         -an></button>                                                   
+      32 -    <button type="button" class="nav" data-nav="buyer">        
+      33 -      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 1
+         -3v-2.5l1.8-4A1.5 1.5 0 0 1 6.2 5.5h7.6a1.5 1.5 0 0 1 1.4 1l1.8 
+         -4V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3.5 10.5h13"/><circle cx="6
+         -.5" cy="14.5" r="1.5"/><circle cx="13.5" cy="14.5" r="1.5"/></s
+         -vg>                                                            
+      34 -      <span class="nlabel" data-i18n="navBuyers">Car buyers</sp
+         -an></button>                                                   
+      35 -    <button type="button" class="nav" data-nav="all">          
+      36 -      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5
+         -.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v7a1.5 1.5 0 0 1-
+         -1.5 1.5H8l-3.5 3v-3h0A1.5 1.5 0 0 1 3 12.5z"/></svg>           
+      37 -      <span class="nlabel" data-i18n="navAll">All messages</spa
+         -n></button>                                                    
+      38 -    <button type="button" class="nav" data-nav="health">       
+      39 -      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5
+         - 10h3.5l2-5 4 10 2-5h3.5"/></svg>                              
+      40 -      <span class="nlabel" data-i18n="navHealth">System health<
+         -/span></button>                                                
+     … +144 lines (ctrl+o to expand)
+  ⎿  … +1 file changed
+     C:\Trackaroo_Starter_Kit\agent\web\assets\app.css
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+● Banner now sits clear of everything at both widths. One tiny tweak (heading
+  row height so nothing shifts 2px when the banner appears), then commit.
+
+● Bash(sed -i 's/margin-bottom: 14px; min-height: 36px; max-width: 1080px;
+      }/margin-bottom: 14px; min-height: 40px; max-width: 1080px; }/'
+      agent/web/assets/app.css &&…)  ⎿  1
+     ..............................................................
+        [100%]
+     278 passed in 54.52s
+  ⎿  1 file changed (binary, mode only, too large, or hidden by a Read 
+     rule)
+     C:\Trackaroo_Starter_Kit\agent\web\assets\app.css
+  ⎿  (timeout 5m)
+
+● Tests pass (278). Committing on ui-redesign, leaving the hook-generated
+  ai-logs/prompts.md alone.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I've finished the redesign and committed it on ui-redesign (commit bbe9484).
+  main is untouched and I haven't merged anything.
+
+  About npm run build: there isn't one. The cockpit is plain HTML/CSS/JS, served
+  as-is from agent/web/, so there was no build to pass. Instead I checked that
+  the JS parses (node --check) and that the 278 backend tests still pass.
+
+  How I tested it: I ran the app locally twice from the committed seed data:
+  - Port 8077, AI off: set up like a local run with no AI settings. The health
+    pill reads "AI off · basic rules only" in amber.
+  - Port 8078, AI configured: set up with production-style AI settings and a
+    placeholder key. It made no AI calls, so the green pill there shows the
+    look, not a real live reading.
+
+  I drove both in headless Edge at 1440 px and 1024 px wide and looked at every
+  screenshot. I found and fixed three problems:
+  - At 1024 px, "Needs attention" was cut off in the sidebar.
+  - The green banner covered the demo strip, and at 1024 px it also covered the
+    heading. It now sits on the right of the heading row.
+  - Times in the drawer were 12-hour in Hindi; they're now 24-hour, matching the
+    rows.
+
+  Click-through results (scripted, no console errors):
+  - Sidebar: Needs attention 27, Bookings 21, Car buyers 6, All messages 40,
+    plus System health. The highlight follows whichever is selected.
+  - Rows: grouped as Call now 5, Possible car buyers 6, Needs your decision 7,
+    To do 9. Each has one button: Call ×5, Book slot ×7, Send to manager ×1,
+    Review ×14.
+  - Keyboard: J/K moves the selection, Enter opens the drawer, and J inside the
+    drawer moves to the next customer. Esc and × both close it.
+  - Book slot: only opens the drawer. Nothing is booked and the count doesn't
+    change.
+  - Mark as handled: the row slides out, both counts drop from 27 to 26, and the
+    green banner "Marked as handled (demo, not saved)" disappears after 3 s.
+  - Hindi: every new label is translated. The only English left is the logo, the
+    model name, the "English" button and the key names (Enter, Esc).
+
+  Choices I made that you may want to change:
+  - Car buyers still has its own group inside Needs attention, because the
+    current queue has one. Your brief listed only three groups. Folding buyers
+    into "To do" is a small change if you prefer.
+  - Handled state is no longer saved. Before, it was kept in the browser between
+    visits; now it lives only in the open page, which is what "demo, not saved"
+    means. An Undo button sits on the green banner, and U also works.
+  - Which row gets which button: escalations get Call, unclear or full slots get
+    Book slot, unsure tickets get Send to manager, and the rest get Review. The
+    row's Send to manager hands the ticket off straight away, without opening
+    the drawer.
+
+  Screenshots are in
+  C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\. The
+  main ones:
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-1-queue.png (queue at 1440 px)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-3-drawer.png (drawer with highlighted evidence)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-4-leaving.png (row sliding out)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-5-handled-banner.png (banner, count now 26)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-6-hindi.png and C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487
+    \scratchpad\shots\desktop-7-hindi-drawer.png (Hindi)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\des
+    ktop-9-health.png (System health)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\nar
+    row-1-queue.png, C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scr
+    atchpad\shots\narrow-2-drawer.png and C:\Users\nanda\AppData\Local\Temp\clau
+    de\s\403575786487\scratchpad\shots\narrow-handled-banner.png (1024 px)
+  - C:\Users\nanda\AppData\Local\Temp\claude\s\403575786487\scratchpad\shots\nar
+    row-list-bottom.png (shortcut hint line at the end of the list)
+
+  Both servers are still running if you want to click through yourself:
+  http://localhost:8078/app (AI configured) and http://localhost:8077/app (AI
+  off).
+
+  Since this chunk of work is done, remember to run /log-session ui-redesign and
+  then /export ai-logs/transcripts/NN-ui-redesign.txt. I'll wait for you to say
+  "merge".
+
+✻ Worked for 9m 28s · done 10:48 AM
+
+※ recap: The cockpit redesign at /app is done and committed on the ui-redesign branch, with screenshots checked and main untouched. Next, review the screenshots and say "merge" when you're happy.
+
+❯ /log-session ui-redesign                                                      
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cat > sessions/12-ui-redesign.md <<'EOF'
+      # Session 12: ui-redesign…)
+  ⎿  | 11 | 2026-12-10 | [final-eval](sessions/11-final-eval.md) | Gauntlet
+      (200) fou
+     | 12 | 2026-12-10 | [ui-redesign](sessions/12-ui-redesign.md) | Cockpi
+     t redesign
+  ⎿  Updated README.md +1
+      38  | 09 | 2026-12-10 | [challenge-fixes](sessions/09-challenge-fix
+          es.md) | UI review items (composer, car-buyer queue, manager ha
+          ndover, Show dropdown, search); challenge set passes all hard r
+          ules (0.973, 0.966 at 40% failures); 9 approved general fixes -
+          > dev 0.991, challenge 0.989 (fallback model, not independent)
+          |
+      39  | 10 | 2026-12-10 | [safety-words-prompt-revert](sessions/10-sa
+          fety-words-prompt-revert.md) | New key restores primary model;
+          Hindi/Hinglish safety words in rules; mood/pickup prompt lines
+          reverted after a same-model A/B; dev back to 0.988 |
+      40  | 11 | 2026-12-10 | [final-eval](sessions/11-final-eval.md) | G
+          auntlet (200) found 3 date bugs → 2 forbidden bookings, fixed w
+          ith tests; results.json = fresh+heldout v2 (1.000 / 0.977 / 1.0
+          00, 1.20 calls, 2,031 tokens); one-page DECISIONS, submission R
+          EADME, key scan + clean-clone check, pushed |
+      41 +| 12 | 2026-12-10 | [ui-redesign](sessions/12-ui-redesign.md) |
+         + Cockpit redesign on branch ui-redesign (sidebar, grouped rows,
+         + drawer, demo mark-as-handled, J/K/Enter/Esc, Hindi); screensho
+         +ts + click-through at 1440/1024 px; not merged |               
+  ⎿  Updated decisions-draft.md +5
+      68  - Leak test now covers the gauntlet; 6 generic English 3-grams
+          shared by coincidence (the prompt predates the gauntlet) are al
+          lowlisted for the gauntlet only.
+      69  - A booking into a different slot than the customer asked for i
+          s treated as a hard-rule failure even though score.py only coun
+          ts label-forbidden bookings.
+      70  - Open, not fixed: merge does not fall back to the rules' slot
+          when the LLM cites the dealer's confirmation (D088) or says no
+          slot (D062); payment_query vs complaint on bill disputes (5 gau
+          ntlet); cancel with a new fault leaves issue none (5); two-car
+          vehicle (7).
+      71 +                                                               
+      72 +## UI redesign (session ui-redesign, 10 Dec)                   
+      73 +- Cockpit redesign built on branch `ui-redesign`, kept off `mai
+         +n` (Render auto-deploys `main`) until explicitly approved.     
+      74 +- "Mark as handled" / "Send to manager" in the cockpit are a de
+         +mo held in page memory only, labelled "demo, not saved".       
+      75 +- The row's "Book slot" only opens the detail drawer, so the UI
+         + can never book a slot the customer didn't ask for.            
+  ⎿  Created sessions\12-ui-redesign.md +72
+       1 +# Session 12: ui-redesign                                      
+       2 +                                                               
+       3 +| | |                                                          
+       4 +|---|---|                                                      
+       5 +| **Date** | 2026-12-10 |                                      
+       6 +| **Tool** | Claude Code (model: Claude Opus 5.5) |            
+       7 +| **Transcript** | [transcripts/12-ui-redesign.txt](../transcri
+         +pts/12-ui-redesign.txt) |                                      
+       8 +                                                               
+       9 +## Goal                                                        
+      10 +Redesign the advisor cockpit at `/app` with a lighter dashboard
+         + layout (sidebar, compact grouped rows, slide-over drawer). The
+         + work stays on a separate `ui-redesign` branch so the deployed 
+         +`main` stays untouched until I say "merge".                    
+      11 +                                                               
+      12 +## What I asked the AI to do                                   
+      13 +1. **(direction + constraints)** One detailed brief:           
+      14 +   - Work only on a new branch `ui-redesign`. Render deploys `m
+         +ain`, so no merge until I say so.                              
+      15 +   - Front-end only. Don't touch `/process`, `/api/*`, the agen
+         +t, eval or data. No new endpoints.                             
+      16 +   - Layout:                                                   
+      17 +     - Light, airy style with the navy/orange accent and red/am
+         +ber/blue status colours.                                       
+      18 +     - Slim sidebar: Needs attention with a count, Bookings, Ca
+         +r buyers, All messages, System health.                         
+      19 +     - Top bar with the dealership name and an AI health pill: 
+         +model and calls/cap, amber near the cap.                       
+      20 +     - "Needs your attention" heading with a count badge.      
+      21 +     - Grouped compact rows, each with ONE action chosen by typ
+         +e: Call / Book slot / Send to manager / Review.                
+      22 +     - Right-hand drawer with the chat, evidence, Why? and the 
+         +fields.                                                        
+      23 +   - "Mark as handled": the row animates out, the count drops, 
+         +and a 3 s green banner says it honestly: "demo, not saved".    
+      24 +   - J/K/Enter/Esc with a hint line. Every new label also in Hi
+         +ndi. Landing page unchanged.                                   
+      25 +   - Checks before saying it's done:                           
+      26 +     - Build passes.                                           
+      27 +     - Run locally.                                            
+      28 +     - Screenshots at desktop and ~1024 px, looked at and fixed
+         +.                                                              
+      29 +     - Click-through of filters, drawer, mark-as-handled, keys 
+         +and Hindi.                                                     
+      30 +     - Then commit, stop, show me the screenshots, and don't me
+         +rge.                                                           
+      31 +2. `/log-session ui-redesign` (this log).                      
+      32 +                                                               
+      33 +## What the AI produced                                        
+      34 +- Files:                                                       
+      35 +  - `agent/web/app/index.html`: new markup with top bar + pill,
+         + sidebar, list, drawer and handled banner.                     
+      36 +  - `agent/web/assets/app.css`: rewritten light theme.         
+      37 +  - `agent/web/assets/app.js`: new render, row actions, drawer,
+         + demo handled state, keyboard and Hindi strings. The ticket mod
+         +el, health view and live-message composer were kept.           
+      38 +- Commits: `bbe9484 feat(ui): redesign cockpit at /app: sidebar
+         +, compact rows, slide-over drawer` (on `ui-redesign`, not merge
+         +d).                                                            
+      39 +                                                               
+      40 +## Where I corrected or overrode the AI                        
+     … +32 lines (ctrl+o to expand)
+
+● Logged as 12-ui-redesign. Now run:
+  /export ai-logs/transcripts/12-ui-redesign.txt
+  then commit: git add ai-logs && git commit -m "docs(ai-logs): session 
+  12-ui-redesign"
+
+  I didn't add anything to corrections.md, because you didn't correct or
+  override me in this session. I put a short "UI redesign" section in
+  decisions-draft.md.
+
+  You're still on the ui-redesign branch, so the log commit will land there and
+  only reach main when you merge. If you want the log on main now without
+  merging the UI, run git checkout main before committing. The edited log files
+  come with you because they aren't committed yet.
+
+✻ Brewed for 26s · done 10:53 AM
