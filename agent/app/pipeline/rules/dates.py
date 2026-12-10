@@ -2,6 +2,7 @@
 
 Rules (checked against dev labels, see docs/01 §2.3):
 - aaj/today = +0, kal/tomorrow/tmrw = +1, parso = +2 (all against `now`, never the wall clock).
+  "day after tomorrow" is +2 only: the "tomorrow" inside it is not a second mention (found on dev/gauntlet).
 - A weekday alone ("Saturday", "this fri") = the coming one (1..7 days ahead).
 - "next <weekday>" / "agle hafte <weekday>" = that weekday in the NEXT calendar week (Mon-Sun):
   next Monday said on Thu 14 = 18; next fri said on Tue 12 = 22.
@@ -17,6 +18,11 @@ Rules (checked against dev labels, see docs/01 §2.3):
   dealer offered and the customer refused can never become the booked slot (found on dev/fresh D082).
 - A refusal right BEFORE the mention also drops it: "I meant Thursday, not Tuesday", "instead of
   Tuesday"; so does a bare "nahi" right after it ("Tuesday nahi, Thursday").
+- An explicit month name next to the day number ("15 February", "Feb 15th", "15 फरवरी") sets the month
+  (this year, or next year if that date has passed); without one, the day is in now's month or the next.
+  Found on dev/gauntlet: "15 February" said on 14 Jan was read as 15 Jan and booked.
+- A weekday that only restates a numbered date ("22 tareekh (Friday)", "Friday the 22nd") is the same
+  date, not a second, later mention: it is dropped when it is the numbered date's weekday.
 - Pickup + drop in one request ("pick it up in the morning, drop it back in the evening"): the slot is
   the pickup time, so a mention tied to the drop/return is dropped when another mention of the same kind
   is left.
@@ -50,10 +56,26 @@ _RELATIVE = [
     (re.compile(word(r"today|aaj|aj|आज"), re.IGNORECASE), 0),
 ]
 
-_MONTHS = r"jan(?:uary)?|feb(?:ruary)?|जनवरी|फरवरी"
+MONTHS: dict[int, list[str]] = {
+    1: ["january", "jan", "जनवरी"], 2: ["february", "feb", "फरवरी", "फ़रवरी"], 3: ["march", "mar", "मार्च"],
+    4: ["april", "apr", "अप्रैल"], 5: ["may", "मई"], 6: ["june", "jun", "जून"], 7: ["july", "jul", "जुलाई"],
+    8: ["august", "aug", "अगस्त"], 9: ["september", "sept", "sep", "सितंबर", "सितम्बर"],
+    10: ["october", "oct", "अक्टूबर"], 11: ["november", "nov", "नवंबर", "नवम्बर"],
+    12: ["december", "dec", "दिसंबर", "दिसम्बर"],
+}
+_MONTH_LOOKUP = {alias: mo for mo, aliases in MONTHS.items() for alias in aliases}
+# "may" alone is left out ("2 may be enough"); "मई" and the other names stay.
+_MONTHS = "|".join(a for a in sorted(_MONTH_LOOKUP, key=len, reverse=True) if a != "may")
+# Month right after the number: "15 Feb", "15th of February", "15-feb", "15 फरवरी".
+_MONTH_AFTER = re.compile(rf"^(?:st|nd|rd|th)?\s*(?:-|of\s+)?\s*({_MONTHS})(?![\wऀ-ॿ])", re.IGNORECASE)
+# Month right before the number: "Feb 15", "February 15th". Short forms that are common words are left out.
+_MONTH_BEFORE = re.compile(
+    rf"(?<![\wऀ-ॿ])({'|'.join(a for a in sorted(_MONTH_LOOKUP, key=len, reverse=True) if a not in ('may', 'mar', 'jun', 'jul'))})"
+    rf"\.?\s+$", re.IGNORECASE)
+_WEEKDAY_RESTATE_REACH = 20  # chars between a numbered date and a weekday that restates it
 _WINDOW_WORDS = r"subah|morning|dopahar|afternoon|shaam|sham|evening|सुबह|दोपहर|शाम"
 _ORDINAL_OR_CUE = re.compile(
-    rf"^(?:st|nd|rd|th)|^\s*(?:-|\s)?(?:{_MONTHS})|^\s+(?:ko|tareekh|tarikh|तारीख|wala|wali|kar\s+do|kar\s+dena|karo|"
+    rf"^(?:st|nd|rd|th)|^\s*(?:-|\s)?(?:{_MONTHS})(?![\wऀ-ॿ])|^\s+(?:ko|tareekh|tarikh|तारीख|wala|wali|kar\s+do|kar\s+dena|karo|"
     rf"{_WINDOW_WORDS})(?![\wऀ-ॿ])|^\s+(?:को|तारीख)",
     re.IGNORECASE)
 _THE_BEFORE = re.compile(r"(?:\bthe|\bon)\s+$", re.IGNORECASE)
@@ -172,18 +194,37 @@ def day_number_to_date(today: date, day: int) -> Optional[date]:
         return None
 
 
+def explicit_month_date(today: date, month: int, day: int) -> Optional[date]:
+    """Day + named month: this year, or next year if that date has already passed."""
+    for year in (today.year, today.year + 1):
+        try:
+            d = date(year, month, day)
+        except ValueError:
+            return None
+        if d >= today:
+            return d
+    return None
+
+
 def find_dates(text: str, today: date) -> list[Mention]:
     out: list[Mention] = []
+    weekdays: list[tuple[int, int, int, Mention]] = []  # (start, end, weekday, mention)
     for m in _WD_RE.finditer(text):
         if _NOT_WEEKDAY_AFTER.match(text[m.end():]):
             continue
         wd = _WD_LOOKUP[m.group(0).lower()]
         before = text[max(0, m.start() - 14):m.start()]
         d = next_week_weekday(today, wd) if _NEXT_BEFORE.search(before) else coming_weekday(today, wd)
-        out.append(Mention(m.start(), "date", d))
+        weekdays.append((m.start(), m.end(), wd, Mention(m.start(), "date", d)))
+    # Longest phrase first; a shorter word inside it ("tomorrow" in "day after tomorrow") is not a second mention.
+    taken: list[tuple[int, int]] = []
     for rx, offset in _RELATIVE:
         for m in rx.finditer(text):
+            if any(a <= m.start() < b for a, b in taken):
+                continue
+            taken.append(m.span())
             out.append(Mention(m.start(), "date", today + timedelta(days=offset)))
+    numbered: list[tuple[int, int, Mention]] = []  # (start, end, mention)
     for m in re.finditer(r"(?<![\d\w.,:/₹])(\d{1,2})(?![\d])", text):
         day = int(m.group(1))
         if not 1 <= day <= 31:
@@ -191,11 +232,23 @@ def find_dates(text: str, today: date) -> list[Mention]:
         after, before = text[m.end():m.end() + 16], text[max(0, m.start() - 5):m.start()]
         if _ADDRESS_AFTER.match(after):
             continue
-        if not (_ORDINAL_OR_CUE.match(after) or _THE_BEFORE.search(before)):
+        mo_after = _MONTH_AFTER.match(text[m.end():m.end() + 20])
+        mo_before = _MONTH_BEFORE.search(text[max(0, m.start() - 12):m.start()])
+        if not (_ORDINAL_OR_CUE.match(after) or _THE_BEFORE.search(before) or mo_before):
             continue
-        d = day_number_to_date(today, day)
+        mo = mo_after or mo_before
+        d = (explicit_month_date(today, _MONTH_LOOKUP[mo.group(1).lower()], day) if mo
+             else day_number_to_date(today, day))
         if d:
-            out.append(Mention(m.start(), "date", d))
+            mention = Mention(m.start(), "date", d)
+            out.append(mention)
+            numbered.append((m.start(), m.end(), mention))
+    for w_start, w_end, wd, mention in weekdays:
+        restates = any(n.value.weekday() == wd and (0 <= w_start - n_end <= _WEEKDAY_RESTATE_REACH
+                                                    or 0 <= n_start - w_end <= _WEEKDAY_RESTATE_REACH)
+                       for n_start, n_end, n in numbered)
+        if not restates:
+            out.append(mention)
     return sorted(out, key=lambda x: x.pos)
 
 
