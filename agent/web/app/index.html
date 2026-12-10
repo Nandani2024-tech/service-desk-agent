@@ -10,37 +10,65 @@
 <body>
 <header class="top">
   <a class="logo" href="/">Mun<span>shi</span></a>
-  <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tab-queue" aria-selected="true" data-i18n="tabQueue">Customer messages</button>
-    <button class="tab" role="tab" id="tab-health" aria-selected="false" data-i18n="tabHealth">System health</button>
-  </nav>
-  <div class="spacer"></div>
   <span class="who" data-i18n="dealer">Sharma Motors Service, Bengaluru</span>
+  <div class="spacer"></div>
+  <button type="button" class="pill" id="aipill" hidden></button>
   <div class="lang" role="group" aria-label="Language">
     <button id="lang-en" aria-pressed="true">English</button>
     <button id="lang-hi" aria-pressed="false">हिंदी</button>
   </div>
 </header>
-
 <div class="banner" data-i18n="banner">Sample data from test runs, Sharma Motors (demo)</div>
-<main id="view-queue" class="screen">
-  <section class="queue" aria-label="Queue">
-    <div class="trybar"><button class="trybtn" id="try-open" data-i18n="tryBtn">+ Try a live message</button></div>
-    <div class="qhead"><h2 data-i18n="queueTitle">What needs you</h2><span class="qcount" id="qcount"></span></div>
-    <div class="showbar"><label id="show-l" for="show">Show:</label><select id="show"></select></div>
-    <div class="searchbar"><input id="search" type="search" placeholder="Search name, phone or number plate" autocomplete="off"></div>
-    <div id="groups"></div>
-  </section>
-  <section class="chat" aria-label="Conversation" id="chat"><p class="empty" data-i18n="loading">Loading the Munshi desk…</p></section>
-  <section class="side" aria-label="Next step" id="side"></section>
-</main>
 
-<main id="view-health" class="health" hidden>
-  <h2 data-i18n="healthTitle">System health</h2>
-  <p class="sub" data-i18n="healthSub">For the owner or IT person. Advisors can ignore this tab.</p>
-  <div class="cards" id="hcards"></div>
-  <table class="tbl" id="hchain"></table>
-</main>
+<div class="shell">
+  <nav class="sidenav" aria-label="Sections">
+    <button type="button" class="nav" data-nav="attention">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a5 5 0 0 0-5 5v3l-1.5 2.5h13L15 11V8a5 5 0 0 0-5-5zM8 15.5a2 2 0 0 0 4 0"/></svg>
+      <span class="nlabel" data-i18n="navAttention">Needs attention</span><span class="ncount" id="n-attention"></span></button>
+    <button type="button" class="nav" data-nav="bookings">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg>
+      <span class="nlabel" data-i18n="navBookings">Bookings</span></button>
+    <button type="button" class="nav" data-nav="buyer">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13v-2.5l1.8-4A1.5 1.5 0 0 1 6.2 5.5h7.6a1.5 1.5 0 0 1 1.4 1l1.8 4V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3.5 10.5h13"/><circle cx="6.5" cy="14.5" r="1.5"/><circle cx="13.5" cy="14.5" r="1.5"/></svg>
+      <span class="nlabel" data-i18n="navBuyers">Car buyers</span></button>
+    <button type="button" class="nav" data-nav="all">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v7a1.5 1.5 0 0 1-1.5 1.5H8l-3.5 3v-3h0A1.5 1.5 0 0 1 3 12.5z"/></svg>
+      <span class="nlabel" data-i18n="navAll">All messages</span></button>
+    <button type="button" class="nav" data-nav="health">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10h3.5l2-5 4 10 2-5h3.5"/></svg>
+      <span class="nlabel" data-i18n="navHealth">System health</span></button>
+    <div class="navfoot"><button type="button" class="trybtn" id="try-open" data-i18n="tryBtn">+ Try a live message</button></div>
+  </nav>
+
+  <main id="view-queue" class="main">
+    <div class="mhead"><h1 id="qtitle">Needs your attention</h1><span class="cbadge" id="qcount"></span>
+      <div class="okbar" id="okbar" role="status" hidden><span class="okico" aria-hidden="true">✓</span><span id="okbar-text"></span><button type="button" id="okbar-undo" data-i18n="undo">Undo</button></div></div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search name, phone or number plate" autocomplete="off">
+      <label id="show-l" for="show">Show:</label><select id="show"></select>
+    </div>
+    <div class="list" id="groups" role="listbox" aria-labelledby="qtitle"><p class="empty" data-i18n="loading">Loading the Munshi desk…</p></div>
+    <p class="kbhint" id="kbhint"></p>
+  </main>
+
+  <main id="view-health" class="main health" hidden>
+    <div class="mhead"><h1 data-i18n="healthTitle">System health</h1></div>
+    <p class="sub" data-i18n="healthSub">For the owner or IT person. Advisors can ignore this tab.</p>
+    <div class="cards" id="hcards"></div>
+    <table class="tbl" id="hchain"></table>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
+  <div class="dhead">
+    <span class="tile" id="d-tile" aria-hidden="true"></span>
+    <div class="dtitle"><h2 id="d-title"></h2><p id="d-sub"></p></div>
+    <button type="button" class="xbtn" id="d-close" aria-label="Close">×</button>
+  </div>
+  <div class="dbody" id="d-body"></div>
+  <div class="dfoot" id="d-foot"></div>
+</aside>
 
 <div class="modal" id="composer" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="c-head">
@@ -54,11 +82,11 @@
     <div id="c-msgs"></div>
     <button type="button" class="linkbtn" id="c-more">+ Add another message</button>
     <p id="c-status" class="cstatus" role="status"></p>
-    <div class="mact"><button type="button" class="secondary" id="c-close">Close</button><button type="button" class="primary" id="c-send">Send to Munshi</button></div>
+    <div class="mact"><button type="button" class="btn ghost" id="c-close">Close</button><button type="button" class="btn solid" id="c-send">Send to Munshi</button></div>
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo" data-i18n="undo">Undo</button></div>
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span></div>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>

@@ -1,19 +1,22 @@
 /* Munshi cockpit. Plain words for a service advisor; technical details only in "System health".
-   Data: GET /api/tickets (real tickets: seed = our recorded dev run, live = processed on this server).
-   Advisor actions (done / undo) are kept in this browser (localStorage). */
+   Data: GET /api/tickets (real tickets: seed = our recorded dev run, live = processed on this server), GET /api/status.
+   Advisor actions ("Mark as handled", "Send to manager") are a demo: kept in this page's memory only, never saved. */
 (() => {
   "use strict";
 
   // ------------------------------------------------------------------ text (static, no AI)
   const T = {
     en: {
-      tabQueue: "Customer messages", tabHealth: "System health", dealer: "Sharma Motors Service, Bengaluru",
-      queueTitle: "What needs you", loading: "Loading the Munshi desk…", banner: "Sample data from test runs, Sharma Motors (demo)", undo: "Undo",
+      dealer: "Sharma Motors Service, Bengaluru", loading: "Loading the Munshi desk…",
+      banner: "Sample data from test runs, Sharma Motors (demo)", undo: "Undo",
+      navAttention: "Needs attention", navBookings: "Bookings", navBuyers: "Car buyers", navAll: "All messages", navHealth: "System health",
+      title: { attention: "Needs your attention", bookings: "Bookings", buyer: "Car buyers", all: "All messages" },
       gRed: "Call now", gBuyer: "Possible car buyers", gAmber: "Needs your decision", gBlue: "To do", gGreen: "Done by Munshi",
-      fAll: "All messages", fBuyer: "Possible car buyers", interestedIn: "Interested in", newCustomer: "New customer",
+      interestedIn: "Interested in", newCustomer: "New customer",
       show: "Show:", searchPh: "Search name, phone or number plate", noMatch: "Nothing matches. Try another word or show all messages.",
-      f: { all: "All messages", red: "Call now", amber: "Needs your decision", buyer: "Possible car buyers",
-        trick: "Trick messages (ignored)", waiting: "Waiting for customer", booked: "Booked", newcust: "New customers", done: "Done by me" },
+      f: { attention: "Needs attention", all: "All messages", bookings: "Bookings", red: "Call now", amber: "Needs your decision",
+        buyer: "Possible car buyers", waiting: "Waiting for customer", booked: "Booked", trick: "Trick messages (ignored)",
+        newcust: "New customers", done: "Handled by me (this visit)" },
       interest: { new_car: "a new car", exchange: "exchange of their car", accessories: "accessories", extended_warranty: "extended warranty" },
       tryBtn: "+ Try a live message", tryHead: "Try a live message", tryWho: "Who is writing?", tryNew: "New customer (number not on file)",
       tryMsg: "Customer's message (English, Hinglish or Hindi)", tryMore: "+ Add another message", tryExamples: "Or start from an example:",
@@ -23,7 +26,7 @@
       tryFail: "Munshi could not be reached. The server may be waking up: please try again in a minute.",
       tryDone: "New message processed. It is open now.", tryCap: "Today's AI limit is used up, so Munshi answered with its basic rules.",
       ex: { angry: "Angry customer", slot: "Change my slot", trick: "Trick message", buyer: "Wants a new car / exchange" },
-      handled: n => `Handled by you (${n})`, pick: "Pick a message on the left.",
+      handled: n => `Handled by you (${n})`,
       i: { service_booking: "Wants service", reschedule: "Wants to move booking", cancel: "Wants to cancel",
         pickup_drop: "Wants pickup / drop", complaint: "Complaint", insurance_renewal: "Insurance renewal",
         payment_query: "Question about the bill", status_query: "Asking if the car is ready", other: "Other message" },
@@ -34,10 +37,17 @@
         extended_warranty: "Wants extended warranty", injection: "Suspicious message, ignored",
         decide: "Needs your decision", urgent: "Urgent", newcust: "New customer", live: "Live", seed: "Test run, 10 Dec" },
       st: { red: "Call this customer now", buyer: "Possible car buyer: pass to sales", amber: "Needs your decision", blue: "Reply or pass on", green: "Handled by Munshi" },
-      act: { call: "Call customer", confirm: "Confirm new time", sales: "Pass to sales", done: "Mark done", manager: "Send to manager" },
-      actDone: { call: "Called. Moved to handled.", confirm: "Time confirmed. Moved to handled.", sales: "Passed to sales. Moved to handled.", done: "Marked done.", manager: "Sent to manager. Moved to handled." },
-      doneNote: "You handled this.", reopen: "Put back in queue",
-      whyTitle: "Why?",
+      reason: { angry: "Angry customer", legal_threat: "Legal threat", safety_risk: "Safety risk" },
+      d2: { full: s => `Slot full: ${s}`, unclear: "Time not clear yet", decide: "Munshi is not sure, please check", urgent: "Urgent",
+        booked: s => `Booked: ${s}`, logged: "Logged by Munshi", buyer: x => `Interested in ${x}`, trick: "Suspicious message",
+        reply: "Reply or pass on", done: "Handled by you" },
+      rowAct: { call: "Call", book: "Book slot", manager: "Send to manager", review: "Review" },
+      act: { call: "Call customer", manager: "Send to manager", handled: "Mark as handled" },
+      ok: { handled: "Marked as handled (demo, not saved)", manager: "Sent to manager (demo, not saved)" },
+      doneNote: "✓ You handled this (demo, not saved)", reopen: "Put back in queue",
+      sec: { why: "Why?", chat: "Conversation", details: "Details" }, open: "Open", close: "Close",
+      kb: { move: "move", open: "open", close: "close", undo: "undo" },
+      pill: { calls: "calls today", off: "AI off · basic rules only" },
       why: {
         esc: (r, q) => q ? `Customer wrote “${q}”, so this needs a ${({ angry: "calm call", legal_threat: "manager's call", safety_risk: "safety call" })[r]} now.`
                          : `Munshi read this as ${({ angry: "an angry customer", legal_threat: "a legal threat", safety_risk: "a safety risk" })[r]}.`,
@@ -53,23 +63,23 @@
         newcust: "This number is not in our customer list yet.",
       },
       facts: { customer: "Customer", phone: "Phone", car: "Car", reg: "Number plate", slot: "Time asked", ticket: "Ticket no.", got: "Received" },
-      unknownName: "Unknown customer", today: "today",
-      hint: "Shortcuts: J / K next / previous, E do the main step, U undo.",
+      unknownName: "Unknown customer",
       cards: { tickets: "Tickets", calls: "AI calls per ticket", tokens: "AI tokens per ticket", p50: "Typical time per ticket",
         p95: "Slowest 5%", rules: "Answered without AI", today: "AI calls today (live)" },
-      chainTitle: ["AI model", "Status", "Answered"], ok: "OK", exhausted: "Out of daily quota",
-      tryTitle: "Try a live message", tryGo: "Process it", trying: "Working… (5–30 s)",
-      trySub: "Send a sample conversation through Munshi right now (real AI call, real booking system). It appears in the queue as \"Live\".",
+      chainTitle: ["AI model", "Status", "Answered"], okS: "OK", exhausted: "Out of daily quota",
       healthTitle: "System health", healthSub: "For the owner or IT person. Advisors can ignore this tab.",
     },
     hi: {
-      tabQueue: "ग्राहक संदेश", tabHealth: "सिस्टम की स्थिति", dealer: "शर्मा मोटर्स सर्विस, बेंगलुरु",
-      queueTitle: "आपके लिए काम", loading: "मुंशी डेस्क लोड हो रहा है…", banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वापस लें",
+      dealer: "शर्मा मोटर्स सर्विस, बेंगलुरु", loading: "मुंशी डेस्क लोड हो रहा है…",
+      banner: "टेस्ट रन का नमूना डेटा, शर्मा मोटर्स (डेमो)", undo: "वापस लें",
+      navAttention: "ध्यान देना है", navBookings: "बुकिंग", navBuyers: "गाड़ी खरीदार", navAll: "सभी संदेश", navHealth: "सिस्टम की स्थिति",
+      title: { attention: "आपका ध्यान चाहिए", bookings: "बुकिंग", buyer: "गाड़ी खरीदार", all: "सभी संदेश" },
       gRed: "अभी कॉल करें", gBuyer: "संभावित गाड़ी खरीदार", gAmber: "आपका फ़ैसला चाहिए", gBlue: "करना है", gGreen: "मुंशी ने संभाल लिया",
-      fAll: "सभी संदेश", fBuyer: "संभावित गाड़ी खरीदार", interestedIn: "रुचि", newCustomer: "नया ग्राहक",
+      interestedIn: "रुचि", newCustomer: "नया ग्राहक",
       show: "दिखाएँ:", searchPh: "नाम, फ़ोन या नंबर प्लेट खोजें", noMatch: "कुछ नहीं मिला। कोई और शब्द आज़माएँ या सभी संदेश दिखाएँ।",
-      f: { all: "सभी संदेश", red: "अभी कॉल करें", amber: "आपका फ़ैसला चाहिए", buyer: "संभावित गाड़ी खरीदार",
-        trick: "चालाकी वाले संदेश (अनदेखे)", waiting: "ग्राहक का इंतज़ार", booked: "बुक हो गए", newcust: "नए ग्राहक", done: "मेरे द्वारा पूरे" },
+      f: { attention: "ध्यान देना है", all: "सभी संदेश", bookings: "बुकिंग", red: "अभी कॉल करें", amber: "आपका फ़ैसला चाहिए",
+        buyer: "संभावित गाड़ी खरीदार", waiting: "ग्राहक का इंतज़ार", booked: "बुक हो गए", trick: "चालाकी वाले संदेश (अनदेखे)",
+        newcust: "नए ग्राहक", done: "मेरे द्वारा संभाले (इस बार)" },
       interest: { new_car: "नई गाड़ी", exchange: "गाड़ी का एक्सचेंज", accessories: "एक्सेसरी", extended_warranty: "एक्सटेंडेड वारंटी" },
       tryBtn: "+ लाइव संदेश आज़माएँ", tryHead: "लाइव संदेश आज़माएँ", tryWho: "कौन लिख रहा है?", tryNew: "नया ग्राहक (नंबर रिकॉर्ड में नहीं)",
       tryMsg: "ग्राहक का संदेश (अंग्रेज़ी, हिंग्लिश या हिंदी)", tryMore: "+ एक और संदेश जोड़ें", tryExamples: "या किसी उदाहरण से शुरू करें:",
@@ -79,7 +89,7 @@
       tryFail: "मुंशी तक नहीं पहुँच पाए। सर्वर शायद चालू हो रहा है: एक मिनट बाद फिर कोशिश करें।",
       tryDone: "नया संदेश तैयार है। वह अभी खुला है।", tryCap: "आज की AI सीमा खत्म हो गई है, इसलिए मुंशी ने अपने बुनियादी नियमों से जवाब दिया।",
       ex: { angry: "नाराज़ ग्राहक", slot: "मेरा स्लॉट बदलें", trick: "चालाकी वाला संदेश", buyer: "नई गाड़ी / एक्सचेंज चाहिए" },
-      handled: n => `आपने संभाला (${n})`, pick: "बाईं ओर से कोई संदेश चुनें।",
+      handled: n => `आपने संभाला (${n})`,
       i: { service_booking: "सर्विस चाहिए", reschedule: "बुकिंग बदलनी है", cancel: "बुकिंग रद्द करनी है",
         pickup_drop: "पिकअप / ड्रॉप चाहिए", complaint: "शिकायत", insurance_renewal: "बीमा नवीनीकरण",
         payment_query: "बिल के बारे में सवाल", status_query: "गाड़ी तैयार है या नहीं", other: "अन्य संदेश" },
@@ -90,10 +100,17 @@
         extended_warranty: "एक्सटेंडेड वारंटी चाहिए", injection: "संदिग्ध संदेश, अनदेखा किया",
         decide: "आपका फ़ैसला चाहिए", urgent: "ज़रूरी", newcust: "नया ग्राहक", live: "लाइव", seed: "टेस्ट रन, 10 दिसंबर" },
       st: { red: "इस ग्राहक को अभी कॉल करें", buyer: "संभावित खरीदार: सेल्स को भेजें", amber: "आपका फ़ैसला चाहिए", blue: "जवाब दें या आगे भेजें", green: "मुंशी ने संभाल लिया" },
-      act: { call: "ग्राहक को कॉल करें", confirm: "नया समय पक्का करें", sales: "सेल्स को भेजें", done: "पूरा हुआ", manager: "मैनेजर को भेजें" },
-      actDone: { call: "कॉल हो गई। संभाले गए में भेजा।", confirm: "समय पक्का। संभाले गए में भेजा।", sales: "सेल्स को भेजा। संभाले गए में भेजा।", done: "पूरा किया।", manager: "मैनेजर को भेजा। संभाले गए में भेजा।" },
-      doneNote: "यह आपने संभाल लिया।", reopen: "फिर से सूची में डालें",
-      whyTitle: "क्यों?",
+      reason: { angry: "नाराज़ ग्राहक", legal_threat: "कानूनी धमकी", safety_risk: "सुरक्षा खतरा" },
+      d2: { full: s => `स्लॉट भरा: ${s}`, unclear: "समय अभी तय नहीं", decide: "मुंशी को पक्का नहीं, कृपया जाँचें", urgent: "ज़रूरी",
+        booked: s => `बुक: ${s}`, logged: "मुंशी ने दर्ज किया", buyer: x => `रुचि: ${x}`, trick: "संदिग्ध संदेश",
+        reply: "जवाब दें या आगे भेजें", done: "आपने संभाला" },
+      rowAct: { call: "कॉल करें", book: "स्लॉट बुक करें", manager: "मैनेजर को भेजें", review: "देखें" },
+      act: { call: "ग्राहक को कॉल करें", manager: "मैनेजर को भेजें", handled: "संभाल लिया" },
+      ok: { handled: "संभाला गया (डेमो, सेव नहीं हुआ)", manager: "मैनेजर को भेजा (डेमो, सेव नहीं हुआ)" },
+      doneNote: "✓ यह आपने संभाला (डेमो, सेव नहीं हुआ)", reopen: "फिर से सूची में डालें",
+      sec: { why: "क्यों?", chat: "बातचीत", details: "विवरण" }, open: "खोलें", close: "बंद करें",
+      kb: { move: "ऊपर / नीचे", open: "खोलें", close: "बंद करें", undo: "वापस लें" },
+      pill: { calls: "आज की कॉल", off: "AI बंद · सिर्फ़ बुनियादी नियम" },
       why: {
         esc: (r, q) => q ? `ग्राहक ने लिखा “${q}”, इसलिए अभी ${({ angry: "शांति से बात", legal_threat: "मैनेजर की कॉल", safety_risk: "सुरक्षा के लिए कॉल" })[r]} ज़रूरी है।`
                          : `मुंशी के अनुसार यह ${({ angry: "नाराज़ ग्राहक", legal_threat: "कानूनी धमकी", safety_risk: "सुरक्षा का खतरा" })[r]} है।`,
@@ -109,24 +126,23 @@
         newcust: "यह नंबर अभी हमारी ग्राहक सूची में नहीं है।",
       },
       facts: { customer: "ग्राहक", phone: "फ़ोन", car: "गाड़ी", reg: "नंबर प्लेट", slot: "माँगा गया समय", ticket: "टिकट नं.", got: "मिला" },
-      unknownName: "अज्ञात ग्राहक", today: "आज",
-      hint: "शॉर्टकट: J / K अगला / पिछला, E मुख्य काम, U वापस लें।",
+      unknownName: "अज्ञात ग्राहक",
       cards: { tickets: "टिकट", calls: "प्रति टिकट AI कॉल", tokens: "प्रति टिकट AI टोकन", p50: "आम तौर पर समय",
         p95: "सबसे धीमे 5%", rules: "बिना AI के जवाब", today: "आज AI कॉल (लाइव)" },
-      chainTitle: ["AI मॉडल", "स्थिति", "जवाब दिए"], ok: "ठीक", exhausted: "आज का कोटा खत्म",
-      tryTitle: "लाइव संदेश आज़माएँ", tryGo: "चलाएँ", trying: "काम चल रहा है… (5–30 सेकंड)",
-      trySub: "एक नमूना बातचीत अभी मुंशी से चलाएँ (असली AI कॉल, असली बुकिंग सिस्टम)। यह सूची में \"लाइव\" के रूप में दिखेगी।",
+      chainTitle: ["AI मॉडल", "स्थिति", "जवाब दिए"], okS: "ठीक", exhausted: "आज का कोटा खत्म",
       healthTitle: "सिस्टम की स्थिति", healthSub: "मालिक या IT के लिए। एडवाइज़र इसे छोड़ सकते हैं।",
     },
   };
   let lang = localStorage.getItem("munshi.lang") === "hi" ? "hi" : "en";
   const t = () => T[lang];
+  const loc = () => (lang === "hi" ? "hi-IN" : "en-GB");
 
   // ------------------------------------------------------------------ state
-  let rows = [], order = [], selected = null, statusInfo = null;
-  const acts = JSON.parse(localStorage.getItem("munshi.actions") || "{}");
+  // acts: what the advisor did in this visit. Demo only: in memory, gone on reload, never sent to the server.
+  let rows = [], order = [], byKey = new Map(), selected = null, statusInfo = null;
+  let filter = "attention", query = "", section = "queue", drawerOpen = false;
+  const acts = {};
   const keyOf = r => `${r.source}:${r.thread_id}:${Math.round(r.created_at)}`;
-  const saveActs = () => localStorage.setItem("munshi.actions", JSON.stringify(acts));
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -135,15 +151,14 @@
     const k = r.ticket, tr = r.trace || {}, ev = tr.evidence || {};
     const msgs = (r.thread && r.thread.messages) || [];
     const phone = (msgs.find(m => m.sender !== "dealer" && m.phone) || msgs[0] || {}).phone || "";
-    let color, action;
     const decide = k.needs_human, waiting = k.booking.status === "awaiting_customer";
     const lead = k.sales_lead.is_lead;
-    if (k.escalation.escalate) { color = "red"; action = "call"; }
-    else if (lead) { color = "buyer"; action = "sales"; }
-    else if (decide) { color = "amber"; action = "call"; }
-    else if (waiting) { color = "amber"; action = "confirm"; }
-    else if (k.booking.status === "booked" || ["cancel", "other"].includes(k.intent)) { color = "green"; action = "done"; }
-    else { color = "blue"; action = k.urgency === "high" ? "call" : "done"; }
+    let color;
+    if (k.escalation.escalate) color = "red";
+    else if (lead) color = "buyer";
+    else if (decide || waiting) color = "amber";
+    else if (k.booking.status === "booked" || ["cancel", "other"].includes(k.intent)) color = "green";
+    else color = "blue";
     const slot = k.requested_slot ? fmtSlot(k.requested_slot) : "";
     const parts = [t().i[k.intent] || k.intent];
     if (k.vehicle.model) parts.push(k.vehicle.model);
@@ -157,12 +172,13 @@
     if (lead) badges.push(["buyer", t().badge[k.sales_lead.interest]]);
     if (k.injection_detected) badges.push(["grey", t().badge.injection]);
     if (!k.customer_id) badges.push(["grey", t().badge.newcust]);
+    badges.push(["grey", r.source === "live" ? t().badge.live : t().badge.seed]);
     const why = [], W = t().why;
     if (ev.intent && ev.intent.quote && !k.escalation.escalate) why.push(W.intent(ev.intent.quote, t().i[k.intent] || k.intent));
     if (ev.escalation) why.push(W.esc(ev.escalation.reason, ev.escalation.quote));
     else if (k.escalation.escalate) why.push(W.esc(k.escalation.reason, null));
     if (k.injection_detected) why.push(W.inj(ev.injection && ev.injection.quote));
-    if (k.sales_lead.is_lead) (k.sales_lead.evidence.length ? k.sales_lead.evidence : [""]).slice(0, 2).forEach(q => why.push(q ? W.lead(q) : t().badge[k.sales_lead.interest]));
+    if (lead) (k.sales_lead.evidence.length ? k.sales_lead.evidence : [""]).slice(0, 2).forEach(q => why.push(q ? W.lead(q) : t().badge[k.sales_lead.interest]));
     if (k.booking.status === "booked") why.push(W.booked(slot));
     else if (waiting && slot) why.push(W.full(slot));
     else if (waiting) why.push(W.unclear);
@@ -175,8 +191,12 @@
     const rank = { red: 0, buyer: 1, amber: 2, blue: 3, green: 4 }[color] * 10 + (k.urgency === "high" ? 0 : k.urgency === "medium" ? 1 : 2);
     const chatName = k.customer_id ? "" : nameFromChat(msgs);
     const name = tr.customer_name || (k.customer_id ? k.customer_id : chatName ? `${chatName} · ${t().newCustomer}` : t().unknownName);
-    return { r, k, tr, color, action, line: parts.join(" · "), badges, why, quotes, phone, slot, rank, lead,
-      interest: lead ? t().interest[k.sales_lead.interest] : "", name, done: acts[keyOf(r)] };
+    const done = acts[keyOf(r)];
+    // ONE row button, chosen by type: escalations get Call, unclear/full slots get Book slot (opens the drawer, never books),
+    // "not sure" tickets go to the manager, everything else is Review.
+    const rowAct = done ? "review" : color === "red" ? "call" : waiting ? "book" : decide ? "manager" : "review";
+    return { r, k, tr, color, line: parts.join(" · "), badges, why, quotes, phone, slot, rank, lead, waiting, decide, rowAct,
+      interest: lead ? t().interest[k.sales_lead.interest] : "", name, done };
   }
 
   // A name the customer states in the chat ("Name's Farhan", "Aravind here"), for numbers not on file. Display only.
@@ -184,7 +204,7 @@
     "calling", "writing", "again", "just", "still", "back", "sharma", "service", "fine", "good", "sorry", "waiting"]);
   const NAME_RX = [/\bmy name is ([A-Za-z]{3,})/i, /\bname'?s ([A-Za-z]{3,})/i, /\bmera naam ([A-Za-z]{3,})/i,
     /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*([A-Z][a-z]{2,}) here\b/, /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*[Tt]his is ([A-Z][a-z]{2,})\b/,
-    /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*(?:I am|I'm|i am|i'm) ([A-Z][a-z]{2,})\b(?=\s*(?:[,.!]|from|$))/, /मेरा नाम ([\u0900-\u097F]+)/];
+    /^\W*(?:[Hh]i|[Hh]ello|[Nn]amaste|[Hh]ey)?\W*(?:I am|I'm|i am|i'm) ([A-Z][a-z]{2,})\b(?=\s*(?:[,.!]|from|$))/, /मेरा नाम ([ऀ-ॿ]+)/];
   function nameFromChat(msgs) {
     for (const m of msgs) {
       if (m.sender === "dealer" || m.type === "forwarded") continue;
@@ -198,21 +218,31 @@
 
   function fmtSlot(s) {
     const d = new Date(s.date + "T00:00:00");
-    const loc = lang === "hi" ? "hi-IN" : "en-GB";
-    const day = d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
+    const day = d.toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" });
     return `${day}, ${t().win[s.window] || s.window}`;
   }
   // The conversation's own time (the thread's "now"), in India time; the run time only if a thread has none.
   const whenOf = r => (r.thread && r.thread.now) ? new Date(r.thread.now).getTime() : r.created_at * 1000;
-  const fmtWhen = ms => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const IST = { timeZone: "Asia/Kolkata" };
+  const fmtWhen = ms => new Date(ms).toLocaleString(loc(), { ...IST, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  // Compact "Sat 16 Jan 19:40" for the row detail line.
+  function fmtShort(ms) {
+    const p = {};
+    new Intl.DateTimeFormat(loc(), { ...IST, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+    return `${p.weekday} ${p.day} ${p.month} ${p.hour}:${p.minute}`;
+  }
   const ICON = { red: "!", buyer: "₹", amber: "?", blue: "→", green: "✓" };
-  let filter = "all", query = "";
-  // "Show:" choices. Each counts the messages that match; "Done by me" counts handled ones.
+
+  // Filters. The sidebar picks the first four; "Show:" offers all of them. Each counts the open messages that match.
   const SHOW = {
-    all: v => true, red: v => v.color === "red", amber: v => v.color === "amber", buyer: v => v.lead,
-    trick: v => v.k.injection_detected, waiting: v => v.k.booking.status === "awaiting_customer",
-    booked: v => v.k.booking.status === "booked", newcust: v => !v.k.customer_id, done: v => !!v.done,
+    attention: v => v.color !== "green", all: v => true,
+    bookings: v => ["awaiting_customer", "booked"].includes(v.k.booking.status) || ["service_booking", "reschedule", "cancel"].includes(v.k.intent),
+    buyer: v => v.lead, red: v => v.color === "red", amber: v => v.color === "amber",
+    waiting: v => v.waiting, booked: v => v.k.booking.status === "booked",
+    trick: v => v.k.injection_detected, newcust: v => !v.k.customer_id, done: v => !!v.done,
   };
+  const NAV = ["attention", "bookings", "buyer", "all"];
   const flat = s => String(s || "").toLowerCase().replace(/[\s\-]/g, "");
   function matchesQuery(v) {
     if (!query) return true;
@@ -221,44 +251,107 @@
   }
 
   // ------------------------------------------------------------------ render
-  function render() {
+  function renderChrome() {
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach(el => { const v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
     $("#lang-en").setAttribute("aria-pressed", lang === "en"); $("#lang-hi").setAttribute("aria-pressed", lang === "hi");
+    const cur = section === "health" ? "health" : NAV.includes(filter) ? filter : "";
+    document.querySelectorAll(".nav").forEach(b => {
+      const n = b.dataset.nav;
+      if (n === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    $("#view-queue").hidden = section !== "queue"; $("#view-health").hidden = section !== "health";
+    $("#d-close").setAttribute("aria-label", t().close); $("#d-close").title = t().close;
+    $("#kbhint").innerHTML = `<kbd>J</kbd> / <kbd>K</kbd> ${esc(t().kb.move)} · <kbd>Enter</kbd> ${esc(t().kb.open)} · <kbd>Esc</kbd> ${esc(t().kb.close)} · <kbd>U</kbd> ${esc(t().kb.undo)}`;
+    renderPill();
+  }
+
+  function render() {
+    renderChrome();
     const views = rows.map(view);
+    byKey = new Map(views.map(v => [keyOf(v.r), v]));
     const pick = SHOW[filter] || SHOW.all;
     const shown = views.filter(v => pick(v) && matchesQuery(v));
     const open = filter === "done" ? [] : shown.filter(v => !v.done).sort((a, b) => a.rank - b.rank || whenOf(b.r) - whenOf(a.r));
     const handled = shown.filter(v => v.done).sort((a, b) => b.done.at - a.done.at);
     const count = f => views.filter(v => SHOW[f](v) && (f === "done" || !v.done)).length;
+    $("#n-attention").textContent = rows.length ? String(count("attention")) : "";
     $("#show-l").textContent = t().show;
     $("#show").innerHTML = Object.keys(SHOW).map(f =>
       `<option value="${f}"${f === filter ? " selected" : ""}>${esc(t().f[f])} (${count(f)})</option>`).join("");
     $("#search").placeholder = t().searchPh; $("#search").setAttribute("aria-label", t().searchPh);
-    order = open.concat(handled);
-    $("#qcount").textContent = `${open.filter(v => v.color !== "green").length} / ${views.length}`;
+    $("#qtitle").textContent = t().title[filter] || t().f[filter];
+    const n = filter === "done" ? handled.length : open.length;
+    const qc = $("#qcount");
+    if (qc.textContent !== "" && qc.textContent !== String(n)) { qc.classList.add("bump"); setTimeout(() => qc.classList.remove("bump"), 220); }
+    qc.textContent = rows.length ? String(n) : "";
+    order = filter === "done" ? handled : open;
     let html = "";
     for (const c of ["red", "buyer", "amber", "blue", "green"]) {
       const g = open.filter(v => v.color === c);
       if (!g.length) continue;
-      html += `<div class="ghead c-${c}"><span class="ico c-${c}" aria-hidden="true">${ICON[c]}</span>${esc(t()["g" + c[0].toUpperCase() + c.slice(1)])} (${g.length})</div><ul class="group">${g.map(itemHtml).join("")}</ul>`;
+      html += `<div class="ghead c-${c}"><span class="gdot" aria-hidden="true"></span>${esc(t()["g" + c[0].toUpperCase() + c.slice(1)])}<span class="gn">${g.length}</span></div>${g.map(rowHtml).join("")}`;
     }
-    if (handled.length) html += `<details class="handled"><summary>${esc(t().handled(handled.length))}</summary><ul class="group">${handled.map(itemHtml).join("")}</ul></details>`;
-    if (filter === "done" && handled.length) html = `<ul class="group">${handled.map(itemHtml).join("")}</ul>`;
-    $("#groups").innerHTML = html || `<p class="empty" style="padding:16px">${esc(rows.length ? t().noMatch : t().loading)}</p>`;
-    document.querySelectorAll(".item").forEach(el => el.addEventListener("click", () => select(el.dataset.key)));
-    if ((!selected || !order.some(x => keyOf(x.r) === selected)) && open.length) selected = keyOf(open[0].r);
-    renderDetail();
+    if (filter === "done") html = handled.map(rowHtml).join("");
+    else if (handled.length) html += `<details class="handled"><summary>${esc(t().handled(handled.length))}</summary>${handled.map(rowHtml).join("")}</details>`;
+    $("#groups").innerHTML = html || `<p class="empty">${esc(rows.length ? t().noMatch : t().loading)}</p>`;
+    if (!selected || !byKey.has(selected) || (!drawerOpen && !order.some(x => keyOf(x.r) === selected))) selected = order.length ? keyOf(order[0].r) : null;
+    markSelected();
+    if (drawerOpen) renderDrawer();
   }
 
-  function itemHtml(v) {
-    const key = keyOf(v.r);
-    return `<li class="item c-${v.color}" data-key="${esc(key)}" aria-selected="${key === selected}" tabindex="0">
-      <span class="ico" aria-hidden="true">${v.done ? "✓" : ICON[v.color]}</span>
-      <div><div class="name">${esc(v.name)}</div><div class="line">${esc(v.line)}</div>
-      <div class="when">${esc(fmtWhen(whenOf(v.r)))} · ${esc(v.r.source === "live" ? t().badge.live : t().badge.seed)}</div></div></li>`;
+  function detailLine(v) {
+    const k = v.k, D = t().d2;
+    let s;
+    if (v.done) s = D.done;
+    else if (k.escalation.escalate) s = t().reason[k.escalation.reason] || t().gRed;
+    else if (v.lead) s = D.buyer(v.interest);
+    else if (v.waiting) s = v.slot ? D.full(v.slot) : D.unclear;
+    else if (v.decide) s = D.decide;
+    else if (k.booking.status === "booked") s = D.booked(v.slot);
+    else if (k.injection_detected) s = D.trick;
+    else if (k.urgency === "high") s = D.urgent;
+    else if (v.color === "green") s = D.logged;
+    else s = v.slot || D.reply;
+    const live = v.r.source === "live" ? ` · <span class="live">${esc(t().badge.live)}</span>` : "";
+    return `${esc(s)} · ${esc(fmtShort(whenOf(v.r)))}${live}`;
   }
 
+  function rowHtml(v) {
+    const key = keyOf(v.r), k = v.k;
+    const l1 = [`<b>${esc(v.name)}</b>`, esc(t().i[k.intent] || k.intent)];
+    if (k.vehicle.model) l1.push(esc(k.vehicle.model));
+    return `<div class="row c-${v.color}${v.done ? " done" : ""}" role="option" data-key="${esc(key)}" tabindex="-1" aria-selected="false">
+      <span class="tile" aria-hidden="true">${v.done ? "✓" : ICON[v.color]}</span>
+      <div class="rtext"><div class="l1">${l1.join('<span class="sep">·</span>')}</div><div class="l2">${detailLine(v)}</div></div>
+      <button type="button" class="rbtn ${v.rowAct}" data-act="${v.rowAct}">${esc(t().rowAct[v.rowAct])}</button>
+      <button type="button" class="chev" data-act="open" aria-label="${esc(t().open)}" title="${esc(t().open)}">›</button></div>`;
+  }
+
+  const rowEl = key => key ? document.querySelector(`.row[data-key="${CSS.escape(key)}"]`) : null;
+  function markSelected() {
+    document.querySelectorAll(".row").forEach(el => {
+      const on = el.dataset.key === selected;
+      el.setAttribute("aria-selected", on); el.tabIndex = on ? 0 : -1;
+    });
+  }
+  function moveTo(key, focus) {
+    selected = key; markSelected();
+    const el = rowEl(key);
+    if (el) { el.scrollIntoView({ block: "nearest" }); if (focus && !drawerOpen) el.focus({ preventScroll: true }); }
+    if (drawerOpen) renderDrawer();
+  }
+
+  $("#groups").addEventListener("click", e => {
+    const row = e.target.closest(".row"); if (!row) return;
+    const key = row.dataset.key, v = byKey.get(key), btn = e.target.closest("button[data-act]");
+    const act = btn ? btn.dataset.act : "open";
+    if (act === "call") { if (v && v.phone) window.location.href = "tel:" + v.phone; openDrawer(key); }
+    else if (act === "manager") { selected = key; markSelected(); handle(key, "manager"); }
+    else openDrawer(key);  // review, book (only opens the drawer; nothing is booked), chevron, row
+  });
+
+  // ------------------------------------------------------------------ drawer
   function highlight(text, quotes) {
     let out = esc(text);
     for (const q of quotes) {
@@ -270,88 +363,138 @@
     return out;
   }
 
-  function renderDetail() {
-    const v = order.find(x => keyOf(x.r) === selected);
-    if (!v) { $("#chat").innerHTML = `<p class="empty">${esc(t().pick)}</p>`; $("#side").innerHTML = ""; return; }
-    document.querySelectorAll(".item").forEach(el => el.setAttribute("aria-selected", el.dataset.key === selected));
+  function renderDrawer() {
+    const v = byKey.get(selected);
+    if (!v) { closeDrawer(); return; }
+    const k = v.k, F = t().facts, S = t().sec;
+    $("#d-tile").className = `tile c-${v.done ? "green" : v.color}`; $("#d-tile").textContent = v.done ? "✓" : ICON[v.color];
+    $("#d-title").textContent = v.name; $("#d-sub").textContent = v.line;
     const msgs = (v.r.thread && v.r.thread.messages) || [];
-    $("#chat").innerHTML = `<h1>${esc(v.name)}</h1><p class="sub">${esc(v.line)}</p><div class="msgs">${msgs.map(m => {
+    const chat = msgs.map(m => {
       const who = m.sender === "dealer" ? "Sharma Motors" : esc(v.name);
       const kind = m.type === "voice_note_transcript" ? " · 🎤" : m.type === "forwarded" ? " · ↪" : "";
-      return `<div class="msg ${m.sender === "dealer" ? "deal" : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class="meta">${who}${kind} · ${esc(m.channel)} · ${esc(new Date(m.ts).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>${highlight(m.text, v.quotes)}</div>`;
-    }).join("")}</div>`;
-    const k = v.k, F = t().facts;
+      return `<div class="msg ${m.sender === "dealer" ? "deal" : "cust"}${m.type === "forwarded" ? " fwd" : ""}"><span class="meta">${who}${kind} · ${esc(m.channel)} · ${esc(fmtWhen(new Date(m.ts).getTime()))}</span>${highlight(m.text, v.quotes)}</div>`;
+    }).join("");
     const facts = [[F.customer, v.name], [F.phone, v.phone], [F.car, k.vehicle.model], [F.reg, k.vehicle.reg_number],
       [F.slot, v.slot], [F.ticket, k.booking.ticket_id], [F.got, fmtWhen(whenOf(v.r))]].filter(x => x[1]);
-    const btn = v.done
-      ? `<div class="done-note">✓ ${esc(t().doneNote)}</div><p style="text-align:center"><button class="tab" id="reopen" style="color:var(--blue);border-color:var(--line)">${esc(t().reopen)}</button></p>`
-      : `<button class="primary c-${v.color}" id="primary">${esc(t().act[v.action])}</button>
-         <button class="secondary" id="manager">${esc(t().act.manager)}</button>`;
-    const interest = v.lead ? `<div class="interest"><span class="ico c-buyer" aria-hidden="true">₹</span><div><small>${esc(t().interestedIn)}</small><b>${esc(v.interest)}</b></div></div>` : "";
-    $("#side").innerHTML = `<div class="status c-${v.color}"><span class="ico c-${v.color}" aria-hidden="true">${ICON[v.color]}</span>${esc(t().st[v.color])}</div>
-      <div class="summary">${esc(v.line)}</div>
-      ${interest}
+    const interest = v.lead ? `<div class="interest"><span class="tile c-buyer" aria-hidden="true">₹</span><div><small>${esc(t().interestedIn)}</small><b>${esc(v.interest)}</b></div></div>` : "";
+    $("#d-body").innerHTML = `<span class="status c-${v.color}">${esc(t().st[v.color])}</span>
       <div class="badges">${v.badges.map(([c, s]) => `<span class="badge ${c}">${esc(s)}</span>`).join("")}</div>
-      <div class="why"><h3>${esc(t().whyTitle)}</h3><ul>${v.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
-      ${btn}
-      <table class="facts">${facts.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join("")}</table>
-      <p class="hint">${esc(t().hint)}</p>`;
-    const p = $("#primary"); if (p) p.addEventListener("click", () => doAction(v, v.action));
-    const mg = $("#manager"); if (mg) mg.addEventListener("click", () => doAction(v, "manager"));
-    const ro = $("#reopen"); if (ro) ro.addEventListener("click", () => { delete acts[keyOf(v.r)]; saveActs(); render(); });
+      ${interest}
+      <div class="box why"><h3>${esc(S.why)}</h3><ul>${v.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
+      <div class="box"><h3>${esc(S.chat)}</h3><div class="msgs">${chat}</div></div>
+      <div class="box"><h3>${esc(S.details)}</h3><dl class="facts">${facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div>`;
+    const A = t().act;
+    $("#d-foot").innerHTML = v.done
+      ? `<span class="donenote">${esc(t().doneNote)}</span><button type="button" class="btn" id="d-reopen">${esc(t().reopen)}</button>`
+      : `<button type="button" class="btn call" id="d-call"${v.phone ? "" : " disabled"}>${esc(A.call)}</button>
+         <button type="button" class="btn solid" id="d-manager">${esc(A.manager)}</button>
+         <button type="button" class="btn handled" id="d-handled">✓ ${esc(A.handled)}</button>`;
+    const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
+    on("#d-call", () => { if (v.phone) window.location.href = "tel:" + v.phone; });
+    on("#d-manager", () => handle(selected, "manager"));
+    on("#d-handled", () => handle(selected, "handled"));
+    on("#d-reopen", () => { delete acts[selected]; render(); });
   }
 
-  function select(key) { selected = key; renderDetail(); const el = document.querySelector(`.item[data-key="${CSS.escape(key)}"]`); if (el) el.scrollIntoView({ block: "nearest" }); }
+  function openDrawer(key) {
+    selected = key; markSelected();
+    drawerOpen = true; renderDrawer();
+    $("#scrim").hidden = false;
+    const d = $("#drawer"); d.classList.add("open"); d.setAttribute("aria-hidden", "false");
+    document.querySelector(".shell").inert = true; document.querySelector(".top").inert = true;
+    $("#d-body").scrollTop = 0;
+    setTimeout(() => $("#d-close").focus(), 50);
+  }
+  function closeDrawer() {
+    if (!drawerOpen) return;
+    drawerOpen = false;
+    $("#scrim").hidden = true;
+    const d = $("#drawer"); d.classList.remove("open"); d.setAttribute("aria-hidden", "true");
+    document.querySelector(".shell").inert = false; document.querySelector(".top").inert = false;
+    if (!order.some(x => keyOf(x.r) === selected)) render();
+    const el = rowEl(selected); if (el) el.focus({ preventScroll: true });
+  }
+  $("#d-close").addEventListener("click", closeDrawer);
+  $("#scrim").addEventListener("click", closeDrawer);
 
-  // ------------------------------------------------------------------ actions + undo
-  let lastAct = null, toastTimer = null;
-  function doAction(v, action) {
-    const key = keyOf(v.r);
-    if (action === "call" && v.phone) window.location.href = "tel:" + v.phone;
+  // ------------------------------------------------------------------ actions (demo: memory only) + undo
+  let lastAct = null, okTimer = null;
+  function handle(key, action) {
+    acts[key] = { action, at: Date.now() };
+    lastAct = key;
     const idx = order.findIndex(x => keyOf(x.r) === key);
-    acts[key] = { action, at: Date.now() }; saveActs();
-    lastAct = { key, prevSelected: key };
-    const next = order.slice(idx + 1).find(x => !x.done) || order.find(x => !x.done && keyOf(x.r) !== key);
-    selected = next ? keyOf(next.r) : key;
-    render();
-    toast(t().actDone[action], true);
+    const next = order.slice(idx + 1).concat(order.slice(0, Math.max(idx, 0))).find(x => keyOf(x.r) !== key && !x.done);
+    closeDrawer();
+    const finish = () => { selected = next ? keyOf(next.r) : null; render(); const el = rowEl(selected); if (el) el.focus({ preventScroll: true }); showOk(t().ok[action]); };
+    const el = rowEl(key);
+    if (el && filter !== "done") { el.classList.add("leaving"); setTimeout(finish, 320); } else finish();
   }
   function undo() {
     if (!lastAct) return;
-    delete acts[lastAct.key]; saveActs(); selected = lastAct.prevSelected; lastAct = null;
-    $("#toast").hidden = true; render();
+    delete acts[lastAct]; selected = lastAct; lastAct = null;
+    $("#okbar").hidden = true; render();
   }
-  function toast(msg, undoable) {
-    $("#toast-text").textContent = msg; $("#toast").hidden = false; $("#toast-undo").hidden = !undoable;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("#toast").hidden = true; }, 8000);
+  function showOk(msg) {
+    $("#okbar-text").textContent = msg; $("#okbar").hidden = false;
+    clearTimeout(okTimer); okTimer = setTimeout(() => { $("#okbar").hidden = true; }, 3000);
   }
-  $("#toast-undo").addEventListener("click", undo);
+  $("#okbar-undo").addEventListener("click", undo);
+  let toastTimer = null;
+  function toast(msg) {
+    $("#toast-text").textContent = msg; $("#toast").hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("#toast").hidden = true; }, 6000);
+  }
 
+  // ------------------------------------------------------------------ keyboard: J/K move, Enter open, Esc close, U undo
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !$("#composer").hidden) { closeComposer(); return; }
-    if (!$("#composer").hidden || e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
-    if ($("#view-queue").hidden) return;
+    if (e.key === "Escape") {
+      if (!$("#composer").hidden) { closeComposer(); return; }
+      if (drawerOpen) { e.preventDefault(); closeDrawer(); }
+      return;
+    }
+    if (!$("#composer").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches("input, select, textarea")) return;
+    if (section !== "queue") return;
     const i = order.findIndex(x => keyOf(x.r) === selected);
-    if (e.key === "j" || e.key === "J") { const n = order[Math.min(order.length - 1, i + 1)]; if (n) select(keyOf(n.r)); }
-    else if (e.key === "k" || e.key === "K") { const n = order[Math.max(0, i - 1)]; if (n) select(keyOf(n.r)); }
-    else if (e.key === "e" || e.key === "E") { const p = $("#primary"); if (p) p.click(); }
-    else if (e.key === "u" || e.key === "U") undo();
-    else if (e.key === "Enter" && e.target.classList.contains("item")) select(e.target.dataset.key);
+    const key = e.key.toLowerCase();
+    if (key === "j" || key === "k") {
+      if (!order.length) return;
+      const n = key === "j" ? order[Math.min(order.length - 1, i + 1)] : order[Math.max(0, i < 0 ? 0 : i - 1)];
+      e.preventDefault(); moveTo(keyOf(n.r), true);
+    } else if (e.key === "Enter") {
+      if (drawerOpen || e.target.closest("button, a, summary")) return;
+      if (selected) { e.preventDefault(); openDrawer(selected); }
+    } else if (key === "u") undo();
   });
 
-  // ------------------------------------------------------------------ tabs, language
-  function showTab(which) {
-    $("#tab-queue").setAttribute("aria-selected", which === "queue"); $("#tab-health").setAttribute("aria-selected", which === "health");
-    $("#view-queue").hidden = which !== "queue"; $("#view-health").hidden = which !== "health";
-    if (which === "health") renderHealth();
-  }
-  $("#tab-queue").addEventListener("click", () => showTab("queue"));
-  $("#tab-health").addEventListener("click", () => showTab("health"));
-  const setLang = l => { lang = l; localStorage.setItem("munshi.lang", l); render(); if (!$("#view-health").hidden) renderHealth(); };
+  // ------------------------------------------------------------------ sidebar, language, health pill
+  document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => {
+    const n = b.dataset.nav;
+    if (n === "health") { section = "health"; renderChrome(); renderHealth(); return; }
+    section = "queue"; filter = n; selected = null; render();
+  }));
+  $("#aipill").addEventListener("click", () => { section = "health"; renderChrome(); renderHealth(); });
+  const setLang = l => { lang = l; localStorage.setItem("munshi.lang", l); render(); if (section === "health") renderHealth(); };
   $("#show").addEventListener("change", e => { filter = e.target.value; selected = null; render(); });
   $("#search").addEventListener("input", e => { query = e.target.value.trim(); selected = null; render(); });
   $("#lang-en").addEventListener("click", () => setLang("en"));
   $("#lang-hi").addEventListener("click", () => setLang("hi"));
+
+  // "AI: <primary model> · <calls today>/<cap> calls today", from /api/status. Amber when the cap is near (80%) or the model is out of quota.
+  function renderPill() {
+    const p = $("#aipill");
+    if (!statusInfo) { p.hidden = true; return; }
+    const chain = statusInfo.llm_chain || {}, model = Object.keys(chain)[0];
+    const calls = statusInfo.llm_calls_today, cap = statusInfo.llm_daily_cap;
+    let text, warn;
+    if (!model) { text = t().pill.off; warn = true; }
+    else {
+      text = `AI: ${model}` + (cap ? ` · ${calls}/${cap} ${t().pill.calls}` : "");
+      warn = chain[model] !== "ok" || (cap ? calls >= 0.8 * cap : false);
+    }
+    p.textContent = text; p.classList.toggle("warn", warn); p.hidden = false;
+  }
 
   // ------------------------------------------------------------------ system health (technical numbers live here only)
   const pct = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.max(0, Math.ceil(p / 100 * s.length) - 1)]; };
@@ -371,7 +514,7 @@
     const names = Array.from(new Set(Object.keys(chain).concat(Object.keys(mix))));
     const H = t().chainTitle;
     $("#hchain").innerHTML = `<tr><th>${esc(H[0])}</th><th>${esc(H[1])}</th><th>${esc(H[2])}</th></tr>` + names.map(m =>
-      `<tr><td>${esc(m)}</td><td>${esc(chain[m] ? (chain[m] === "ok" ? t().ok : t().exhausted) : "–")}</td><td>${mix[m] || 0}</td></tr>`).join("");
+      `<tr><td>${esc(m)}</td><td>${esc(chain[m] ? (chain[m] === "ok" ? t().okS : t().exhausted) : "–")}</td><td>${mix[m] || 0}</td></tr>`).join("");
   }
 
   // ------------------------------------------------------------------ try a live message (real /process call)
@@ -401,7 +544,7 @@
     $("#c-head").textContent = C.tryHead; $("#c-who-l").textContent = C.tryWho; $("#c-msg-l").textContent = C.tryMsg;
     $("#c-more").textContent = C.tryMore; $("#c-ex-l").textContent = C.tryExamples; $("#c-send").textContent = C.trySend;
     $("#c-close").textContent = C.tryCancel;
-    $("#c-date").textContent = `${C.tryDate} ${new Date(DEMO_NOW).toLocaleString(lang === "hi" ? "hi-IN" : "en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} ${C.tryDemo}`;
+    $("#c-date").textContent = `${C.tryDate} ${new Date(DEMO_NOW).toLocaleString(loc(), { ...IST, weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} ${C.tryDemo}`;
     $("#c-who").innerHTML = customers().map(c => `<option value="${esc(c.phone)}">${esc(c.name)}${c.car ? " · " + esc(c.car) : ""}</option>`).join("")
       + `<option value="new">${esc(C.tryNew)}</option>`;
     $("#c-ex").innerHTML = Object.keys(EXAMPLES).map(k => `<button type="button" class="chip" data-ex="${k}">${esc(C.ex[k])}</button>`).join("");
@@ -434,11 +577,11 @@
       if (res.status === 429) { status.textContent = t().tryRate; $("#c-send").disabled = false; return; }
       if (!res.ok) { status.textContent = t().tryFail; $("#c-send").disabled = false; return; }
       const capped = res.headers.get("X-Munshi-Mode") === "daily_cap";
-      filter = "all"; query = ""; $("#search").value = ""; await load();
+      filter = "all"; query = ""; section = "queue"; $("#search").value = ""; await load();
       const row = rows.find(r => r.thread_id === id);
-      if (row) select(keyOf(row));
       closeComposer();
-      toast(capped ? t().tryCap : t().tryDone, false);
+      if (row) openDrawer(keyOf(row));
+      toast(capped ? t().tryCap : t().tryDone);
     } catch (e) { status.textContent = t().tryFail; $("#c-send").disabled = false; }
   });
 
@@ -450,7 +593,8 @@
       statusInfo = await b.json();
     } catch (e) { rows = []; }
     render();
-    if (!$("#view-health").hidden) renderHealth();
+    if (section === "health") renderHealth();
   }
+  render();
   load();
 })();
